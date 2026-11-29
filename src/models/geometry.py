@@ -2,7 +2,7 @@
 
 import math
 
-from bezier import stroke_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
+from bezier import brushpath_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
 
 
 def clamp(v, lo, hi):
@@ -80,11 +80,11 @@ def is_fill_gradient(fill):
     return isinstance(fill, dict) and fill.get("type") in GRADIENT_TYPES
 
 
-def gradient_edit_bbox(stroke):
+def gradient_edit_bbox(brushpath):
     """Axis-aligned bbox used for gradient rendering/editing handles."""
     try:
         pts = []
-        for seg in (stroke.get("segs") or []):
+        for seg in (brushpath.get("segs") or []):
             if not seg or len(seg) < 4:
                 continue
             p0, p1, p2, p3 = seg[0], seg[1], seg[2], seg[3]
@@ -110,7 +110,7 @@ def gradient_edit_bbox(stroke):
     return (0.0, 0.0, 1.0, 1.0)
 
 
-def gradient_edit_handles(stroke, grad):
+def gradient_edit_handles(brushpath, grad):
     """Return interactive on-canvas handles for editing a gradient.
 
     Linear: line through bbox center along angle with endpoint handles.
@@ -121,7 +121,7 @@ def gradient_edit_handles(stroke, grad):
     if not is_fill_gradient(grad):
         return {"type": None, "bbox": None, "handles": {}}
     gtype = str(grad.get("type", "linear"))
-    x0, y0, x1, y1 = gradient_edit_bbox(stroke)
+    x0, y0, x1, y1 = gradient_edit_bbox(brushpath)
     cx = (x0 + x1) * 0.5
     cy = (y0 + y1) * 0.5
     w = max(1e-3, x1 - x0)
@@ -187,8 +187,8 @@ def gradient_edit_handles(stroke, grad):
         }
 
 
-def hit_test_gradient_handle(stroke, grad, pos, radius=8.0):
-    info = gradient_edit_handles(stroke, grad)
+def hit_test_gradient_handle(brushpath, grad, pos, radius=8.0):
+    info = gradient_edit_handles(brushpath, grad)
     hs = info.get("handles") or {}
     gtype = info.get("type")
     if gtype == "linear":
@@ -220,7 +220,7 @@ def default_linear_gradient(c0=(0.0, 0.0, 0.0, 1.0), c1=(1.0, 1.0, 1.0, 1.0), an
 def default_radial_gradient(c0=(1.0, 1.0, 1.0, 1.0), c1=(0.0, 0.0, 0.0, 1.0)):
     return {
         "type": "radial",
-        # center and radii are relative to the stroke bbox (0..1 across bbox, center at 0.5)
+        # center and radii are relative to the brushpath bbox (0..1 across bbox, center at 0.5)
         "center": [0.5, 0.5],
         "radii": [0.5, 0.5],
         "angle": 0.0,
@@ -289,17 +289,27 @@ def default_mesh_gradient(c0=(1.0, 1.0, 1.0, 1.0), c1=(0.0, 0.0, 0.0, 1.0), rows
     return {"type": "mesh", "rows": rows, "cols": cols, "grid": grid}
 
 
-def get_fill_gradient(stroke):
-    if not isinstance(stroke, dict):
+def get_fill_gradient(brushpath):
+    if not isinstance(brushpath, dict):
         return None
-    g = stroke.get("fill_gradient")
+    g = brushpath.get("fill_gradient")
     return g if is_fill_gradient(g) else None
 
 
-def stroke_has_fill(stroke):
-    if not isinstance(stroke, dict):
+def brushpath_has_fill(brushpath):
+    if not isinstance(brushpath, dict):
         return False
-    return stroke.get("fill_color") is not None or get_fill_gradient(stroke) is not None
+    if brushpath.get("fill_color") is not None:
+        return True
+    if get_fill_gradient(brushpath) is not None:
+        return True
+    try:
+        from .pattern import get_fill_pattern
+        if get_fill_pattern(brushpath) is not None:
+            return True
+    except Exception:
+        pass
+    return False
 
 
 def _normalize_gradient_stop(st, fallback_pos=0.0):
@@ -582,28 +592,28 @@ def remove_gradient_stop(grad, index):
     return out, max(0, min(i, len(stops) - 1))
 
 
-def clear_fill(stroke):
-    if not isinstance(stroke, dict):
+def clear_fill(brushpath):
+    if not isinstance(brushpath, dict):
         return
-    stroke["fill_color"] = None
-    stroke["fill_gradient"] = None
+    brushpath["fill_color"] = None
+    brushpath["fill_gradient"] = None
 
 
-def set_solid_fill(stroke, color):
-    if not isinstance(stroke, dict):
+def set_solid_fill(brushpath, color):
+    if not isinstance(brushpath, dict):
         return
-    stroke["fill_color"] = tuple(color_rgba(color, (0.0, 0.0, 0.0, 1.0))) if color is not None else None
-    stroke["fill_gradient"] = None
+    brushpath["fill_color"] = tuple(color_rgba(color, (0.0, 0.0, 0.0, 1.0))) if color is not None else None
+    brushpath["fill_gradient"] = None
 
 
-def set_gradient_fill(stroke, grad):
-    if not isinstance(stroke, dict):
+def set_gradient_fill(brushpath, grad):
+    if not isinstance(brushpath, dict):
         return
-    stroke["fill_gradient"] = grad if is_fill_gradient(grad) else None
+    brushpath["fill_gradient"] = grad if is_fill_gradient(grad) else None
     # keep fill_color as None or as a representative; clear to avoid confusion
     # but don't lose ability to detect "has fill" via gradient
     if not is_fill_gradient(grad):
-        stroke["fill_gradient"] = None
+        brushpath["fill_gradient"] = None
 
 def points_bbox(points):
     if not points:
@@ -875,7 +885,7 @@ def shape_from_doodle(points, shape_kind, variant=None, corner_radius=None,
                       segments=None, constrain=False, sides=None, star_points=None,
                       star_inner_ratio=None):
     """Generate standard shape as a list of bezier segments from doodled points.
-    Returns (segments, canonical_points). Each segment is intended as a separate stroke when possible.
+    Returns (segments, canonical_points). Each segment is intended as a separate brushpath when possible.
 
     Shapes follow the doodle's orientation (sketch a tilted outline and get a
     perfect tilted shape). ``corner_radius`` is a percentage (0-50) of the
@@ -968,7 +978,7 @@ def _miter_offset_points(pts, dist, closed=False, join="miter", miter_limit=4.0)
     """Offset a polyline by ``dist`` along its left normal.
 
     Produces one point per input point. Supports miter (with limit) and bevel
-    joins. Used to turn a stroke centerline into an outline for "expand stroke".
+    joins. Used to turn a brushpath centerline into an outline for "expand brushpath".
     """
     n = len(pts)
     if n < 2:
@@ -1007,15 +1017,15 @@ def _miter_offset_points(pts, dist, closed=False, join="miter", miter_limit=4.0)
     return out
 
 
-def _sample_path_polylines(stroke, samples=12, gap=6.0):
-    """Sample a stroke's segments into one or more contiguous polylines."""
+def _sample_path_polylines(brushpath, samples=12, gap=6.0):
+    """Sample a brushpath's segments into one or more contiguous polylines."""
     def _cubic(p0, c1, c2, p3, t):
         mt = 1.0 - t
         return (mt**3 * p0[0] + 3 * mt**2 * t * c1[0] + 3 * mt * t**2 * c2[0] + t**3 * p3[0],
                 mt**3 * p0[1] + 3 * mt**2 * t * c1[1] + 3 * mt * t**2 * c2[1] + t**3 * p3[1])
 
-    hidden = set(stroke.get("hidden_segs", ()) or set()) if isinstance(stroke, dict) else set()
-    segs = stroke["segs"] if isinstance(stroke, dict) else stroke
+    hidden = set(brushpath.get("hidden_segs", ()) or set()) if isinstance(brushpath, dict) else set()
+    segs = brushpath["segs"] if isinstance(brushpath, dict) else brushpath
     paths = []
     current = []
     for i, seg in enumerate(segs):
@@ -1036,27 +1046,27 @@ def _sample_path_polylines(stroke, samples=12, gap=6.0):
     return [p for p in paths if len(p) >= 2]
 
 
-def expand_stroke_outline(stroke, width=None, cap="round", join="miter", miter_limit=4.0):
-    """Convert a stroke into a filled outline of its stroke weight.
+def expand_brushpath_outline(brushpath, width=None, cap="round", join="miter", miter_limit=4.0):
+    """Convert a brushpath into a filled outline of its brushpath weight.
 
-    This is the standard "expand stroke / offset path" operation: the returned
-    stroke has no stroke weight and carries the original stroke color as a fill,
+    This is the standard "expand brushpath / offset path" operation: the returned
+    brushpath has no brushpath weight and carries the original brushpath color as a fill,
     so the visible weight becomes editable filled geometry. Closed paths yield
     an outer and inner contour (a ring); open paths yield a capped outline.
     Returns ``None`` when there is nothing to expand.
     """
-    if not isinstance(stroke, dict):
+    if not isinstance(brushpath, dict):
         return None
-    w = float(width if width is not None else stroke.get("stroke_width", 0.0) or 0.0)
+    w = float(width if width is not None else brushpath.get("brushpath_width", 0.0) or 0.0)
     if w <= 0.0:
         return None
     half = w / 2.0
-    cap = str(stroke.get("line_cap", cap) or cap).lower()
-    join = str(stroke.get("line_join", join) or join).lower()
-    ml = float(stroke.get("miter_limit", miter_limit) or miter_limit)
+    cap = str(brushpath.get("line_cap", cap) or cap).lower()
+    join = str(brushpath.get("line_join", join) or join).lower()
+    ml = float(brushpath.get("miter_limit", miter_limit) or miter_limit)
 
     contours = []
-    for pts in _sample_path_polylines(stroke):
+    for pts in _sample_path_polylines(brushpath):
         closed = math.hypot(pts[0][0] - pts[-1][0], pts[0][1] - pts[-1][1]) <= 1e-3
         left = _miter_offset_points(pts, half, closed, join, ml)
         right = _miter_offset_points(pts, -half, closed, join, ml)
@@ -1082,16 +1092,16 @@ def expand_stroke_outline(stroke, width=None, cap="round", join="miter", miter_l
         if len(pts) > 2 and math.hypot(pts[0][0] - pts[-1][0],
                                       pts[0][1] - pts[-1][1]) <= 1e-3:
             segs.append(_line_bezier(pts[-1], pts[0]))
-    color = stroke.get("fill_color")
+    color = brushpath.get("fill_color")
     if color is None:
-        sc = stroke.get("stroke_color")
+        sc = brushpath.get("brushpath_color")
         if isinstance(sc, (list, tuple)) and len(sc) >= 3:
             color = (float(sc[0]), float(sc[1]), float(sc[2]),
                      float(sc[3]) if len(sc) > 3 else 1.0)
         else:
             color = (0.1, 0.1, 0.15, 1.0)
-    return {"segs": segs, "stroke_color": None, "stroke_width": 0.0,
-            "fill_color": color, "corner_anchors": set(), "hidden_segs": set(),
+    return {"segs": segs, "brushpath_color": None, "brushpath_width": 0.0,
+            "fill_color": color, "corner_nodes": set(), "hidden_segs": set(),
             "algorithm": "expand", "line_cap": "round", "line_join": "round",
             "miter_limit": ml, "dash": None}
 
@@ -1117,9 +1127,9 @@ def _cubic_point(p0, c1, c2, p3, t):
 def _sample_cubic(p0, c1, c2, p3, n=24):
     return [_cubic_point(p0, c1, c2, p3, i / n) for i in range(n + 1)]
 
-def _stroke_outline_points(stroke, samples_per_seg=24):
+def _brushpath_outline_points(brushpath, samples_per_seg=24):
     """Points on the visible curve/lines (anchors + sampled curve). Excludes control handles."""
-    segs = segs_of(stroke)
+    segs = segs_of(brushpath)
     pts = []
     for i, (p0, c1, c2, p3) in enumerate(segs):
         samp = _sample_cubic(p0, c1, c2, p3, samples_per_seg)
@@ -1147,9 +1157,9 @@ def _aabb_of_points(pts):
     ys = [p[1] for p in pts]
     return (min(xs), min(ys), max(xs), max(ys))
 
-def stroke_bbox(stroke):
+def brushpath_bbox(brushpath):
     """Axis-aligned bbox of the visible curve/lines (excludes Bezier control handles)."""
-    return _aabb_of_points(_stroke_outline_points(stroke))
+    return _aabb_of_points(_brushpath_outline_points(brushpath))
 
 
 def distribute_offsets(boxes, axis="h"):
@@ -1302,17 +1312,17 @@ def _obb_from_aabb(aabb):
     return {"cx": cx, "cy": cy, "hw": hw, "hh": hh, "angle": 0.0, "corners": corners}
 
 
-def compute_stroke_obb(stroke):
-    """Bounding box of stroke geometry. Uses min-area OBB for a stable frame
+def compute_brushpath_obb(brushpath):
+    """Bounding box of brushpath geometry. Uses min-area OBB for a stable frame
     on rotated shapes; falls back to axis-aligned AABB."""
-    prev_obb = stroke.get("obb") if isinstance(stroke, dict) else None
+    prev_obb = brushpath.get("obb") if isinstance(brushpath, dict) else None
     prev_ang = float(prev_obb.get("angle", 0.0) or 0.0) if isinstance(prev_obb, dict) else 0.0
     try:
-        pts = stroke_points(stroke) if callable(stroke_points) else []
+        pts = brushpath_points(brushpath) if callable(brushpath_points) else []
     except Exception:
         pts = []
     if not pts:
-        bb = stroke_bbox(stroke)
+        bb = brushpath_bbox(brushpath)
         return _obb_from_aabb(bb) if bb is not None else None
     try:
         obb = _min_area_obb(pts)
@@ -1352,7 +1362,7 @@ def compute_stroke_obb(stroke):
         obb["corners"] = [(cx + dx*ca - dy*sa, cy + dx*sa + dy*ca)
                           for dx, dy in [(-hw, -hh), (hw, -hh), (hw, hh), (-hw, hh)]]
         return obb
-    bb = stroke_bbox(stroke)
+    bb = brushpath_bbox(brushpath)
     return _obb_from_aabb(bb) if bb is not None else None
 
 
@@ -1403,7 +1413,7 @@ def rotate_obb(obb, cx, cy, angle_rad):
 
 
 def scale_obb_local(obb, fixed_pt, ang, su, sv):
-    """Scale OBB in local axes ang around fixed_pt (matches scale_stroke_local)."""
+    """Scale OBB in local axes ang around fixed_pt (matches scale_brushpath_local)."""
     if obb is None:
         return None
     ca, sa = math.cos(ang), math.sin(ang)
@@ -1418,7 +1428,7 @@ def scale_obb_local(obb, fixed_pt, ang, su, sv):
 
 
 def skew_obb_local(obb, center_pt, ang, skew_x, skew_y):
-    """Skew OBB in local axes (matches skew_stroke_local)."""
+    """Skew OBB in local axes (matches skew_brushpath_local)."""
     if obb is None:
         return None
     ca, sa = math.cos(ang), math.sin(ang)
@@ -1443,22 +1453,22 @@ def mirror_obb(obb, cx, cy, axis="h"):
     return transform_obb_corners(obb, xf)
 
 
-def get_stroke_obb(stroke):
-    """Stored/transformed shape bbox, or fallback to straight AABB for legacy strokes."""
-    if isinstance(stroke, dict):
-        obb = stroke.get("obb")
+def get_brushpath_obb(brushpath):
+    """Stored/transformed shape bbox, or fallback to straight AABB for legacy brushpaths."""
+    if isinstance(brushpath, dict):
+        obb = brushpath.get("obb")
         if obb is not None:
             return obb
-        obb = compute_stroke_obb(stroke)
+        obb = compute_brushpath_obb(brushpath)
         if obb is not None:
-            stroke["obb"] = obb
+            brushpath["obb"] = obb
         return obb
-    return compute_stroke_obb(stroke)
+    return compute_brushpath_obb(brushpath)
 
 
-def stroke_obb(stroke):
-    """Bounding box of stroke: stored frame (set on creation, transforms with shape)."""
-    return get_stroke_obb(stroke)
+def brushpath_obb(brushpath):
+    """Bounding box of brushpath: stored frame (set on creation, transforms with shape)."""
+    return get_brushpath_obb(brushpath)
 
 def _obb_axes(obb):
     ang = obb.get("angle", 0.0)

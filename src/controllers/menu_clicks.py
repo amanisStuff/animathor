@@ -1,7 +1,7 @@
 """Menu popup click handling."""
 import copy, math, pygame
 import config as cfg
-from models import add_guide, hit_guide, mirror_stroke, set_marker  # noqa: F401
+from models import add_guide, hit_guide, mirror_brushpath, set_marker  # noqa: F401
 from views import TRACE_ALGORITHMS, TRIANGLE_VARIANTS, export_scene_image, pick_export_image_path  # noqa: F401
 from controllers.mouse_button_down_panel import _handle_panel_click
 from controllers.mouse_button_down_canvas import _handle_canvas_click
@@ -21,8 +21,18 @@ def _handle_menu_bar_click(ctx, event):
         # Workspace switcher (Draw <-> Library) lives in the top bar.
         if (isinstance(ctx.state.get("workspace_rect"), pygame.Rect)
                 and ctx.state["workspace_rect"].collidepoint(event.pos)):
-            ctx.workspace = "library" if ctx.workspace == "draw" else "draw"
-            ctx.state["workspace"] = ctx.workspace
+            if ctx.workspace == "canvas":
+                # Entering library: if empty, go to Canvas to create shapes (B-07/F-06)
+                shape_states = getattr(ctx, "shape_states", None) or {}
+                if not shape_states:
+                    ctx.workspace = "canvas"
+                    ctx.state["workspace"] = "canvas"
+                else:
+                    ctx.workspace = "library"
+                    ctx.state["workspace"] = "library"
+            else:
+                ctx.workspace = "canvas"
+                ctx.state["workspace"] = "canvas"
             ctx.menu_open = None
             handled = True
         hit = next((ctx.k for ctx.k, ctx.r in ctx.menu_bar_rects.items()
@@ -50,9 +60,9 @@ def _handle_marker_dropdown_click(ctx, event):
         _mk_anchor = ctx.state.get("marker_start_rect" if ctx.marker_dropdown == "start" else "marker_end_rect", pygame.Rect(0, 0, 0, 0))
         if _mk_hit is not None:
             ctx.push_undo()
-            for ctx.si in sorted(ctx.selected_strokes):
-                if 0 <= ctx.si < len(ctx.strokes) and isinstance(ctx.strokes[ctx.si], dict):
-                    ctx.strokes[ctx.si] = set_marker(ctx.strokes[ctx.si], ctx.marker_dropdown, _mk_hit)
+            for ctx.si in sorted(ctx.selected_brushpaths):
+                if 0 <= ctx.si < len(ctx.brushpaths) and isinstance(ctx.brushpaths[ctx.si], dict):
+                    ctx.brushpaths[ctx.si] = set_marker(ctx.brushpaths[ctx.si], ctx.marker_dropdown, _mk_hit)
             ctx.marker_dropdown = None
             handled = True
         elif ctx.state.get("marker_dropdown_rect", pygame.Rect(0, 0, 0, 0)).collidepoint(event.pos):
@@ -116,21 +126,21 @@ def _handle_shape_menu_click(ctx, event):
                         if ctx.bezier_pen is not None:
                             ctx._bezier_pen_commit_or_cancel()
                         ctx.draw_shape = "triangle"
-                        ctx.draw_tool = "pen"
+                        ctx.draw_tool = "brush"
                         ctx.tool_mode = "draw"
                     elif _ckey == "rect_variant":
                         ctx.rect_variant = _nv
                         if ctx.bezier_pen is not None:
                             ctx._bezier_pen_commit_or_cancel()
                         ctx.draw_shape = _nv
-                        ctx.draw_tool = "pen"
+                        ctx.draw_tool = "brush"
                         ctx.tool_mode = "draw"
                     elif _ckey == "ellipse_variant":
                         ctx.ellipse_variant = _nv
                         if ctx.bezier_pen is not None:
                             ctx._bezier_pen_commit_or_cancel()
                         ctx.draw_shape = _nv
-                        ctx.draw_tool = "pen"
+                        ctx.draw_tool = "brush"
                         ctx.tool_mode = "draw"
             elif _menu_hit in ("fit", "catmull-rom", "single"):
                 ctx.trace_algorithm = _menu_hit
@@ -148,7 +158,7 @@ def _handle_shape_menu_click(ctx, event):
                 if ctx.bezier_pen is not None:
                     ctx._bezier_pen_commit_or_cancel()
                 ctx.draw_shape = _menu_hit
-                ctx.draw_tool = "pen"
+                ctx.draw_tool = "brush"
                 ctx.tool_mode = "draw"
                 ctx.shape_menu_key = None
             elif _menu_hit in ("ellipse", "circle"):
@@ -156,7 +166,7 @@ def _handle_shape_menu_click(ctx, event):
                 if ctx.bezier_pen is not None:
                     ctx._bezier_pen_commit_or_cancel()
                 ctx.draw_shape = _menu_hit
-                ctx.draw_tool = "pen"
+                ctx.draw_tool = "brush"
                 ctx.tool_mode = "draw"
                 ctx.shape_menu_key = None
             elif _menu_hit == "line_constrain":
