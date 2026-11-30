@@ -61,9 +61,9 @@ class TestPanelRects(unittest.TestCase):
         self.assertIsNone(r.get("missing"))
 
     def test_update_from_state_filters_rect_keys(self):
-        state = {"tool_mode": "draw", "stroke_swatch_rect": "S", "fill_stop_rects": "F"}
+        state = {"tool_mode": "draw", "brushpath_swatch_rect": "S", "fill_stop_rects": "F"}
         r = rects_from_state(state)
-        self.assertEqual(r.rects, {"stroke_swatch_rect": "S", "fill_stop_rects": "F"})
+        self.assertEqual(r.rects, {"brushpath_swatch_rect": "S", "fill_stop_rects": "F"})
 
     def test_hit_rect_resolves_through_contract(self):
         ctx = types.SimpleNamespace(state={"alpha_rect": "A"})

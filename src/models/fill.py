@@ -1,6 +1,6 @@
 """Model: geometric bucket fill that creates a vector shape for an enclosed region.
 
-This is independent of pixels. It samples the visible stroke boundaries into
+This is independent of pixels. It samples the visible brushpath boundaries into
 polylines, splits them at every intersection (creating vertices at the crossing
 points), builds a planar graph, then walks the faces of that graph to find the
 smallest bounded face containing the click. The result is converted to a closed
@@ -12,7 +12,7 @@ from collections import defaultdict, deque
 
 from bezier import fit_single_cubic_bezier, cubic_bezier_point
 
-import models.strokes as _strokes
+import models.brushpaths as _brushpaths
 import models.waves as _waves
 
 # Intersection / vertex merge tolerance, in canvas units.
@@ -51,16 +51,16 @@ def _seg_seg_intersection(p, p2, q, q2):
     return None
 
 
-def _stroke_boundary_polylines(stroke, samples=18):
-    """Return polylines representing the visible boundaries of a stroke."""
-    segs = _strokes.segs_of(stroke)
+def _brushpath_boundary_polylines(brushpath, samples=18):
+    """Return polylines representing the visible boundaries of a brushpath."""
+    segs = _brushpaths.segs_of(brushpath)
     if not segs:
         return []
     hidden = set()
-    if isinstance(stroke, dict):
-        hidden = set(stroke.get("hidden_segs", set()) or set())
-    comps = _strokes._stroke_components(stroke)
-    ranges = _strokes._component_ranges(stroke)
+    if isinstance(brushpath, dict):
+        hidden = set(brushpath.get("hidden_segs", set()) or set())
+    comps = _brushpaths._brushpath_components(brushpath)
+    ranges = _brushpaths._component_ranges(brushpath)
     polylines = []
     cur = None
     for ci, (s0, s1) in enumerate(ranges):
@@ -69,7 +69,7 @@ def _stroke_boundary_polylines(stroke, samples=18):
         if not idxs:
             continue
         if _waves._component_wave_enabled(comp) and len(idxs) == (min(s1, len(segs)) - s0):
-            poly = _waves.sample_distorted_component(stroke, ci)
+            poly = _waves.sample_distorted_component(brushpath, ci)
             if poly and len(poly) >= 2:
                 sampled = [tuple(p) for p in poly]
                 if cur is not None and _dist(cur[-1], sampled[0]) <= 1.0:
@@ -369,7 +369,7 @@ def _face_containing_point(nodes, edges, point):
 def _fit_face_beziers(dense, anchors):
     """Fit a closed chain of cubic Beziers through `anchors` to `dense` samples.
 
-    This is deliberately NOT stroke_to_beziers: that helper smooths the input
+    This is deliberately NOT brushpath_to_beziers: that helper smooths the input
     and forces smooth internal joins, which rounds off the intersection
     points. Here each anchor is a hard corner and each span is fitted only to
     the original curve samples between its two anchors, so the fill boundary
@@ -530,18 +530,18 @@ def _fit_face_beziers_adaptive(dense, tol, max_segs=64, forced_indices=None):
     return segments
 
 
-def bucket_fill_to_beziers(strokes, pos, tolerance=12, simplify_epsilon=1.5, max_points=100):
+def bucket_fill_to_beziers(brushpaths, pos, tolerance=12, simplify_epsilon=1.5, max_points=100):
     """Return Bezier segments for the smallest enclosed region containing `pos`.
 
-    `strokes` supplies the geometric boundaries. `tolerance` is kept only for
+    `brushpaths` supplies the geometric boundaries. `tolerance` is kept only for
     API compatibility (this fill is geometric, not pixel based).
     """
-    if not strokes:
+    if not brushpaths:
         return None
     polylines = []
-    for st in strokes:
+    for st in brushpaths:
         try:
-            pls = _stroke_boundary_polylines(st, samples=16)
+            pls = _brushpath_boundary_polylines(st, samples=16)
         except Exception:
             pls = []
         for pl in pls:

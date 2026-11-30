@@ -13,7 +13,7 @@ from views.panel_select_parts_c2 import *  # noqa: F401,F403
 
 # Domain aliases (semantic intent)
 PANEL_DOMAIN_TRANSFORM = "transform_align"
-PANEL_DOMAIN_STROKE_STYLE = "stroke_style"
+PANEL_DOMAIN_BRUSHPATH_STYLE = "brushpath_style"
 PANEL_DOMAIN_COLOR_FILL = "color_fill"
 PANEL_DOMAIN_EFFECTS = "effects_wave"
 PANEL_DOMAIN_TEXT = "text"

@@ -8,7 +8,7 @@ import config as cfg
 from config import *
 from views.panel_select_parts import _draw_wave_graph, _value_ramp, _sv_surface, _hue_bar_surface
 from controllers.coordinates import clamp
-from models.strokes import _component_ranges, _stroke_components, segs_of
+from models.brushpaths import _component_ranges, _brushpath_components, segs_of
 from models.waves import WAVE_SHAPE_LABEL_DICT, _component_styles, _get_distortion_styles
 from models.waves_extra import _distortion_style_preview_polyline
 from views.icons import BUTTON_TIPS, draw_icon, draw_tooltip  # noqa: E402
@@ -58,26 +58,26 @@ APPEAR_KEYS = ("obj_opacity_rect", "shadow_toggle_rect", "shadow_blur_minus_rect
 def _part_b2b_main(c):
     _sync_in(c)
     _style_slider=getattr(c,"_style_slider",None)
-    BOX_H=getattr(c,'BOX_H',None); BOX_W=getattr(c,'BOX_W',None); _button=getattr(c,'_button',None); _gap_slider=getattr(c,'_gap_slider',None); _queue_tip=getattr(c,'_queue_tip',None); _sel_curves_panel=getattr(c,'_sel_curves_panel',None); active_style=getattr(c,'active_style',None); affect_items=getattr(c,'affect_items',None); affect_rects=getattr(c,'affect_rects',None); akey=getattr(c,'akey',None); alabel=getattr(c,'alabel',None); amp_v=getattr(c,'amp_v',None); arrow=getattr(c,'arrow',None); bake_rect=getattr(c,'bake_rect',None); bg=getattr(c,'bg',None); bg_col=getattr(c,'bg_col',None); box_rect=getattr(c,'box_rect',None); btn_gap=getattr(c,'btn_gap',None); btn_w=getattr(c,'btn_w',None); btns_y=getattr(c,'btns_y',None); bw=getattr(c,'bw',None); bx=getattr(c,'bx',None); by=getattr(c,'by',None); cap_txt=getattr(c,'cap_txt',None); ci=getattr(c,'ci',None); clamp_labels=getattr(c,'clamp_labels',None); clamp_mode=getattr(c,'clamp_mode',None); clamp_rect=getattr(c,'clamp_rect',None); clr_r=getattr(c,'clr_r',None); col=getattr(c,'col',None); coli=getattr(c,'coli',None); collapsed=getattr(c,'collapsed',None); cols=getattr(c,'cols',None); comp=getattr(c,'comp',None); comp_hidden=getattr(c,'comp_hidden',None); comp_i=getattr(c,'comp_i',None); comps=getattr(c,'comps',None); cp=getattr(c,'cp',None); cur_shape=getattr(c,'cur_shape',None); cut_active=getattr(c,'cut_active',None); cut_rect=getattr(c,'cut_rect',None); cxp=getattr(c,'cxp',None); cyc_t=getattr(c,'cyc_t',None); cyp=getattr(c,'cyp',None); d_rect=getattr(c,'d_rect',None); dist_all=getattr(c,'dist_all',None); done_r=getattr(c,'done_r',None); enabled=getattr(c,'enabled',None); enabled_sl=getattr(c,'enabled_sl',None); finish_instr=getattr(c,'finish_instr',None); fmt=getattr(c,'fmt',None); focused=getattr(c,'focused',None); font=getattr(c,'font',None); font_small=getattr(c,'font_small',None); font_title=getattr(c,'font_title',None); fonts=getattr(c,'fonts',None); frect=getattr(c,'frect',None); freq_v=getattr(c,'freq_v',None); ftxt=getattr(c,'ftxt',None); ftxt_disp=getattr(c,'ftxt_disp',None); fval=getattr(c,'fval',None); gap=getattr(c,'gap',None); gap_val=getattr(c,'gap_val',None); has_dist=getattr(c,'has_dist',None); has_wave_pts=getattr(c,'has_wave_pts',None); hbg=getattr(c,'hbg',None); hdr_rect=getattr(c,'hdr_rect',None); header_label=getattr(c,'header_label',None); help_lines=getattr(c,'help_lines',None); hi=getattr(c,'hi',None); hidden=getattr(c,'hidden',None); hint=getattr(c,'hint',None); hit=getattr(c,'hit',None); i=getattr(c,'i',None); icon_rect=getattr(c,'icon_rect',None); icon_wave=getattr(c,'icon_wave',None); info=getattr(c,'info',None); instr=getattr(c,'instr',None); is_active=getattr(c,'is_active',None); k=getattr(c,'k',None); key=getattr(c,'key',None); label=getattr(c,'label',None); label_what=getattr(c,'label_what',None); lbl=getattr(c,'lbl',None); lbl_surf=getattr(c,'lbl_surf',None); len_v=getattr(c,'len_v',None); lo=getattr(c,'lo',None); loc_v=getattr(c,'loc_v',None); mouse_pos=getattr(c,'mouse_pos',None); n_dist=getattr(c,'n_dist',None); noise_on=getattr(c,'noise_on',None); noise_v=getattr(c,'noise_v',None); nr=getattr(c,'nr',None); nsc_v=getattr(c,'nsc_v',None); nscale_v=getattr(c,'nscale_v',None); on=getattr(c,'on',None); phase_v=getattr(c,'phase_v',None); pick_r=getattr(c,'pick_r',None); picking=getattr(c,'picking',None); pr=getattr(c,'pr',None); prev_px=getattr(c,'prev_px',None); prev_py=getattr(c,'prev_py',None); prev_rect=getattr(c,'prev_rect',None); pt_count=getattr(c,'pt_count',None); px=getattr(c,'px',None); py=getattr(c,'py',None); r=getattr(c,'r',None); r_rect=getattr(c,'r_rect',None); ranges=getattr(c,'ranges',None); rect=getattr(c,'rect',None); redraw_rect=getattr(c,'redraw_rect',None); rem_rect=getattr(c,'rem_rect',None); rev=getattr(c,'rev',None); rev_rect=getattr(c,'rev_rect',None); rot_v=getattr(c,'rot_v',None); row=getattr(c,'row',None); row_h=getattr(c,'row_h',None); rowi=getattr(c,'rowi',None); s0=getattr(c,'s0',None); s1=getattr(c,'s1',None); sc=getattr(c,'sc',None); screen=getattr(c,'screen',None); seed_v=getattr(c,'seed_v',None); sel_count=getattr(c,'sel_count',None); sel_stroke=getattr(c,'sel_stroke',None); sel_strokes=getattr(c,'sel_strokes',None); shape=getattr(c,'shape',None); shape_items=getattr(c,'shape_items',None); shape_labels=getattr(c,'shape_labels',None); smooth_r=getattr(c,'smooth_r',None); smooth_rect=getattr(c,'smooth_rect',None); state=getattr(c,'state',None); stt=getattr(c,'stt',None); style_type=getattr(c,'style_type',None); styles=getattr(c,'styles',None); stype=getattr(c,'stype',None); submode=getattr(c,'submode',None); sv=getattr(c,'sv',None); sv_on=getattr(c,'sv_on',None); t=getattr(c,'t',None); t_rect=getattr(c,'t_rect',None); tog_rect=getattr(c,'tog_rect',None); total_w=getattr(c,'total_w',None); track=getattr(c,'track',None); tt=getattr(c,'tt',None); tx=getattr(c,'tx',None); txt=getattr(c,'txt',None); v=getattr(c,'v',None); val=getattr(c,'val',None); vr=getattr(c,'vr',None); vt=getattr(c,'vt',None); vw=getattr(c,'vw',None); w_rect=getattr(c,'w_rect',None); wave=getattr(c,'wave',None); wi=getattr(c,'wi',None); wlabel=getattr(c,'wlabel',None); wshape_i=getattr(c,'wshape_i',None); x=getattr(c,'x',None); x0=getattr(c,'x0',None); y=getattr(c,'y',None); y0=getattr(c,'y0',None)
+    BOX_H=getattr(c,'BOX_H',None); BOX_W=getattr(c,'BOX_W',None); _button=getattr(c,'_button',None); _gap_slider=getattr(c,'_gap_slider',None); _queue_tip=getattr(c,'_queue_tip',None); _sel_curves_panel=getattr(c,'_sel_curves_panel',None); active_style=getattr(c,'active_style',None); affect_items=getattr(c,'affect_items',None); affect_rects=getattr(c,'affect_rects',None); akey=getattr(c,'akey',None); alabel=getattr(c,'alabel',None); amp_v=getattr(c,'amp_v',None); arrow=getattr(c,'arrow',None); bake_rect=getattr(c,'bake_rect',None); bg=getattr(c,'bg',None); bg_col=getattr(c,'bg_col',None); box_rect=getattr(c,'box_rect',None); btn_gap=getattr(c,'btn_gap',None); btn_w=getattr(c,'btn_w',None); btns_y=getattr(c,'btns_y',None); bw=getattr(c,'bw',None); bx=getattr(c,'bx',None); by=getattr(c,'by',None); cap_txt=getattr(c,'cap_txt',None); ci=getattr(c,'ci',None); clamp_labels=getattr(c,'clamp_labels',None); clamp_mode=getattr(c,'clamp_mode',None); clamp_rect=getattr(c,'clamp_rect',None); clr_r=getattr(c,'clr_r',None); col=getattr(c,'col',None); coli=getattr(c,'coli',None); collapsed=getattr(c,'collapsed',None); cols=getattr(c,'cols',None); comp=getattr(c,'comp',None); comp_hidden=getattr(c,'comp_hidden',None); comp_i=getattr(c,'comp_i',None); comps=getattr(c,'comps',None); cp=getattr(c,'cp',None); cur_shape=getattr(c,'cur_shape',None); cut_active=getattr(c,'cut_active',None); cut_rect=getattr(c,'cut_rect',None); cxp=getattr(c,'cxp',None); cyc_t=getattr(c,'cyc_t',None); cyp=getattr(c,'cyp',None); d_rect=getattr(c,'d_rect',None); dist_all=getattr(c,'dist_all',None); done_r=getattr(c,'done_r',None); enabled=getattr(c,'enabled',None); enabled_sl=getattr(c,'enabled_sl',None); finish_instr=getattr(c,'finish_instr',None); fmt=getattr(c,'fmt',None); focused=getattr(c,'focused',None); font=getattr(c,'font',None); font_small=getattr(c,'font_small',None); font_title=getattr(c,'font_title',None); fonts=getattr(c,'fonts',None); frect=getattr(c,'frect',None); freq_v=getattr(c,'freq_v',None); ftxt=getattr(c,'ftxt',None); ftxt_disp=getattr(c,'ftxt_disp',None); fval=getattr(c,'fval',None); gap=getattr(c,'gap',None); gap_val=getattr(c,'gap_val',None); has_dist=getattr(c,'has_dist',None); has_wave_pts=getattr(c,'has_wave_pts',None); hbg=getattr(c,'hbg',None); hdr_rect=getattr(c,'hdr_rect',None); header_label=getattr(c,'header_label',None); help_lines=getattr(c,'help_lines',None); hi=getattr(c,'hi',None); hidden=getattr(c,'hidden',None); hint=getattr(c,'hint',None); hit=getattr(c,'hit',None); i=getattr(c,'i',None); icon_rect=getattr(c,'icon_rect',None); icon_wave=getattr(c,'icon_wave',None); info=getattr(c,'info',None); instr=getattr(c,'instr',None); is_active=getattr(c,'is_active',None); k=getattr(c,'k',None); key=getattr(c,'key',None); label=getattr(c,'label',None); label_what=getattr(c,'label_what',None); lbl=getattr(c,'lbl',None); lbl_surf=getattr(c,'lbl_surf',None); len_v=getattr(c,'len_v',None); lo=getattr(c,'lo',None); loc_v=getattr(c,'loc_v',None); mouse_pos=getattr(c,'mouse_pos',None); n_dist=getattr(c,'n_dist',None); noise_on=getattr(c,'noise_on',None); noise_v=getattr(c,'noise_v',None); nr=getattr(c,'nr',None); nsc_v=getattr(c,'nsc_v',None); nscale_v=getattr(c,'nscale_v',None); on=getattr(c,'on',None); phase_v=getattr(c,'phase_v',None); pick_r=getattr(c,'pick_r',None); picking=getattr(c,'picking',None); pr=getattr(c,'pr',None); prev_px=getattr(c,'prev_px',None); prev_py=getattr(c,'prev_py',None); prev_rect=getattr(c,'prev_rect',None); pt_count=getattr(c,'pt_count',None); px=getattr(c,'px',None); py=getattr(c,'py',None); r=getattr(c,'r',None); r_rect=getattr(c,'r_rect',None); ranges=getattr(c,'ranges',None); rect=getattr(c,'rect',None); redraw_rect=getattr(c,'redraw_rect',None); rem_rect=getattr(c,'rem_rect',None); rev=getattr(c,'rev',None); rev_rect=getattr(c,'rev_rect',None); rot_v=getattr(c,'rot_v',None); row=getattr(c,'row',None); row_h=getattr(c,'row_h',None); rowi=getattr(c,'rowi',None); s0=getattr(c,'s0',None); s1=getattr(c,'s1',None); sc=getattr(c,'sc',None); screen=getattr(c,'screen',None); seed_v=getattr(c,'seed_v',None); sel_count=getattr(c,'sel_count',None); sel_brushpath=getattr(c,'sel_brushpath',None); sel_brushpaths=getattr(c,'sel_brushpaths',None); shape=getattr(c,'shape',None); shape_items=getattr(c,'shape_items',None); shape_labels=getattr(c,'shape_labels',None); smooth_r=getattr(c,'smooth_r',None); smooth_rect=getattr(c,'smooth_rect',None); state=getattr(c,'state',None); stt=getattr(c,'stt',None); style_type=getattr(c,'style_type',None); styles=getattr(c,'styles',None); stype=getattr(c,'stype',None); submode=getattr(c,'submode',None); sv=getattr(c,'sv',None); sv_on=getattr(c,'sv_on',None); t=getattr(c,'t',None); t_rect=getattr(c,'t_rect',None); tog_rect=getattr(c,'tog_rect',None); total_w=getattr(c,'total_w',None); track=getattr(c,'track',None); tt=getattr(c,'tt',None); tx=getattr(c,'tx',None); txt=getattr(c,'txt',None); v=getattr(c,'v',None); val=getattr(c,'val',None); vr=getattr(c,'vr',None); vt=getattr(c,'vt',None); vw=getattr(c,'vw',None); w_rect=getattr(c,'w_rect',None); wave=getattr(c,'wave',None); wi=getattr(c,'wi',None); wlabel=getattr(c,'wlabel',None); wshape_i=getattr(c,'wshape_i',None); x=getattr(c,'x',None); x0=getattr(c,'x0',None); y=getattr(c,'y',None); y0=getattr(c,'y0',None)
 
     screen=c.screen; fonts=c.fonts; mouse_pos=c.mouse_pos; state=c.state; x=c.x; y=c.y
     _button=c._button; _queue_tip=c._queue_tip; help_lines=c.help_lines
     font, font_small, font_title = fonts
-    sel_strokes=c.sel_strokes; sel_count=c.sel_count; submode=c.submode; sel_stroke=c.sel_stroke
+    sel_brushpaths=c.sel_brushpaths; sel_count=c.sel_count; submode=c.submode; sel_brushpath=c.sel_brushpath
     _sel_curves_panel=getattr(c,'_sel_curves_panel',set())
-    if submode == "curve" and sel_count == 1 and sel_stroke is not None:
+    if submode == "curve" and sel_count == 1 and sel_brushpath is not None:
         sc = state.get("selected_curve")
-        if sc and sc[0] in sel_strokes:
+        if sc and sc[0] in sel_brushpaths:
             comp_i = sc[1]
-            comps = _stroke_components(sel_stroke)
-            label_what = "stroke" if len(comps) > 1 else "curve"
+            comps = _brushpath_components(sel_brushpath)
+            label_what = "brushpath" if len(comps) > 1 else "curve"
             screen.blit(font_small.render(f"Selected {label_what}: {comp_i + 1}/{max(1,len(comps))}", True, MUTED_COLOR), (x, y)); y += 22
-            hidden = set(sel_stroke.get("hidden_segs", set()) or set()) if isinstance(sel_stroke, dict) else set()
-            ranges = _component_ranges(sel_stroke)
+            hidden = set(sel_brushpath.get("hidden_segs", set()) or set()) if isinstance(sel_brushpath, dict) else set()
+            ranges = _component_ranges(sel_brushpath)
             comp_hidden = []
             if 0 <= comp_i < len(ranges):
                 s0, s1 = ranges[comp_i]
-                comp_hidden = [i for i in range(s0, min(s1, len(segs_of(sel_stroke)))) if i in hidden]
+                comp_hidden = [i for i in range(s0, min(s1, len(segs_of(sel_brushpath)))) if i in hidden]
             if 0 <= comp_i < len(comps):
                 ci = comps[comp_i]
                 info = f"Settings: {ci.get('algorithm','fit')}, pts {ci.get('draw_max_points',4)}"
@@ -103,7 +103,7 @@ def _part_b2b_main(c):
                 screen.blit(font_small.render("Drag across the selected curve to cut it.",
                                               True, ACCENT), (x, y)); y += 20
 
-                # Optional gap: 0 keeps the stroke connected at the new node.
+                # Optional gap: 0 keeps the brushpath connected at the new node.
                 screen.blit(font.render("Gap", True, TEXT_COLOR), (x, y)); y += 24
                 gap_val = int(state.get("cut_gap", 0) or 0)
                 hint = font_small.render("(0 = stays connected)", True, MUTED_COLOR)
@@ -137,13 +137,13 @@ def _part_b2b_main(c):
             publish_rect(state, "wave_list_header_rect", pygame.Rect(0, 0, 0, 0))
 
             publish_rect(state, "wave_add_rect", pygame.Rect(0,0,0,0))
-            publish_rect(state, "displacement_add_rect", pygame.Rect(0,0,0,0))
+            publish_rect(state, "noise_add_rect", pygame.Rect(0,0,0,0))
             publish_rect(state, "wave_remove_rect", pygame.Rect(0,0,0,0))
             publish_rect(state, "wave_bake_rect", pygame.Rect(0,0,0,0))
             publish_rect(state, "wave_toggle_rect", pygame.Rect(0,0,0,0))
             publish_rect(state, "wave_slider_rects", {})
             publish_rect(state, "wave_shape_rects", {})
-            publish_rect(state, "displacement_profile_rects", {})
+            publish_rect(state, "noise_profile_rects", {})
             publish_rect(state, "wave_row_rects", [])
             publish_rect(state, "wave_formula_rect", pygame.Rect(0,0,0,0))
             publish_rect(state, "wave_custom_box_rect", pygame.Rect(0,0,0,0))
@@ -155,18 +155,18 @@ def _part_b2b_main(c):
             publish_rect(state, "wave_clamp_rect", pygame.Rect(0,0,0,0))
 
             def _draw_add_style_buttons(x0, y0):
-                # Add buttons: wave distortion, displacement, repeat curve, thickness
+                # Add buttons: Wave, Noise, Repeat, Thickness styles
                 gap = MIN_ELEMENT_SPACING
                 bw = (PANEL_W - 40 - gap * 3) // 4
                 w_rect = pygame.Rect(x0, y0, bw, 24)
                 d_rect = pygame.Rect(x0 + bw + gap, y0, bw, 24)
                 r_rect = pygame.Rect(x0 + (bw + gap) * 2, y0, bw, 24)
                 t_rect = pygame.Rect(x0 + (bw + gap) * 3, y0, PANEL_W - 40 - (bw + gap) * 3, 24)
-                for rect, key, label in ((w_rect, "wave_add", "Wave"), (d_rect, "displacement_add", "Displace"), (r_rect, "repeat_add", "Repeat"), (t_rect, "thickness_add", "Thick")):
+                for rect, key, label in ((w_rect, "wave_add", "Wave"), (d_rect, "noise_add", "Noise"), (r_rect, "repeat_add", "Repeat"), (t_rect, "thickness_add", "Thick")):
                     _button(rect, label, icon=key)
                     _queue_tip(rect, key)
                 publish_rect(state, "wave_add_rect", w_rect)
-                publish_rect(state, "displacement_add_rect", d_rect)
+                publish_rect(state, "noise_add_rect", d_rect)
                 publish_rect(state, "repeat_add_rect", r_rect)
                 publish_rect(state, "thickness_add_rect", t_rect)
                 return y0 + 24 + MIN_ELEMENT_SPACING
@@ -191,8 +191,8 @@ def _part_b2b_main(c):
                     sv_on = bool(sv.get("enabled"))
                     _button(row, "", active=is_active)
                     stype = str(sv.get("type", "wave") or "wave")
-                    if stype == "displacement":
-                        lbl = f"Displacement {i + 1}"
+                    if stype in ("noise", "displacement"):
+                        lbl = f"Noise {i + 1}"
                     elif stype == "repeat":
                         lbl = f"Repeat {i + 1}"
                     elif stype == "thickness":
@@ -272,7 +272,7 @@ def _part_b2b_main(c):
                     y = field.bottom + MIN_ELEMENT_SPACING
                 c._style_slider = _style_slider
 
-                if style_type == "displacement":
+                if style_type == "noise":
                     _sync_out(c); 
                     from views.panel_select_parts_b2_styles import _b2b_disp
                     _b2b_disp(c); _sync_in(c)
@@ -292,7 +292,7 @@ def _part_b2b_main(c):
                 y = _draw_add_style_buttons(x, y)
                 screen.blit(font_small.render("No curve styles added", True, MUTED_COLOR), (x, y)); y += 18
         else:
-            screen.blit(font_small.render("Click a stroke to edit separately", True, MUTED_COLOR), (x, y)); y += 24
+            screen.blit(font_small.render("Click a brushpath to edit separately", True, MUTED_COLOR), (x, y)); y += 24
             publish_rect(state, "curve_hide_rect", pygame.Rect(0,0,0,0))
             publish_rect(state, "curve_redraw_rect", pygame.Rect(0,0,0,0))
             publish_rect(state, "curve_cut_rect", pygame.Rect(0,0,0,0))
@@ -302,16 +302,16 @@ def _part_b2b_main(c):
                 _gap_slider.track.width = 0
             publish_rect(state, "wave_toggle_rect", pygame.Rect(0,0,0,0))
             publish_rect(state, "wave_add_rect", pygame.Rect(0,0,0,0))
-            publish_rect(state, "displacement_add_rect", pygame.Rect(0,0,0,0))
+            publish_rect(state, "noise_add_rect", pygame.Rect(0,0,0,0))
             publish_rect(state, "wave_remove_rect", pygame.Rect(0,0,0,0))
             publish_rect(state, "wave_bake_rect", pygame.Rect(0,0,0,0))
             publish_rect(state, "wave_slider_rects", {})
             publish_rect(state, "wave_shape_rects", {})
-            publish_rect(state, "displacement_profile_rects", {})
+            publish_rect(state, "noise_profile_rects", {})
             publish_rect(state, "wave_row_rects", [])
 
     elif submode == "curve":
-        screen.blit(font_small.render("Click a stroke to edit separately", True, MUTED_COLOR), (x, y)); y += 24
+        screen.blit(font_small.render("Click a brushpath to edit separately", True, MUTED_COLOR), (x, y)); y += 24
         publish_rect(state, "curve_hide_rect", pygame.Rect(0,0,0,0))
         publish_rect(state, "curve_redraw_rect", pygame.Rect(0,0,0,0))
         publish_rect(state, "curve_cut_rect", pygame.Rect(0,0,0,0))
@@ -321,12 +321,12 @@ def _part_b2b_main(c):
             _gap_slider.track.width = 0
         publish_rect(state, "wave_toggle_rect", pygame.Rect(0,0,0,0))
         publish_rect(state, "wave_add_rect", pygame.Rect(0,0,0,0))
-        publish_rect(state, "displacement_add_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "noise_add_rect", pygame.Rect(0,0,0,0))
         publish_rect(state, "wave_remove_rect", pygame.Rect(0,0,0,0))
         publish_rect(state, "wave_bake_rect", pygame.Rect(0,0,0,0))
         publish_rect(state, "wave_slider_rects", {})
         publish_rect(state, "wave_shape_rects", {})
-        publish_rect(state, "displacement_profile_rects", {})
+        publish_rect(state, "noise_profile_rects", {})
         publish_rect(state, "wave_row_rects", [])
     else:
         publish_rect(state, "curve_hide_rect", pygame.Rect(0,0,0,0))
@@ -338,16 +338,16 @@ def _part_b2b_main(c):
             _gap_slider.track.width = 0
         publish_rect(state, "wave_toggle_rect", pygame.Rect(0,0,0,0))
         publish_rect(state, "wave_add_rect", pygame.Rect(0,0,0,0))
-        publish_rect(state, "displacement_add_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "noise_add_rect", pygame.Rect(0,0,0,0))
         publish_rect(state, "wave_remove_rect", pygame.Rect(0,0,0,0))
         publish_rect(state, "wave_bake_rect", pygame.Rect(0,0,0,0))
         publish_rect(state, "wave_slider_rects", {})
         publish_rect(state, "wave_shape_rects", {})
-        publish_rect(state, "displacement_profile_rects", {})
+        publish_rect(state, "noise_profile_rects", {})
         publish_rect(state, "wave_row_rects", [])
 
-    c.y=y; c.help_lines=help_lines; c.sel_stroke=sel_stroke; c.submode=submode
-    c.sel_count=sel_count; c.sel_strokes=sel_strokes
+    c.y=y; c.help_lines=help_lines; c.sel_brushpath=sel_brushpath; c.submode=submode
+    c.sel_count=sel_count; c.sel_brushpaths=sel_brushpaths
     _sync_out(c)
 
 

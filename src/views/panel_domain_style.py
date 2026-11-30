@@ -51,15 +51,15 @@ PATH_KEYS = ("path_close_rect", "path_reverse_rect", "path_add_rect",
 APPEAR_KEYS = ("obj_opacity_rect", "shadow_toggle_rect", "shadow_blur_minus_rect", "shadow_blur_plus_rect")
 
 def render_path_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_tip, help_lines,
-                        sel_strokes, sel_count, submode, sel_stroke):
+                        sel_brushpaths, sel_count, submode, sel_brushpath):
     """Explicit-contract render for Path section (no ctx-bag/sync_in-sync_out)."""
     font, font_small, font_title = fonts
     _path_open = False
-    if submode == "nodes" and sel_count == 1 and sel_stroke is not None:
+    if submode == "nodes" and sel_count == 1 and sel_brushpath is not None:
         y, _path_open = draw_section_header(
             screen, font_small, mouse_pos, state, x, y,
             "selection_path", "Path", width=PANEL_W - 40)
-    if _path_open and submode == "nodes" and sel_count == 1 and sel_stroke is not None:
+    if _path_open and submode == "nodes" and sel_count == 1 and sel_brushpath is not None:
         pgap = MIN_ELEMENT_SPACING
         pwidth = (PANEL_W - 40 - pgap) // 2
         row_pitch = 24 + MIN_ELEMENT_SPACING
@@ -78,8 +78,8 @@ def render_path_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_t
         y += 3 * row_pitch
         expand_r = pygame.Rect(x, y, PANEL_W - 40, 24)
         publish_rect(state, "path_expand_rect", expand_r)
-        _button(expand_r, "Expand Stroke")
-        _queue_tip(expand_r, None, "Expand stroke into a filled outline")
+        _button(expand_r, "Expand Brushpath")
+        _queue_tip(expand_r, None, "Expand brushpath into a filled outline")
         y += 24 + MIN_ELEMENT_SPACING
     else:
         for _k in PATH_KEYS:
@@ -88,8 +88,8 @@ def render_path_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_t
     if not sel_curves_panel and state.get("selected_curve"):
         sel_curves_panel = {state.get("selected_curve")}
     return {
-        "y": y, "help_lines": help_lines, "sel_stroke": sel_stroke, "submode": submode,
-        "sel_count": sel_count, "sel_strokes": sel_strokes, "sel_curves_panel": sel_curves_panel,
+        "y": y, "help_lines": help_lines, "sel_brushpath": sel_brushpath, "submode": submode,
+        "sel_count": sel_count, "sel_brushpaths": sel_brushpaths, "sel_curves_panel": sel_curves_panel,
     }
 
 
@@ -97,15 +97,15 @@ def _part_b2(c):
     """Compat ctx-bag wrapper; core logic lives in render_path_section."""
     out = render_path_section(
         c.screen, c.fonts, c.mouse_pos, c.state, c.x, c.y, c._button, c._queue_tip, c.help_lines,
-        c.sel_strokes, c.sel_count, c.submode, c.sel_stroke,
+        c.sel_brushpaths, c.sel_count, c.submode, c.sel_brushpath,
     )
     if isinstance(out, dict):
         c.y = out.get("y", c.y)
         c.help_lines = out.get("help_lines", c.help_lines)
-        c.sel_stroke = out.get("sel_stroke", c.sel_stroke)
+        c.sel_brushpath = out.get("sel_brushpath", c.sel_brushpath)
         c.submode = out.get("submode", c.submode)
         c.sel_count = out.get("sel_count", c.sel_count)
-        c.sel_strokes = out.get("sel_strokes", c.sel_strokes)
+        c.sel_brushpaths = out.get("sel_brushpaths", c.sel_brushpaths)
         c._sel_curves_panel = out.get("sel_curves_panel", getattr(c, "_sel_curves_panel", []))
     _part_b2b(c)
 
@@ -127,13 +127,13 @@ def render_multi_curve_section(screen, fonts, state, x, y, _button, _queue_tip, 
         _gap_slider = state.get("cut_gap_slider")
         if _gap_slider is not None:
             _gap_slider.track.width = 0
-        for k in ("wave_toggle_rect","wave_add_rect","displacement_add_rect","wave_remove_rect","wave_bake_rect",
+        for k in ("wave_toggle_rect","wave_add_rect","noise_add_rect","wave_remove_rect","wave_bake_rect",
                   "wave_formula_rect","wave_custom_box_rect","wave_smooth_rect","wave_clear_rect","wave_done_rect",
                   "repeat_pick_curve_rect","wave_reverse_rect","wave_clamp_rect"):
             state[k] = pygame.Rect(0,0,0,0)
         publish_rect(state, "wave_slider_rects", {})
         publish_rect(state, "wave_shape_rects", {})
-        publish_rect(state, "displacement_profile_rects", {})
+        publish_rect(state, "noise_profile_rects", {})
         publish_rect(state, "wave_row_rects", [])
     return y
 

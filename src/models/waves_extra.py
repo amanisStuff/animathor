@@ -2,7 +2,7 @@
 
 import math
 
-from bezier import stroke_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
+from bezier import brushpath_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
 
 import models.geometry as _dep
 
@@ -190,7 +190,7 @@ def _custom_wave_paint(w, box, pos, drag):
 
     Wave/custom: uniform-column paint (function of x), fills gaps horizontally.
     Repeat: freeform parametric points in drawn order, allowing loops/overlap.
-    `drag` is previous paint state, or None when starting a stroke.
+    `drag` is previous paint state, or None when starting a brushpath.
     """
     if not box or box.w <= 0 or box.h <= 0:
         return drag
@@ -482,7 +482,7 @@ def _wave_preview_polyline(wave, n=None):
     return pts
 
 def _smooth_noise2d(x, y, seed=0, scale=1.0):
-    """2D value noise in [-1,1], smoothly interpolated (object-space field)."""
+    """Smooth value noise in [-1,1] indexed by sampled-path position."""
     try:
         scale = max(1e-4, float(scale))
     except Exception:
@@ -508,26 +508,15 @@ def _smooth_noise2d(x, y, seed=0, scale=1.0):
     nx1 = n01 + (n11 - n01) * tx
     return nx0 + (nx1 - nx0) * ty
 
-def _spatial_displacement_field(d, param, size_ref=100.0, _ly=None):
-    """Sample 4D point-based displacement (dx,dy, drot, dlen) along the path.
+def _spatial_noise_field(d, param, size_ref=100.0):
+    """Sample the Noise field at a sampled point's path position.
 
-    `param` is the point's normalized position along the component (0..1).
-    The 4th arg is accepted for backward compatibility with old (d,lx,ly,size_ref)
-    calls and is ignored.
+    ``param`` is normalized position along the component (0..1). Only ``dx``
+    and ``dy`` are applied: Noise offsets sampled points, never stored nodes or
+    inner controls. The rotation/length channels are legacy Wave parameter
+    names kept in the returned tuple for compatibility; sampled Noise ignores
+    them.
     """
-    # Backward compat: old signature (d, lx, ly, size_ref)
-    if _ly is not None and not isinstance(size_ref, (int, float)):
-        # unlikely, but be safe
-        size_ref = 100.0
-    if _ly is not None and isinstance(_ly, (int, float)):
-        # old call: (d, lx, ly, size_ref) - _ly is actually ly, size_ref is old size_ref
-        # We can't perfectly map spatial->point without index, but use a stable hash.
-        old_lx = float(param)
-        old_ly = float(_ly)
-        old_ref = float(size_ref) if isinstance(size_ref, (int, float)) else 100.0
-        param = ((old_lx / max(1e-6, old_ref)) * 0.73 + (old_ly / max(1e-6, old_ref)) * 1.37) % 1.0
-        size_ref = old_ref
-
     loc = float(d.get("location", 0.0) or 0.0)
     hrot = float(d.get("handle_rotate", 0.0) or 0.0)
     hlen = float(d.get("handle_length", 0.0) or 0.0)
@@ -564,144 +553,32 @@ def _local_point_for_disp(pt, frame):
     dy = float(pt[1]) - cy
     return dx * float(ux) + dy * float(uy), dx * float(vx) + dy * float(vy)
 
-def _displacement_preview_polyline(disp, n=240):
-    """Point-based displacement preview: show a noise-driven offset curve."""
-    d = _merge_displacement_style(disp if isinstance(disp, dict) else {})
+def _noise_preview_polyline(disp, n=240):
+    """Point-based noise preview: show a noise-driven offset curve."""
+    d = _merge_noise_style(disp if isinstance(disp, dict) else {})
     pts = []
     size_ref = 100.0
     for i in range(n + 1):
         s = i / n
-        dx, dy, drot, dlen = _spatial_displacement_field(d, s, size_ref)
+        dx, dy, _drot, _dlen = _spatial_noise_field(d, s, size_ref)
         v = (dx + dy * 0.5) / max(1e-6, (abs(float(d.get("location", 0) or 0)) * size_ref * 0.02 * 1.5) or 1.0)
         v = max(-1.0, min(1.0, v))
         pts.append((s, v))
     return pts
 
 def _distortion_style_preview_polyline(style):
-    if isinstance(style, dict) and style.get("type") == "displacement":
-        return _displacement_preview_polyline(style)
+    if isinstance(style, dict) and style.get("type") in ("noise", "displacement"):
+        return _noise_preview_polyline(style)
     return _wave_preview_polyline(style if isinstance(style, dict) else {})
 
-def _apply_spatial_displacements_to_segs(stroke, comp_index, base_segs, styles):
-    """Apply point-based displacement styles to bezier segs non-destructively."""
-    if not base_segs:
-        return list(base_segs)
-    frame, size_ref = _disp_frame_and_size(stroke, base_segs)
+def _prepare_noise_evaluator(d, geom=None):
+    # Legacy API shim; Noise is applied as sampled-point offsets.
+    return {"kind": "noise", "style": _merge_noise_style(d if isinstance(d, dict) else {})}
 
-    segs = [list(s) for s in base_segs]
-    ranges = _component_ranges(stroke)
-    s0 = ranges[comp_index][0] if 0 <= comp_index < len(ranges) else 0
-    closed = _is_closed_segs(base_segs)
-    all_segs_stroke = segs_of(stroke)
-    stroke_closed = _is_closed_segs(all_segs_stroke)
-    ncomps = len(ranges) if ranges else len(_stroke_components(stroke))
-    pin_start_edge = (comp_index == 0 and not stroke_closed)
-    pin_end_edge = (comp_index == max(0, ncomps - 1) and not stroke_closed)
-    n = len(segs)
-    anchors = []
-    for i in range(n):
-        if i == 0:
-            anchors.append((i, "p0"))
-        anchors.append((i, "p3"))
-
-    processed = set()
-    for li, aname in anchors:
-        gi = s0 + li
-        key = (gi, aname)
-        if aname == "p0" and li > 0:
-            continue
-        if aname == "p0" and li == 0 and closed and n > 1:
-            continue
-        # keep open-curve edge anchors and their attached handles completely fixed
-        if (pin_start_edge and li == 0 and aname == "p0") or (pin_end_edge and li == n - 1 and aname == "p3"):
-            processed.add(key)
-            continue
-        if key in processed:
-            continue
-
-        aj = 0 if aname == "p0" else 3
-        base_pt = tuple(segs[li][aj])
-        lx, ly = _local_point_for_disp(base_pt, frame)
-        aparam = (li / max(1, n)) if aname == "p0" else ((li + 1) / max(1, n))
-        aparam = max(0.0, min(1.0, float(aparam)))
-        total_dx = total_dy = total_drot = total_dlen = 0.0
-        for sv in styles:
-            dx, dy, drot, dlen = _spatial_displacement_field(sv, aparam, size_ref)
-            total_dx += dx; total_dy += dy; total_drot += drot; total_dlen += dlen
-        # Apply displacement in object-local frame so it rotates with the object.
-        if isinstance(frame, dict):
-            ux, uy = frame.get("u", (1.0, 0.0))
-            vx, vy = frame.get("v", (0.0, 1.0))
-            wdx = total_dx * float(ux) + total_dy * float(vx)
-            wdy = total_dx * float(uy) + total_dy * float(vy)
-            total_dx, total_dy = wdx, wdy
-        # Displacement affects handles, not anchor positions.
-        new_anchor = base_pt
-
-        if aname == "p0":
-            h = segs[li][1]
-            segs[li][0] = new_anchor
-            segs[li][1] = (h[0] + total_dx, h[1] + total_dy)
-            if li > 0:
-                h2 = segs[li - 1][2]
-                segs[li - 1][3] = new_anchor
-                segs[li - 1][2] = (h2[0] + total_dx, h2[1] + total_dy)
-            elif closed and n > 1:
-                h2 = segs[-1][2]
-                segs[-1][3] = new_anchor
-                segs[-1][2] = (h2[0] + total_dx, h2[1] + total_dy)
-        else:
-            h = segs[li][2]
-            segs[li][3] = new_anchor
-            segs[li][2] = (h[0] + total_dx, h[1] + total_dy)
-            if li < n - 1:
-                h2 = segs[li + 1][1]
-                segs[li + 1][0] = new_anchor
-                segs[li + 1][1] = (h2[0] + total_dx, h2[1] + total_dy)
-            elif closed and n > 1:
-                h2 = segs[0][1]
-                segs[0][0] = new_anchor
-                segs[0][1] = (h2[0] + total_dx, h2[1] + total_dy)
-
-        try:
-            corner = is_corner_anchor(stroke, gi, aname)
-        except Exception:
-            corner = False
-        if not corner:
-            slots = _anchor_handle_slots(segs, li, aname, closed)
-            if len(slots) >= 2:
-                (s1, h1name), (s2, h2name) = slots[0], slots[1]
-                j1 = 1 if h1name == "c1" else 2
-                j2 = 1 if h2name == "c1" else 2
-                hx = segs[s1][j1][0] - new_anchor[0]
-                hy = segs[s1][j1][1] - new_anchor[1]
-                hl = math.hypot(hx, hy)
-                if hl > 1e-6:
-                    ang = math.atan2(hy, hx) + total_drot
-                    nl = max(0.05, hl * (1.0 + total_dlen))
-                    nh = (new_anchor[0] + math.cos(ang) * nl, new_anchor[1] + math.sin(ang) * nl)
-                    segs[s1][j1] = nh
-                    segs[s2][j2] = _mirror_handle(new_anchor, nh)
-        processed.add(key)
-        if aname == "p3" and li < n - 1:
-            processed.add((s0 + li + 1, "p0"))
-        if aname == "p3" and li == n - 1 and closed and n > 1:
-            processed.add((s0, "p0"))
-        if aname == "p0" and li > 0:
-            processed.add((s0 + li - 1, "p3"))
-        if aname == "p0" and li == 0 and closed and n > 1:
-            processed.add((s0 + n - 1, "p3"))
-
-    return [tuple(s) for s in segs]
-
-def _prepare_displacement_evaluator(d, geom=None):
-    # legacy API shim; spatial displacement is applied as geometry transform
-    return {"kind": "displacement", "style": _merge_displacement_style(d if isinstance(d, dict) else {})}
-
-def _disp_frame_and_size(stroke, base_segs):
-    """Object/local frame and size reference for point-based displacement."""
+def _disp_frame_and_size(brushpath, base_segs):
+    """Object/local frame and size reference for point-based noise."""
     try:
-        obb = get_stroke_obb(stroke) if isinstance(stroke, dict) else None
+        obb = get_brushpath_obb(brushpath) if isinstance(brushpath, dict) else None
     except Exception:
         obb = None
     frame = None
@@ -712,7 +589,7 @@ def _disp_frame_and_size(stroke, base_segs):
         ang = float(obb.get("angle", 0.0) or 0.0)
         # If stored OBB is axis-aligned but geometry is rotated (common after
         # ops that recompute AABB), prefer min-area OBB from segs for a stable
-        # object frame so displacement doesn't "animate" during rotation.
+        # object frame so noise doesn't "animate" during rotation.
         if abs(ang) < 1e-6:
             try:
                 pts_for_obb = [pt for seg in (base_segs or []) for pt in seg]
@@ -841,11 +718,12 @@ def _rebuild_distortion_param(out, disp_frame):
     base_local = [_local_point_for_disp(pt, disp_frame) for pt in out]
     return base_s, base_local, list(out)
 
-def _apply_displacement_style(out, base_s, base_local, disp_frame, disp_size_ref, sv, pin_start_edge, pin_end_edge):
+def _apply_noise_style(out, base_s, base_local, disp_frame, disp_size_ref, sv, pin_start_edge, pin_end_edge):
+    """Offset sampled points in X/Y; stored nodes/inner controls are untouched."""
     new_out = []
     m = len(out)
     for i, (pt, loc, sparam) in enumerate(zip(out, base_local, base_s)):
-        dx, dy, _drot, _dlen = _spatial_displacement_field(sv, sparam, disp_size_ref)
+        dx, dy, _drot, _dlen = _spatial_noise_field(sv, sparam, disp_size_ref)
         if isinstance(disp_frame, dict):
             ux, uy = disp_frame.get("u", (1.0, 0.0))
             vx, vy = disp_frame.get("v", (0.0, 1.0))
@@ -979,8 +857,8 @@ def _apply_wave_offset_style(out, base_s, ev):
 def _eval_distortion_style(out, base_s, base_local, base_pts, disp_frame, disp_size_ref,
                            ev, sv, pin_start_edge, pin_end_edge, pin_open_endpoints):
     stype = sv.get("type", "wave")
-    if stype == "displacement":
-        out, pin_open_endpoints = _apply_displacement_style(
+    if stype == "noise":
+        out, pin_open_endpoints = _apply_noise_style(
             out, base_s, base_local, disp_frame, disp_size_ref, sv, pin_start_edge, pin_end_edge)
         return out, base_s, base_local, base_pts, pin_open_endpoints
     if ev is None:
@@ -995,22 +873,26 @@ def _eval_distortion_style(out, base_s, base_local, base_pts, disp_frame, disp_s
         return out, base_s, base_local, base_pts, pin_open_endpoints
     return _apply_wave_offset_style(out, base_s, ev), base_s, base_local, base_pts, pin_open_endpoints
 
-def sample_distorted_component(stroke, comp_index, samples_per_seg=24):
+def sample_distorted_component(brushpath, comp_index, samples_per_seg=24):
     """Return sampled polyline points for a component with distortion styles applied.
+
     Styles are evaluated in stack order on the unbaked (evaluated) curve:
-    - wave styles offset along curve normals
-    - spatial displacement styles offset points in object space by a procedural field
-    Non-destructive: base geometry remains unchanged."""
-    comps = _stroke_components(stroke)
+    - wave styles offset sampled points along curve normals
+    - Noise styles offset sampled points in X/Y from a procedural field
+
+    Non-destructive: stored nodes, inner controls and base geometry are never
+    relocated by Noise.
+    """
+    comps = _brushpath_components(brushpath)
     if not (0 <= comp_index < len(comps)):
         return []
     comp = comps[comp_index]
-    # Always sample from current stroke base geometry so distortion follows edits/transforms/redraws.
-    ranges = _component_ranges(stroke)
+    # Always sample from current brushpath base geometry so distortion follows edits/transforms/redraws.
+    ranges = _component_ranges(brushpath)
     segs = []
     if 0 <= comp_index < len(ranges):
         s0, s1 = ranges[comp_index]
-        segs = list(segs_of(stroke)[s0:s1])
+        segs = list(segs_of(brushpath)[s0:s1])
     if not segs:
         segs = list(comp.get("segs") or [])
     if not segs:
@@ -1053,7 +935,7 @@ def sample_distorted_component(stroke, comp_index, samples_per_seg=24):
     if diag <= 1e-6:
         diag = total
     geom = {"diag": diag, "length": total}
-    disp_frame, disp_size_ref = _disp_frame_and_size(stroke, segs)
+    disp_frame, disp_size_ref = _disp_frame_and_size(brushpath, segs)
 
     wave_evaluators = {}
     for idx_s, sv in enumerate(styles):
@@ -1071,11 +953,11 @@ def sample_distorted_component(stroke, comp_index, samples_per_seg=24):
         return base_pts
 
     closed_comp = _is_closed_segs(segs)
-    stroke_closed = _is_closed_segs(segs_of(stroke))
+    brushpath_closed = _is_closed_segs(segs_of(brushpath))
     pin_open_endpoints = True
-    ncomps = len(ranges) if ranges else len(_stroke_components(stroke))
-    pin_start_edge = (comp_index == 0 and not stroke_closed)
-    pin_end_edge = (comp_index == max(0, ncomps - 1) and not stroke_closed)
+    ncomps = len(ranges) if ranges else len(_brushpath_components(brushpath))
+    pin_start_edge = (comp_index == 0 and not brushpath_closed)
+    pin_end_edge = (comp_index == max(0, ncomps - 1) and not brushpath_closed)
     out = list(base_pts)
     for idx_s, sv in enumerate(styles):
         ev = wave_evaluators.get(idx_s)
@@ -1088,89 +970,60 @@ def sample_distorted_component(stroke, comp_index, samples_per_seg=24):
         out[-1] = tuple(segs[-1][3])
     return out
 
-def _component_distorted_polyline(stroke, comp_index, samples_per_seg=24):
-    comps = _stroke_components(stroke)
+def _component_distorted_polyline(brushpath, comp_index, samples_per_seg=24):
+    comps = _brushpath_components(brushpath)
     if not (0 <= comp_index < len(comps)):
         return []
     comp = comps[comp_index]
     if not _component_wave_enabled(comp):
         return []
-    return sample_distorted_component(stroke, comp_index, samples_per_seg=samples_per_seg)
+    return sample_distorted_component(brushpath, comp_index, samples_per_seg=samples_per_seg)
 
-def component_display_segs(stroke, comp_index):
-    """Return bezier segs for a component with active spatial (geometry) displacement
-    applied for display/edit-view purposes. Returns None when no spatial displacement
-    is active (caller should use base segs)."""
-    try:
-        comps = _stroke_components(stroke)
-        if not (0 <= comp_index < len(comps)):
-            return None
-        comp = comps[comp_index]
-        styles = [sv for sv in _get_distortion_styles(comp) if _distortion_style_active(sv) and sv.get("type") == "displacement"]
-        if not styles:
-            return None
-        ranges = _component_ranges(stroke)
-        if 0 <= comp_index < len(ranges):
-            s0, s1 = ranges[comp_index]
-            base_segs = list(segs_of(stroke)[s0:s1])
-        else:
-            base_segs = list(comp.get("segs") or [])
-        if not base_segs:
-            return None
-        return _apply_spatial_displacements_to_segs(stroke, comp_index, base_segs, styles)
-    except Exception:
-        return None
+def component_display_segs(brushpath, comp_index):
+    """Return None so edit views use the stored bezier segs.
 
-def stroke_display_segs(stroke):
-    """Return full stroke seg list with spatial displacement applied per component
-    where active. Used for showing 'unbaked' displaced nodes/handles in edit views."""
-    try:
-        base = list(segs_of(stroke))
-        if not base:
-            return base
-        comps = _stroke_components(stroke)
-        ranges = _component_ranges(stroke)
-        if not comps or not ranges:
-            return base
-        out = list(base)
-        changed = False
-        for ci, (s0, s1) in enumerate(ranges):
-            dsegs = component_display_segs(stroke, ci)
-            if dsegs is None:
-                continue
-            # only replace if lengths match
-            if len(dsegs) == (min(s1, len(base)) - s0):
-                out[s0:s1] = list(dsegs)
-                changed = True
-        return out if changed else base
-    except Exception:
-        return list(segs_of(stroke))
-
-def bake_component_distortion(stroke, comp_index, samples_per_seg=24):
-    """Bake distortion styles (wave/displacement) into a component's base bezier geometry.
-
-    Evaluates the component's distortion stack on the unbaked curve (same as rendering
-    evaluation), fits the resulting sampled shape back to bezier segments, replaces the
-    component's segs/raw_points, and removes distortion styles so the effect becomes
-    permanent base geometry. Returns a new stroke dict, or the original stroke if baking
-    is not applicable.
+    Noise is a sampled-point offset effect: the rendered/baked outline comes
+    from ``sample_distorted_component``. It never relocates stored nodes or
+    inner controls, so there is no separate display-seg transform to apply.
     """
-    if not isinstance(stroke, dict):
-        return stroke
+    return None
+
+def brushpath_display_segs(brushpath):
+    """Return stored bezier segs; Noise does not transform stored geometry.
+
+    Sampled-point offsets are applied by ``sample_distorted_component`` for
+    rendering, hit-tested fill outlines and baking.
+    """
     try:
-        comps = _stroke_components(stroke)
-        ranges = _component_ranges(stroke)
+        return list(segs_of(brushpath))
+    except Exception:
+        return []
+
+def bake_component_distortion(brushpath, comp_index, samples_per_seg=24):
+    """Bake distortion styles (wave/Noise) into a component's base bezier geometry.
+
+    Uses the same sampled-point offsets as rendering (``sample_distorted_component``),
+    fits that sampled shape back to bezier segments, replaces the component's
+    segs/raw_points, and removes distortion styles so the effect becomes permanent
+    base geometry. No stored node/handle relocation is applied. Returns a new
+    brushpath dict, or the original brushpath if baking is not applicable.
+    """
+    if not isinstance(brushpath, dict):
+        return brushpath
+    try:
+        comps = _brushpath_components(brushpath)
+        ranges = _component_ranges(brushpath)
         if not (0 <= comp_index < len(comps)) or comp_index >= len(ranges):
-            return stroke
+            return brushpath
         comp = comps[comp_index]
         if not _component_wave_enabled(comp):
-            return stroke
-        baked_pts = sample_distorted_component(stroke, comp_index, samples_per_seg=samples_per_seg)
+            return brushpath
+        baked_pts = sample_distorted_component(brushpath, comp_index, samples_per_seg=samples_per_seg)
         if not baked_pts or len(baked_pts) < 2:
-            return stroke
+            return brushpath
 
         s0, s1 = ranges[comp_index]
-        all_segs = list(segs_of(stroke))
+        all_segs = list(segs_of(brushpath))
         base_comp_segs = list(all_segs[s0:s1]) if s1 > s0 else list(comp.get("segs") or [])
         was_closed = _is_closed_segs(base_comp_segs)
 
@@ -1179,34 +1032,34 @@ def bake_component_distortion(stroke, comp_index, samples_per_seg=24):
         if was_closed and len(raw_points) >= 2 and math.hypot(raw_points[0][0] - raw_points[-1][0], raw_points[0][1] - raw_points[-1][1]) < 1e-3:
             raw_points = raw_points[:-1]
         if len(raw_points) < 2:
-            return stroke
+            return brushpath
 
         max_pts = int(comp.get("draw_max_points", 4) or 4)
-        algorithm = comp.get("algorithm", stroke.get("algorithm", "fit"))
-        new_segs = stroke_to_beziers(
+        algorithm = comp.get("algorithm", brushpath.get("algorithm", "fit"))
+        new_segs = brushpath_to_beziers(
             raw_points, simplify_epsilon=2.5, tension=0.0,
             max_points=max(2, max_pts), algorithm=algorithm,
         )
         if not new_segs:
-            return stroke
+            return brushpath
         new_segs = [tuple(s) for s in new_segs]
 
         # Preserve connectivity at component boundaries (adjacent components / open ends).
         n_old = len(all_segs)
-        start_corner = is_corner_anchor(stroke, s0, "p0") if s0 < n_old else False
-        end_corner = is_corner_anchor(stroke, s1 - 1, "p3") if (s1 - 1) < n_old and s1 > s0 else False
+        start_corner = is_corner_node(brushpath, s0, "p0") if s0 < n_old else False
+        end_corner = is_corner_node(brushpath, s1 - 1, "p3") if (s1 - 1) < n_old and s1 > s0 else False
         if s0 > 0 and new_segs:
             prev_end = all_segs[s0 - 1][3]
             ns = list(new_segs[0]); ns[0] = tuple(prev_end); new_segs[0] = tuple(ns)
         if s1 < n_old and new_segs:
             next_start = all_segs[s1][0]
             ns = list(new_segs[-1]); ns[3] = tuple(next_start); new_segs[-1] = tuple(ns)
-        # Closed component spanning whole stroke seam.
+        # Closed component spanning whole brushpath seam.
         if s0 == 0 and s1 == n_old and was_closed and len(new_segs) >= 1:
             ns = list(new_segs[-1]); ns[3] = tuple(new_segs[0][0]); new_segs[-1] = tuple(ns)
 
         delta = len(new_segs) - (s1 - s0)
-        old_corners = set(_corners(stroke))
+        old_corners = set(_corners(brushpath))
         new_corners = set()
         for (si, name) in old_corners:
             if si < s0:
@@ -1220,11 +1073,11 @@ def bake_component_distortion(stroke, comp_index, samples_per_seg=24):
                     new_corners.add((s0 + len(new_segs) - 1, "p3"))
 
         all_segs[s0:s1] = list(new_segs)
-        out = _copy_stroke(stroke)
+        out = _copy_brushpath(brushpath)
         out["segs"] = all_segs
-        out["corner_anchors"] = new_corners
+        out["corner_nodes"] = new_corners
 
-        comps2 = _stroke_components(out)
+        comps2 = _brushpath_components(out)
         if 0 <= comp_index < len(comps2):
             new_comp = dict(comps2[comp_index])
             new_comp["segs"] = list(new_segs)
@@ -1241,10 +1094,10 @@ def bake_component_distortion(stroke, comp_index, samples_per_seg=24):
         # structural change: clear hidden segs for simplicity
         out["hidden_segs"] = set()
         try:
-            out["obb"] = compute_stroke_obb(out)
+            out["obb"] = compute_brushpath_obb(out)
         except Exception:
             pass
         return out
     except Exception:
-        return stroke
+        return brushpath
 

@@ -17,7 +17,7 @@ from models.geometry import (
     set_gradient_stop_pos,
 )
 from models.pattern import cycle_pattern_type, get_fill_pattern, new_pattern
-from models.strokes import _effective_component_style
+from models.brushpaths import _effective_component_style
 
 
 def fill_picker_part2_typed(ui, state, document, event, comp_target,
@@ -26,38 +26,38 @@ def fill_picker_part2_typed(ui, state, document, event, comp_target,
     rects = rects_from_state(state)
     if primary_obj is not None and ui.color_target == "fill" and comp_target is None and rects.get("pattern_type_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         for si in sel_list:
-            if 0 <= si < len(document.strokes):
-                pat = get_fill_pattern(document.strokes[si]) if 'get_fill_pattern' in globals_map else None
+            if 0 <= si < len(document.brushpaths):
+                pat = get_fill_pattern(document.brushpaths[si]) if 'get_fill_pattern' in globals_map else None
                 if pat is not None and 'cycle_pattern_type' in globals_map:
-                    document.strokes[si]["fill_pattern"] = cycle_pattern_type(pat)
+                    document.brushpaths[si]["fill_pattern"] = cycle_pattern_type(pat)
                 elif pat is None and 'new_pattern' in globals_map:
-                    document.strokes[si]["fill_pattern"] = new_pattern("stripes")
+                    document.brushpaths[si]["fill_pattern"] = new_pattern("stripes")
     elif primary_obj is not None and ui.color_target == "fill" and comp_target is None and rects.get("pattern_size_minus_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         for si in sel_list:
-            if 0 <= si < len(document.strokes):
-                pat = get_fill_pattern(document.strokes[si]) if 'get_fill_pattern' in globals_map else None
+            if 0 <= si < len(document.brushpaths):
+                pat = get_fill_pattern(document.brushpaths[si]) if 'get_fill_pattern' in globals_map else None
                 if pat is not None:
                     pat = dict(pat)
                     pat["size"] = max(2.0, float(pat.get("size", 14.0)) - 2.0)
-                    document.strokes[si]["fill_pattern"] = pat
+                    document.brushpaths[si]["fill_pattern"] = pat
     elif primary_obj is not None and ui.color_target == "fill" and comp_target is None and rects.get("pattern_size_plus_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         for si in sel_list:
-            if 0 <= si < len(document.strokes):
-                pat = get_fill_pattern(document.strokes[si]) if 'get_fill_pattern' in globals_map else None
+            if 0 <= si < len(document.brushpaths):
+                pat = get_fill_pattern(document.brushpaths[si]) if 'get_fill_pattern' in globals_map else None
                 if pat is not None:
                     pat = dict(pat)
                     pat["size"] = min(120.0, float(pat.get("size", 14.0)) + 2.0)
-                    document.strokes[si]["fill_pattern"] = pat
+                    document.brushpaths[si]["fill_pattern"] = pat
     elif primary_obj is not None and ui.color_target == "fill" and comp_target is None and rects.get("fill_stop_add_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         cur_stop_i = int(state.get("fill_gradient_stop", 0) or 0)
         for si in sel_list:
-            if 0 <= si < len(document.strokes):
-                fg = get_fill_gradient(document.strokes[si]) if callable(get_fill_gradient) else None
+            if 0 <= si < len(document.brushpaths):
+                fg = get_fill_gradient(document.brushpaths[si]) if callable(get_fill_gradient) else None
                 if fg is not None and 'add_gradient_stop' in globals_map:
                     si_clamped = clamp_gradient_stop_index(fg, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else cur_stop_i
                     ng, ni = add_gradient_stop(fg, si_clamped)
-                    document.strokes[si]["fill_gradient"] = ng
-                    document.strokes[si]["fill_color"] = None
+                    document.brushpaths[si]["fill_gradient"] = ng
+                    document.brushpaths[si]["fill_color"] = None
         pfg = get_fill_gradient(primary_obj) if callable(get_fill_gradient) else (primary_obj.get("fill_gradient") if isinstance(primary_obj.get("fill_gradient"), dict) else None)
         if pfg is not None:
             si_clamped = clamp_gradient_stop_index(pfg, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else cur_stop_i
@@ -69,13 +69,13 @@ def fill_picker_part2_typed(ui, state, document, event, comp_target,
     elif primary_obj is not None and ui.color_target == "fill" and comp_target is None and rects.get("fill_stop_remove_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         cur_stop_i = int(state.get("fill_gradient_stop", 0) or 0)
         for si in sel_list:
-            if 0 <= si < len(document.strokes):
-                fg = get_fill_gradient(document.strokes[si]) if callable(get_fill_gradient) else None
+            if 0 <= si < len(document.brushpaths):
+                fg = get_fill_gradient(document.brushpaths[si]) if callable(get_fill_gradient) else None
                 if fg is not None and 'remove_gradient_stop' in globals_map:
                     si_clamped = clamp_gradient_stop_index(fg, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else cur_stop_i
                     ng, ni = remove_gradient_stop(fg, si_clamped)
-                    document.strokes[si]["fill_gradient"] = ng
-                    document.strokes[si]["fill_color"] = None
+                    document.brushpaths[si]["fill_gradient"] = ng
+                    document.brushpaths[si]["fill_color"] = None
         pfg = get_fill_gradient(primary_obj) if callable(get_fill_gradient) else (primary_obj.get("fill_gradient") if isinstance(primary_obj.get("fill_gradient"), dict) else None)
         if pfg is not None:
             ni = clamp_gradient_stop_index(pfg, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else max(0, min(cur_stop_i, max(0, len(pfg.get("stops") or []) - 1)))
@@ -111,13 +111,13 @@ def fill_picker_part2_typed(ui, state, document, event, comp_target,
             rel = clamp(rel, 0.0, 1.0)
             if 'set_gradient_stop_pos' in globals_map:
                 for si in sel_list:
-                    if 0 <= si < len(document.strokes):
-                        sfg = get_fill_gradient(document.strokes[si]) if callable(get_fill_gradient) else None
+                    if 0 <= si < len(document.brushpaths):
+                        sfg = get_fill_gradient(document.brushpaths[si]) if callable(get_fill_gradient) else None
                         if sfg is not None:
                             sidx = clamp_gradient_stop_index(sfg, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else cur_stop_i
                             ng, _ni = set_gradient_stop_pos(sfg, sidx, rel)
-                            document.strokes[si]["fill_gradient"] = ng
-                            document.strokes[si]["fill_color"] = None
+                            document.brushpaths[si]["fill_gradient"] = ng
+                            document.brushpaths[si]["fill_color"] = None
                 pfg2 = get_fill_gradient(primary_obj) if callable(get_fill_gradient) else None
                 if pfg2 is not None:
                     sidx = clamp_gradient_stop_index(pfg2, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else cur_stop_i

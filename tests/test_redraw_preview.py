@@ -25,10 +25,10 @@ class TestRedrawPreview(unittest.TestCase):
 
     def _render(self, points, for_export=False):
         surface = make_cairo_surface(140, 120)
-        stroke = m.new_stroke([((23.0, 101.0), (40.0, 101.0),
+        brushpath = m.new_brushpath([((23.0, 101.0), (40.0, 101.0),
                                 (80.0, 101.0), (97.0, 101.0))])
         redrawing = {
-            "stroke_idx": 0,
+            "brushpath_idx": 0,
             "comp_idx": 0,
             "points": list(points or []),
             "started": True,
@@ -36,7 +36,7 @@ class TestRedrawPreview(unittest.TestCase):
             "fixed_end": PREVIEW_POINTS[-1],
         }
         draw_scene(
-            surface, [stroke], active_stroke=list(points or []),
+            surface, [brushpath], active_brushpath=list(points or []),
             redrawing_curve=redrawing, edit_mode=True,
             selection_submode="curve", selected_indices={0},
             selected_curve=(0, 0), view_zoom=1.0, view_pan=(0.0, 0.0),

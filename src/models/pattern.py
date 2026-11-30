@@ -1,13 +1,13 @@
 """Model: repeating pattern fills.
 
-A pattern fill is stored on a stroke as ``fill_pattern``::
+A pattern fill is stored on a brushpath as ``fill_pattern``::
 
     {"type": "stripes"|"dots"|"checks"|"grid"|"zigzag",
      "fg": [r, g, b, a], "bg": [r, g, b, a] or None,
      "size": float, "angle": float}
 
 Colours use the same 0..1 float RGBA convention as gradients. Patterns are
-additive: when a stroke has no ``fill_pattern`` the renderer is byte-for-byte
+additive: when a brushpath has no ``fill_pattern`` the renderer is byte-for-byte
 identical to before.
 """
 
@@ -66,30 +66,30 @@ def normalize_pattern(pat):
                        pat.get("size"), pat.get("angle"))
 
 
-def get_fill_pattern(stroke):
-    """Return the stroke's pattern dict, or ``None``."""
-    if not isinstance(stroke, dict):
+def get_fill_pattern(brushpath):
+    """Return the brushpath's pattern dict, or ``None``."""
+    if not isinstance(brushpath, dict):
         return None
-    return normalize_pattern(stroke.get("fill_pattern"))
+    return normalize_pattern(brushpath.get("fill_pattern"))
 
 
-def set_pattern_fill(stroke, pattern):
-    """Return ``stroke`` with a pattern fill (mutates and returns)."""
-    if not isinstance(stroke, dict):
-        return stroke
+def set_pattern_fill(brushpath, pattern):
+    """Return ``brushpath`` with a pattern fill (mutates and returns)."""
+    if not isinstance(brushpath, dict):
+        return brushpath
     pat = normalize_pattern(pattern)
-    stroke["fill_pattern"] = pat
+    brushpath["fill_pattern"] = pat
     if pat is not None:
-        stroke["fill_color"] = None
-        stroke["fill_gradient"] = None
-    return stroke
+        brushpath["fill_color"] = None
+        brushpath["fill_gradient"] = None
+    return brushpath
 
 
-def clear_pattern_fill(stroke):
+def clear_pattern_fill(brushpath):
     """Remove any pattern fill (mutates and returns)."""
-    if isinstance(stroke, dict):
-        stroke.pop("fill_pattern", None)
-    return stroke
+    if isinstance(brushpath, dict):
+        brushpath.pop("fill_pattern", None)
+    return brushpath
 
 
 def cycle_pattern_type(pattern, step=1):
@@ -100,6 +100,6 @@ def cycle_pattern_type(pattern, step=1):
     return pat
 
 
-def pattern_has_fill(stroke):
-    """True when the stroke carries a pattern fill."""
-    return get_fill_pattern(stroke) is not None
+def pattern_has_fill(brushpath):
+    """True when the brushpath carries a pattern fill."""
+    return get_fill_pattern(brushpath) is not None

@@ -6,29 +6,29 @@ compat wrapper for the extracted ctx-based caller.
 
 
 def color_target_hit(ui, selection, document, state, event, was_hit,
-                     ctx, stroke_components, handlers):
-    """Dispatch downstream color handlers when a stroke selection is active."""
-    if (not was_hit and selection.selected_strokes
+                     ctx, brushpath_components, handlers):
+    """Dispatch downstream color handlers when a brushpath selection is active."""
+    if (not was_hit and selection.selected_brushpaths
             and (selection.selection_submode == "transform"
                  or (selection.selection_submode == "curve" and selection.selected_curve))):
         comp_target = None
         if (selection.selection_submode == "curve" and selection.selected_curve
-                and len(selection.selected_strokes) == 1
-                and selection.selected_curve[0] in selection.selected_strokes):
+                and len(selection.selected_brushpaths) == 1
+                and selection.selected_curve[0] in selection.selected_brushpaths):
             comp_target = selection.selected_curve
         if comp_target is not None:
             ui.color_target = "stroke"
             state["color_target"] = "stroke"
         if not (selection.selection_submode == "curve" and comp_target is None):
-            sel_list = sorted(selection.selected_strokes)
+            sel_list = sorted(selection.selected_brushpaths)
             primary_i = sel_list[0]
-            primary_obj = document.strokes[primary_i] if 0 <= primary_i < len(document.strokes) else None
+            primary_obj = document.brushpaths[primary_i] if 0 <= primary_i < len(document.brushpaths) else None
 
             def set_comp_stroke_color(si, ci, rgb, alpha):
-                comps = stroke_components(document.strokes[si])
+                comps = brushpath_components(document.brushpaths[si])
                 if 0 <= ci < len(comps):
                     comps[ci]["stroke_color"] = (rgb[0], rgb[1], rgb[2], alpha)
-                    document.strokes[si]["components"] = comps
+                    document.brushpaths[si]["components"] = comps
 
             # Downstream fill-picker handlers still take a ctx; expose the
             # typed state plus this domain's bridge attrs through the live
@@ -60,15 +60,15 @@ def _b3_color(ctx, event, _w_hit):
         from controllers.app_state import AppState
         app_state = AppState()
         app_state.selection.selection_submode = getattr(ctx, "selection_submode", "transform")
-        app_state.selection.selected_strokes = getattr(ctx, "selected_strokes", set())
+        app_state.selection.selected_brushpaths = getattr(ctx, "selected_brushpaths", set())
         app_state.selection.selected_curve = getattr(ctx, "selected_curve", None)
-        app_state.document.strokes = getattr(ctx, "strokes", [])
+        app_state.document.brushpaths = getattr(ctx, "brushpaths", [])
         app_state.ui.color_target = getattr(ctx, "color_target", "stroke")
     from controllers.panel.fill_picker import (
         handle_color_targets, handle_fill_stops, handle_color_picker,
     )
     return color_target_hit(
         app_state.ui, app_state.selection, app_state.document,
-        ctx.state, event, _w_hit, ctx, ctx._stroke_components,
+        ctx.state, event, _w_hit, ctx, ctx._brushpath_components,
         (handle_color_targets, handle_fill_stops, handle_color_picker),
     )

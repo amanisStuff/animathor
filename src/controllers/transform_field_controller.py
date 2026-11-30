@@ -7,10 +7,10 @@ import math
 
 
 def _sel_bbox(selection, document, combined_bbox):
-    sel = sorted(i for i in selection.selected_strokes if 0 <= i < len(document.strokes))
+    sel = sorted(i for i in selection.selected_brushpaths if 0 <= i < len(document.brushpaths))
     if not sel:
         return sel, None
-    return sel, combined_bbox(document.strokes, sel)
+    return sel, combined_bbox(document.brushpaths, sel)
 
 
 def sel_bbox(selection, document, combined_bbox):
@@ -36,9 +36,9 @@ def current_value(selection, document, field, combined_bbox):
 
 
 def apply_field(selection, document, field, target, combined_bbox,
-                push_undo, translate_stroke, transform_stroke, rotate_stroke_around,
+                push_undo, translate_brushpath, transform_brushpath, rotate_brushpath_around,
                 relative=False):
-    """Apply numeric transform to selected strokes. Returns True on change."""
+    """Apply numeric transform to selected brushpaths. Returns True on change."""
     sel, bb = _sel_bbox(selection, document, combined_bbox)
     if not sel or not bb:
         return False
@@ -51,14 +51,14 @@ def apply_field(selection, document, field, target, combined_bbox,
         val = float(target)
     except (TypeError, ValueError):
         return False
-    strokes = document.strokes
+    brushpaths = document.brushpaths
     if field == "x":
         dx = (val if relative else (val - x0))
         if abs(dx) < 1e-9:
             return False
         push_undo()
         for si in sel:
-            strokes[si] = translate_stroke(strokes[si], dx, 0.0)
+            brushpaths[si] = translate_brushpath(brushpaths[si], dx, 0.0)
         return True
     if field == "y":
         dy = (val if relative else (val - y0))
@@ -66,7 +66,7 @@ def apply_field(selection, document, field, target, combined_bbox,
             return False
         push_undo()
         for si in sel:
-            strokes[si] = translate_stroke(strokes[si], 0.0, dy)
+            brushpaths[si] = translate_brushpath(brushpaths[si], 0.0, dy)
         return True
     if field == "w":
         if bw < 1e-9:
@@ -79,7 +79,7 @@ def apply_field(selection, document, field, target, combined_bbox,
             return False
         push_undo()
         for si in sel:
-            strokes[si] = transform_stroke(strokes[si], cx, cy, 0.0, sx, 1.0)
+            brushpaths[si] = transform_brushpath(brushpaths[si], cx, cy, 0.0, sx, 1.0)
         return True
     if field == "h":
         if bh < 1e-9:
@@ -92,7 +92,7 @@ def apply_field(selection, document, field, target, combined_bbox,
             return False
         push_undo()
         for si in sel:
-            strokes[si] = transform_stroke(strokes[si], cx, cy, 0.0, 1.0, sy)
+            brushpaths[si] = transform_brushpath(brushpaths[si], cx, cy, 0.0, 1.0, sy)
         return True
     if field == "r":
         if abs(val) < 1e-9:
@@ -100,13 +100,13 @@ def apply_field(selection, document, field, target, combined_bbox,
         push_undo()
         ang = math.radians(val)
         for si in sel:
-            strokes[si] = rotate_stroke_around(strokes[si], cx, cy, ang)
+            brushpaths[si] = rotate_brushpath_around(brushpaths[si], cx, cy, ang)
         return True
     return False
 
 
 def commit_field(ui, state, selection, document, combined_bbox,
-                 push_undo, translate_stroke, transform_stroke, rotate_stroke_around):
+                 push_undo, translate_brushpath, transform_brushpath, rotate_brushpath_around):
     field = ui.xform_field_focus
     if field is None:
         return False
@@ -122,8 +122,8 @@ def commit_field(ui, state, selection, document, combined_bbox,
     except ValueError:
         return False
     return apply_field(selection, document, field, val, combined_bbox,
-                       push_undo, translate_stroke, transform_stroke,
-                       rotate_stroke_around, relative=False)
+                       push_undo, translate_brushpath, transform_brushpath,
+                       rotate_brushpath_around, relative=False)
 
 
 def cancel_field(ui, state):

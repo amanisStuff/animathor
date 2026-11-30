@@ -129,14 +129,14 @@ APPEAR_KEYS = ("obj_opacity_rect", "shadow_toggle_rect",
                "shadow_blur_minus_rect", "shadow_blur_plus_rect")
 
 def render_selection_a(screen, fonts, mouse_pos, state, x, y, _button, _queue_tip, help_lines,
-                       sel_strokes, sel_count, submode, sel_stroke):
+                       sel_brushpaths, sel_count, submode, sel_brushpath):
     """Explicit-contract render for selection panel section A."""
     font, font_small, font_title = fonts
     font, font_small, font_title = fonts
     help_lines = []
-    # Selection mode: transform operations and modern color selection
-    sel_strokes = state.get("selected_strokes", set())
-    sel_count = len(sel_strokes)
+    # Edit mode: transform operations and colour selection
+    sel_brushpaths = state.get("selected_brushpaths", set())
+    sel_count = len(sel_brushpaths)
     # Submode: Transform / Edit Nodes / Curve
     submode = state.get("selection_submode", "transform")
     modes = (("Transform", "transform"), ("Nodes", "nodes"), ("Curve", "curve"))
@@ -154,13 +154,13 @@ def render_selection_a(screen, fonts, mouse_pos, state, x, y, _button, _queue_ti
     _button(pr, "<", font_=font_small)
     _button(vr, mode_labels.get(submode, "Transform"))
     _button(nr, ">", font_=font_small)
-    _queue_tip(vr, None, "Selection mode (N to cycle)")
+    _queue_tip(vr, None, "Edit mode (N to cycle submode)")
     y += 28 + MIN_ELEMENT_SPACING
     # Eyedropper (pick style) - tool within selection panel
     pick_active = bool(state.get("eyedropper_pick"))
     ed_rect = pygame.Rect(x, y, PANEL_W - 40, 28)
     publish_rect(state, "eyedropper_rect", ed_rect)
-    ed_label = "Eyedropper: click a stroke..." if pick_active else "Eyedropper - pick style (I)"
+    ed_label = "Eyedropper: click a brushpath..." if pick_active else "Eyedropper - pick style (I)"
     _button(ed_rect, ed_label, active=pick_active, icon="eyedropper")
     _queue_tip(ed_rect, "eyedropper")
     y += 28 + MIN_ELEMENT_SPACING
@@ -175,10 +175,10 @@ def render_selection_a(screen, fonts, mouse_pos, state, x, y, _button, _queue_ti
     else:
         clear_section(state, "selection_arrange")
     if pick_active:
-            hint = font_small.render("Samples stroke/fill color, size, wave effects", True, MUTED_COLOR)
+            hint = font_small.render("Samples brushpath/fill color, size, wave effects", True, MUTED_COLOR)
             screen.blit(hint, (x, y)); y += 18
 
-    sel_stroke = state.get("selected_obj")
+    sel_brushpath = state.get("selected_obj")
     # Elevation / z-order controls (transform mode)
     state.setdefault("elev_front_rect", pygame.Rect(0,0,0,0))
     state.setdefault("elev_forward_rect", pygame.Rect(0,0,0,0))
@@ -209,7 +209,7 @@ def render_selection_a(screen, fonts, mouse_pos, state, x, y, _button, _queue_ti
                    "text_size_minus_rect", "text_size_plus_rect",
                    "text_on_path_rect", "text_off_path_rect"):
             state.setdefault(_k, pygame.Rect(0, 0, 0, 0))
-    _txt_obj = sel_stroke if sel_count == 1 and isinstance(sel_stroke, dict) else None
+    _txt_obj = sel_brushpath if sel_count == 1 and isinstance(sel_brushpath, dict) else None
     _text_active = _txt_obj is not None and bool(_txt_obj.get("is_text"))
     _text_open = False
     if _text_active:
@@ -256,11 +256,11 @@ def render_selection_a(screen, fonts, mouse_pos, state, x, y, _button, _queue_ti
             # Put on Path shown when 2 selected (text + path) - handled via state hint or selection info
             _can_put_on_path = False
             if sel_count == 2:
-                _all_strokes = state.get("strokes")
-                if isinstance(_all_strokes, list):
-                    sel_list = [i for i in sorted(sel_strokes) if 0 <= i < len(_all_strokes)]
+                _all_brushpaths = state.get("brushpaths")
+                if isinstance(_all_brushpaths, list):
+                    sel_list = [i for i in sorted(sel_brushpaths) if 0 <= i < len(_all_brushpaths)]
                     if len(sel_list) == 2:
-                        a, b = _all_strokes[sel_list[0]], _all_strokes[sel_list[1]]
+                        a, b = _all_brushpaths[sel_list[0]], _all_brushpaths[sel_list[1]]
                         if isinstance(a, dict) and isinstance(b, dict):
                             if (a.get("is_text") and not b.get("is_text")) or (b.get("is_text") and not a.get("is_text")):
                                 _can_put_on_path = True
@@ -415,26 +415,26 @@ def render_selection_a(screen, fonts, mouse_pos, state, x, y, _button, _queue_ti
     for _k in DIST_KEYS:
             state.setdefault(_k, pygame.Rect(0, 0, 0, 0))
 
-    return {"y": y, "help_lines": help_lines, "sel_stroke": sel_stroke, "submode": submode,
-            "sel_count": sel_count, "sel_strokes": sel_strokes}
+    return {"y": y, "help_lines": help_lines, "sel_brushpath": sel_brushpath, "submode": submode,
+            "sel_count": sel_count, "sel_brushpaths": sel_brushpaths}
 
 
 def _part_a(c):
     """Compat ctx-bag wrapper; core logic lives in render_selection_a."""
     out = render_selection_a(
         c.screen, c.fonts, c.mouse_pos, c.state, c.x, c.y, c._button, c._queue_tip, c.help_lines,
-        c.sel_strokes, c.sel_count, c.submode, c.sel_stroke,
+        c.sel_brushpaths, c.sel_count, c.submode, c.sel_brushpath,
     )
     if isinstance(out, dict):
         c.y = out.get("y", c.y)
         c.help_lines = out.get("help_lines", c.help_lines)
-        c.sel_stroke = out.get("sel_stroke", c.sel_stroke)
+        c.sel_brushpath = out.get("sel_brushpath", c.sel_brushpath)
         c.submode = out.get("submode", c.submode)
         c.sel_count = out.get("sel_count", c.sel_count)
-        c.sel_strokes = out.get("sel_strokes", c.sel_strokes)
+        c.sel_brushpaths = out.get("sel_brushpaths", c.sel_brushpaths)
 
 def render_distribute_and_path_section(screen, fonts, state, x, y, _button, _queue_tip, help_lines,
-                                       sel_strokes, sel_count, submode, sel_stroke):
+                                       sel_brushpaths, sel_count, submode, sel_brushpath):
     """Explicit-contract render for distribute/path controls (no ctx-bag/sync_in-sync_out)."""
     font, font_small, font_title = fonts
     if (is_open(state, "selection_arrange")
@@ -462,22 +462,22 @@ def render_distribute_and_path_section(screen, fonts, state, x, y, _button, _que
                        "path_expand_rect")
     for _k in PATH_KEYS_LOCAL:
         state.setdefault(_k, pygame.Rect(0, 0, 0, 0))
-    return {"y": y, "help_lines": help_lines, "sel_stroke": sel_stroke, "submode": submode,
-            "sel_count": sel_count, "sel_strokes": sel_strokes}
+    return {"y": y, "help_lines": help_lines, "sel_brushpath": sel_brushpath, "submode": submode,
+            "sel_count": sel_count, "sel_brushpaths": sel_brushpaths}
 
 
 def _part_b(c):
     """Compat ctx-bag wrapper; core logic lives in render_distribute_and_path_section."""
     out = render_distribute_and_path_section(
         c.screen, c.fonts, c.state, c.x, c.y, c._button, c._queue_tip, c.help_lines,
-        c.sel_strokes, c.sel_count, c.submode, c.sel_stroke,
+        c.sel_brushpaths, c.sel_count, c.submode, c.sel_brushpath,
     )
     if isinstance(out, dict):
         c.y = out.get("y", c.y)
         c.help_lines = out.get("help_lines", c.help_lines)
-        c.sel_stroke = out.get("sel_stroke", c.sel_stroke)
+        c.sel_brushpath = out.get("sel_brushpath", c.sel_brushpath)
         c.submode = out.get("submode", c.submode)
         c.sel_count = out.get("sel_count", c.sel_count)
-        c.sel_strokes = out.get("sel_strokes", c.sel_strokes)
+        c.sel_brushpaths = out.get("sel_brushpaths", c.sel_brushpaths)
     from views.panel_select_parts_b import _part_b2
     _part_b2(c)

@@ -18,7 +18,7 @@ import views.panel as panel_view  # noqa: E402
 import views.toolbar as toolbar_view  # noqa: E402
 from models.appearance import set_appearance  # noqa: E402
 from models.waves import (  # noqa: E402
-    default_displacement_params,
+    default_noise_params,
     default_repeat_params,
     default_thickness_params,
     default_wave_params,
@@ -31,19 +31,19 @@ from panel_rects import (  # noqa: E402
 from views.widgets import Button, Slider, make_fonts  # noqa: E402
 
 
-def _stroke(fill=None, text=False):
-    stroke = m.new_stroke([((10, 10), (30, 10), (50, 40), (70, 40))], fill_color=fill)
+def _brushpath(fill=None, text=False):
+    brushpath = m.new_brushpath([((10, 10), (30, 10), (50, 40), (70, 40))], fill_color=fill)
     if text:
-        if hasattr(m, "new_text_stroke"):
-            stroke = m.new_text_stroke("Hello", 10, 10, size=24)
-        stroke["is_text"] = True
-        stroke["text_content"] = "Hello"
-        stroke["font_size"] = 24
-    return stroke
+        if hasattr(m, "new_text_brushpath"):
+            brushpath = m.new_text_brushpath("Hello", 10, 10, size=24)
+        brushpath["is_text"] = True
+        brushpath["text_content"] = "Hello"
+        brushpath["font_size"] = 24
+    return brushpath
 
 
 def _base_state(tool_mode="draw", selected=None, obj=None, color_target="stroke",
-                submode="transform", draw_tool="pen", draw_shape="freehand"):
+                submode="transform", draw_tool="brush", draw_shape="brush"):
     boost = Button((0, 0, cfg.PANEL_W - 40, 34), "Boost limit")
     slider = Slider(cfg.PANEL_X + 20, 0, cfg.PANEL_W - 40, 2, 5, 4)
     width_slider = Slider(cfg.PANEL_X + 20, 0, cfg.PANEL_W - 40, 1, 20, 3)
@@ -54,10 +54,10 @@ def _base_state(tool_mode="draw", selected=None, obj=None, color_target="stroke"
         "NORMAL_MAX_POINTS": 5, "BOOST_MAX_POINTS": 100,
         "slider": slider, "width_slider": width_slider, "cut_gap_slider": cut_slider,
         "buttons": {"boost": boost, "actions": []},
-        "stroke_count": 1 if obj else 0,
-        "selected_strokes": ({selected} if selected is not None else set()),
+        "brushpath_count": 1 if obj else 0,
+        "selected_brushpaths": ({selected} if selected is not None else set()),
         "selected_obj": obj,
-        "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.STROKE_SWATCHES],
+        "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.COLOR_SWATCHES],
         "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.FILL_SWATCHES],
         "color_target": color_target, "picker_h": 10.0, "picker_s": 0.5, "picker_v": 0.8,
         "picker_drag_sv": False, "picker_drag_hue": False,
@@ -66,29 +66,30 @@ def _base_state(tool_mode="draw", selected=None, obj=None, color_target="stroke"
         "nofill_rect": pygame.Rect(0, 0, 0, 0),
         "selection_submode": submode, "nodes_toggle_rect": pygame.Rect(0, 0, 0, 0),
         "draw_tool": draw_tool, "draw_shape": draw_shape,
-        "trace_algorithm": "fit", "snap_enabled": True,
+        "trace_algorithm": "fit", "snap_enabled": True, "join_on_snap": True,
+        "join_snap_toggle_rect": pygame.Rect(0, 0, 0, 0),
         "reference_image": None, "cut_gap": 0,
         "panel_scroll": 0, "selection_bbox": None,
     }
 
 
-def _styled_stroke(style_type):
+def _styled_brushpath(style_type):
     factories = {
         "repeat": default_repeat_params,
         "thickness": default_thickness_params,
-        "displacement": default_displacement_params,
+        "noise": default_noise_params,
         "wave": default_wave_params,
     }
-    stroke = _stroke()
-    components = m.strokes._stroke_components(stroke)
+    brushpath = _brushpath()
+    components = m.brushpaths._brushpath_components(brushpath)
     components[0]["styles"] = [factories[style_type]()]
-    stroke["components"] = components
-    return stroke
+    brushpath["components"] = components
+    return brushpath
 
 
-def _gradient_stroke(nstops=12):
-    stroke = _stroke(fill=(0.2, 0.3, 0.4, 1.0))
-    stroke["fill_gradient"] = {
+def _gradient_brushpath(nstops=12):
+    brushpath = _brushpath(fill=(0.2, 0.3, 0.4, 1.0))
+    brushpath["fill_gradient"] = {
         "type": "linear",
         "angle": 0.0,
         "stops": [
@@ -96,7 +97,7 @@ def _gradient_stroke(nstops=12):
             for i in range(nstops)
         ],
     }
-    return stroke
+    return brushpath
 
 
 class TestSpacingValidator(unittest.TestCase):
@@ -174,29 +175,29 @@ class TestRenderedSpacing(unittest.TestCase):
             "draw/bucket": lambda: _base_state(draw_tool="bucket"),
             "draw/eraser": lambda: _base_state(draw_tool="eraser"),
             "draw/cutter": lambda: _base_state(draw_tool="cutter"),
-            "selection/none": lambda: _base_state("selection"),
-            "selection/transform": lambda: _base_state("selection", 0, _stroke()),
+            "selection/none": lambda: _base_state("edit"),
+            "selection/transform": lambda: _base_state("edit", 0, _brushpath()),
             "selection/transform/bbox": lambda: dict(
-                _base_state("selection", 0, _stroke()), selection_bbox=(10, 10, 70, 40)),
+                _base_state("edit", 0, _brushpath()), selection_bbox=(10, 10, 70, 40)),
             "selection/transform/fill": lambda: _base_state(
-                "selection", 0, _stroke(fill=(0.2, 0.3, 0.4)), color_target="fill"),
+                "edit", 0, _brushpath(fill=(0.2, 0.3, 0.4)), color_target="fill"),
             "selection/transform/pattern": lambda: dict(
-                _base_state("selection", 0, _stroke(fill=(0.2, 0.3, 0.4)), color_target="fill"),
-                stroke=_stroke(fill=(0.2, 0.3, 0.4))),
+                _base_state("edit", 0, _brushpath(fill=(0.2, 0.3, 0.4)), color_target="fill"),
+                brushpath=_brushpath(fill=(0.2, 0.3, 0.4))),
             "selection/transform/two": lambda: dict(
-                _base_state("selection", 0, _stroke()), selected_strokes={0, 1}, stroke_count=2),
+                _base_state("edit", 0, _brushpath()), selected_brushpaths={0, 1}, brushpath_count=2),
             "selection/transform/three": lambda: dict(
-                _base_state("selection", 0, _stroke()), selected_strokes={0, 1, 2}, stroke_count=3),
-            "selection/transform/text": lambda: _base_state("selection", 0, _stroke(text=True)),
-            "selection/nodes": lambda: _base_state("selection", 0, _stroke(), submode="nodes"),
-            "selection/curve": lambda: _base_state("selection", 0, _stroke(), submode="curve"),
+                _base_state("edit", 0, _brushpath()), selected_brushpaths={0, 1, 2}, brushpath_count=3),
+            "selection/transform/text": lambda: _base_state("edit", 0, _brushpath(text=True)),
+            "selection/nodes": lambda: _base_state("edit", 0, _brushpath(), submode="nodes"),
+            "selection/curve": lambda: _base_state("edit", 0, _brushpath(), submode="curve"),
             "selection/shadow": lambda: dict(
-                _base_state("selection", 0, set_appearance(_stroke(), shadow={"blur": 8})),
+                _base_state("edit", 0, set_appearance(_brushpath(), shadow={"blur": 8})),
                 selection_bbox=(10, 10, 70, 40)),
         }
-        for style_type in ("repeat", "thickness", "displacement", "wave"):
+        for style_type in ("repeat", "thickness", "noise", "wave"):
             scenarios[f"selection/curve/{style_type}"] = lambda st=style_type: dict(
-                _base_state("selection", 0, _styled_stroke(st), submode="curve"),
+                _base_state("edit", 0, _styled_brushpath(st), submode="curve"),
                 selected_curve=(0, 0))
         return scenarios
 
@@ -216,8 +217,8 @@ class TestRenderedSpacing(unittest.TestCase):
                 self.assert_no_spacing_violations(state, name)
 
     def test_gradient_stop_swatches_wrap_instead_of_shrinking_gaps(self):
-        stroke = _gradient_stroke(nstops=12)
-        state = _base_state("selection", 0, stroke, color_target="fill")
+        brushpath = _gradient_brushpath(nstops=12)
+        state = _base_state("edit", 0, brushpath, color_target="fill")
         panel_view.draw_panel(self.screen, self.fonts, (0, 0), state)
 
         stop_rects = state["fill_stop_rects"]
@@ -227,9 +228,9 @@ class TestRenderedSpacing(unittest.TestCase):
         self.assert_no_spacing_violations(state, "gradient-stop wrap")
 
     def test_pattern_controls_keep_eight_pixel_spacing(self):
-        stroke = _stroke(fill=(0.2, 0.3, 0.4, 1.0))
-        stroke["fill_pattern"] = {"type": "stripes", "size": 14}
-        state = _base_state("selection", 0, stroke, color_target="fill")
+        brushpath = _brushpath(fill=(0.2, 0.3, 0.4, 1.0))
+        brushpath["fill_pattern"] = {"type": "stripes", "size": 14}
+        state = _base_state("edit", 0, brushpath, color_target="fill")
         panel_view.draw_panel(self.screen, self.fonts, (0, 0), state)
 
         controls = {
@@ -241,19 +242,19 @@ class TestRenderedSpacing(unittest.TestCase):
         self.assert_no_spacing_violations(state, "pattern controls")
 
     def test_marker_dropdown_keeps_gap_from_its_anchor(self):
-        state = _base_state("selection", 0, _stroke())
+        state = _base_state("edit", 0, _brushpath())
         panel_view.draw_panel(self.screen, self.fonts, (0, 0), state)
         state["marker_dropdown"] = "start"
         panel_view.draw_marker_dropdown(self.screen, self.fonts, (0, 0), state)
         self.assert_no_spacing_violations(state, "marker dropdown")
 
     def test_toolbar_menu_and_export_dialog_keep_eight_pixel_spacing(self):
-        toolbar_state = {"tool_mode": "draw", "draw_tool": "pen", "draw_shape": "freehand"}
+        toolbar_state = {"tool_mode": "draw", "draw_tool": "brush", "draw_shape": "brush"}
         toolbar_view.draw_bottom_shape_toolbar(self.screen, self.fonts, (0, 0), toolbar_state)
         self.assertEqual(spacing_violations(toolbar_state["draw_shape_rects"]), [])
 
         menu_state = {
-            "shape_menu_key": "freehand",
+            "shape_menu_key": "brush",
             "shape_menu_anchor": pygame.Rect(100, 300, 60, 40),
             "snap_enabled": True,
         }

@@ -5,7 +5,7 @@ Core logic is a typed contract over ``DragState`` / ``DocumentState``;
 """
 
 import pygame
-from models import finalize_drawing_points, redraw_stroke_component  # noqa: F401
+from models import finalize_drawing_points, redraw_brushpath_component  # noqa: F401
 
 
 def commit_redraw_curve_typed(drag, document, event, clamp_to_canvas,
@@ -15,7 +15,7 @@ def commit_redraw_curve_typed(drag, document, event, clamp_to_canvas,
     if redrawing is None:
         return None
     if redrawing.get("started"):
-        si = redrawing.get("stroke_idx")
+        si = redrawing.get("brushpath_idx")
         comp_i = redrawing.get("comp_idx", redrawing.get("seg_idx"))
         pts = list(redrawing.get("points", []))
         fixed_start = redrawing.get("fixed_start")
@@ -26,7 +26,7 @@ def commit_redraw_curve_typed(drag, document, event, clamp_to_canvas,
         shift_held = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
         keys = pygame.key.get_pressed()
         straight_line = bool(keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]) if keys else False
-        pts = finalize_drawing_points(pts, cpos, document.strokes, snap_radius(),
+        pts = finalize_drawing_points(pts, cpos, document.brushpaths, snap_radius(),
                                       shift_held, straight_line, fixed_end=fixed_end)
         if fixed_start is not None:
             if pts:
@@ -38,10 +38,10 @@ def commit_redraw_curve_typed(drag, document, event, clamp_to_canvas,
                 pts.append(tuple(fixed_end))
             elif pts:
                 pts[-1] = tuple(fixed_end)
-        if (si is not None and comp_i is not None and 0 <= si < len(document.strokes)
+        if (si is not None and comp_i is not None and 0 <= si < len(document.brushpaths)
                 and len(pts) >= 2):
             push_undo()
-            document.strokes[si] = redraw_stroke_component(document.strokes[si], comp_i, pts)
+            document.brushpaths[si] = redraw_brushpath_component(document.brushpaths[si], comp_i, pts)
         drag.redrawing_curve = None
     return 'handled'
 

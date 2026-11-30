@@ -18,10 +18,10 @@ from `tests/` and `docs/` at the repository root.
 
 | Package | Modules | Responsibility |
 |---|---|---|
-| `models/` | `geometry.py` — curve construction, transforms, bbox/color math, oriented shape fitting (`shape_from_doodle`: min-area box for rect/square/ellipse, corner fit for triangles)<br>`strokes.py` — stroke data structures and operations (incl. `cut_ends` flags that keep gap-separated razor pieces from auto-merging)<br>`waves.py` — wave distortion styles, evaluation and sampling<br>`interaction.py` — snapping, hit testing, drawing-point collection, split curve tool (`cut_strokes_with_path`: gap 0 inserts a node, keeps the stroke connected, and starts a new curve component at each crossing; a gap splits with De Casteljau) | **Model**: all data and pure computation. No pygame/cairo/tkinter. |
-| `views/` | `canvas.py` — cairo canvas rendering, stroke paths, image handling<br>`panel.py` — right properties panel: Pen/Eraser/Fill/Split curve grid on top, "Tool options" filtered per tool (Fill color HSV picker + swatches, Split curve toggle in Curve submode), `draw_panel_toggle` collapse tab<br>`toolbar.py` - left tool toolbar, bottom bar (shapes + Eraser/Split/Fill) with right-click option popups<br>`widgets.py` — `Button`, `Slider`<br>`dialogs.py` — native file dialogs (tkinter) | **View**: rendering only; reads model data, never mutates it. |
-| `controllers/` | `app_controller.py` — `main()` event loop, app state, undo/redo<br>`app_state.py` — typed `AppState` contracts (viewport/document/selection/tools/drag/ui)<br>`app_frame_controller.py` — event/render frame helpers that mirror ctx into `AppState`<br>`coordinates.py` — window ↔ canvas coordinate mapping<br>`commands/` — command IDs + registry + file/edit command handlers<br>`input/` — keyboard input modes (modal/text/xform/bezier/wave/shortcuts)<br>`tools/`, `selection/` — canvas tool/selection handlers<br>`drag/` — `DragManager` + per-interaction sessions (UI/bezier/transform/pan/etc.)<br>`panel/` — semantic panel domains (`tool_options`, `fill_picker`, `gradient_stops`, `effects_wave`, `transform_inspector`, `color_target`, `color_panel`, `gradient_panel`), flat dispatch, shared rect contract<br>`commit/` — interaction commit handlers<br>`render_frame.py` — scene/UI render composition | **Controller**: wires View and Model, owns mutable app state. |
-| *(root of src/)* | `config.py` — layout + theme constants/tables<br>`app.py` — facade/entry point<br>`bezier.py` — stroke simplification/fitting<br>`command_ids.py` — command IDs shared by menus (views) and command handlers (controllers), avoiding a view→controller cycle<br>`panel_rects.py` — shared panel rect contract + domain ownership schema, used by both view producers and controller hit handlers | Shared config, compat surface, geometry fitting, neutral cross-layer contracts. |
+| `models/` | `geometry.py` — Bézier construction, transforms, bbox/colour math, oriented shape fitting (`shape_from_doodle`)<br>`brushpaths.py` — brushpath/shape data and operations (a brushpath carries a **stroke**: `stroke_color` / `stroke_width`); `strokes.py` remains an import-only compatibility shim<br>`waves.py` — Wave/Noise/Repeat/Thickness style effects<br>`interaction.py` — snapping, joining, hit testing, sketch-point collection and razor cutting (`cut_brushpaths_with_path`: gap 0 inserts an end node and keeps the brushpaths connected as one shape) | **Model**: all data and pure computation. No pygame/cairo/tkinter. |
+| `views/` | `canvas.py` — Cairo canvas rendering, brushpath/shape paths, image handling<br>`panel.py` — right properties panel: Pen/Eraser/Fill/Split curve grid on top, "Tool options" filtered per tool, `draw_panel_toggle` collapse tab<br>`toolbar.py` — left tool toolbar, bottom bar (shapes + Eraser/Split/Fill) with right-click option popups<br>`widgets.py` — `Button`, drag fields, `Slider` compatibility subclass<br>`dialogs.py` — native file dialogs (tkinter) | **View**: rendering and hit-rect publication; reads model data. Cairo `stroke()` uses the same word as the domain (the stroke a brushpath carries), so it is no longer a terminology exception. |
+| `controllers/` | `app_controller.py` — `main()` event loop, app state, undo/redo<br>`app_state.py` — typed `AppState` contracts (viewport/document/selection/tools/drag/ui)<br>`app_frame_controller.py` — event/render frame helpers that still mirror parts of ctx into `AppState`<br>`coordinates.py` — window ↔ canvas coordinate mapping<br>`commands/` — command IDs + registry + file/edit command handlers<br>`input/` — keyboard input modes (modal/text/xform/bezier/effects/shortcuts)<br>`tools/`, `selection/` — canvas tool/selection handlers<br>`drag/` — `DragManager` + per-interaction sessions<br>`panel/` — semantic panel domains, flat dispatch, shared rect contract<br>`commit/` — interaction commit handlers<br>`render_frame.py` — scene/UI render composition | **Controller**: wires View and Model, owns mutable app state. |
+| *(root of src/)* | `config.py` — layout + theme constants/tables<br>`app.py` — facade/entry point<br>`bezier.py` — sketch simplification/fitting into brushpaths<br>`command_ids.py` — command IDs shared by menus and command handlers<br>`panel_rects.py` — shared panel rect contract + domain ownership schema | Shared config, compatibility surface, geometry fitting and neutral cross-layer contracts. |
 
 Each package's `__init__.py` re-exports its submodule names and
 cross-populates submodule namespaces so intra-layer references resolve at
@@ -33,18 +33,16 @@ runtime (the original function bodies are kept verbatim).
 config  ←  models  ←  views  ←  controllers  ←  app (facade)
 ```
 
-No cycles: Model never imports View/Controller; View only reads Model;
-Controller wires both.
+Model never imports View/Controller. Controller owns mutation and wires both layers. A few View modules still import small Controller helpers (for example coordinate clamping), so the old "View never imports Controller" claim is not currently true; this is a follow-up, not an architectural permission.
 
 ## Semantic split contracts
 
-The quantitative extraction scaffolding (ctx `SimpleNamespace` bags and
-`hasattr` sync lists) has been replaced by semantic ownership:
+The semantic split is partially landed, not complete:
 
-- `AppState` (`controllers/app_state.py`) owns typed state groups. Frame helpers
-  (`app_frame_controller.process_event_frame` / `render_frame_frame`) mirror
-  changed ctx state into `AppState` at the point of mutation; `app_controller.main`
-  no longer runs frame-locals bridge roundtrips.
+- `AppState` (`controllers/app_state.py`) owns typed state groups, but frame helpers
+  (`app_frame_controller.process_event_frame` / `render_frame_frame`) and
+  `controllers/event_loop.py` still bridge parts of ctx into `AppState`. Treat the
+  remaining bridges as migration debt, not as the intended end state.
 - Commands are single-sourced through `command_ids` (both `views/menu.py` and
   controller handlers use `CMD.*`), dispatched by `controllers/commands/registry`.
 - Panel hit rects are produced by `views/panel_domain_*` through `panel_rects.publish_rect`

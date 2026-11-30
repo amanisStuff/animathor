@@ -6,7 +6,7 @@ import pygame
 def handle_bezier_pen_keys(ctx, event):
     # Bezier pen: Enter finishes open path, Escape cancels.
     if not (ctx.bezier_pen is not None and ctx.tool_mode == "draw"
-            and ctx.draw_tool == "pen" and ctx.draw_shape == "pen"):
+            and ctx.draw_tool == "brush" and ctx.draw_shape == "pen"):
         return None
     if event.key == pygame.K_ESCAPE:
         ctx._bezier_pen_cancel()

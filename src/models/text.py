@@ -1,8 +1,8 @@
 """Model: text rendered as editable cubic-bezier outlines.
 
-Text is stored as ordinary stroke geometry (cubic segments) so it flows through
+Text is stored as ordinary brushpath geometry (cubic segments) so it flows through
 the existing transform, boolean, styling and export pipeline. A small metadata
-block on the stroke keeps it re-editable: ``text_content``, ``font_family``,
+block on the brushpath keeps it re-editable: ``text_content``, ``font_family``,
 ``font_size`` and ``text_x``/``text_y`` (the baseline origin).
 
 Glyph outlines come from fontTools (any TrueType/OpenType font). Quadratic
@@ -80,16 +80,16 @@ def _pt(p):
     return (float(p[0]), float(p[1]))
 
 
-def new_text_stroke(text, x=0.0, y=0.0, family=DEFAULT_FONT, size=DEFAULT_SIZE,
+def new_text_brushpath(text, x=0.0, y=0.0, family=DEFAULT_FONT, size=DEFAULT_SIZE,
                     color=(0.1, 0.1, 0.15, 1.0), path_segs=None, path_offset=0.0):
-    """Create an editable text stroke whose glyphs are cubic outlines.
+    """Create an editable text brushpath whose glyphs are cubic outlines.
 
     When ``path_segs`` is provided the text is laid out along that path and the
-    stroke stores ``text_path`` metadata so it can be re-edited/reflowed.
+    brushpath stores ``text_path`` metadata so it can be re-edited/reflowed.
     """
-    from models.strokes import new_stroke
+    from models.brushpaths import new_brushpath
     segs = text_to_segs(text, x, y, family, size)
-    st = new_stroke(segs, stroke_color=color, stroke_width=0.0, fill_color=color)
+    st = new_brushpath(segs, stroke_color=color, stroke_width=0.0, fill_color=color)
     st["is_text"] = True
     st["text_content"] = str(text)
     st["font_family"] = family if family in FONT_FILES else DEFAULT_FONT
@@ -101,31 +101,31 @@ def new_text_stroke(text, x=0.0, y=0.0, family=DEFAULT_FONT, size=DEFAULT_SIZE,
     return st
 
 
-def set_text_path(stroke, path_segs, offset=0.0):
+def set_text_path(brushpath, path_segs, offset=0.0):
     """Attach/update text-on-path metadata and reflow outlines. Returns a copy."""
-    if not isinstance(stroke, dict):
-        return stroke
+    if not isinstance(brushpath, dict):
+        return brushpath
     try:
         path_copy = [tuple(tuple(p) for p in seg[:4]) for seg in (path_segs or []) if seg and len(seg) >= 4]
     except Exception:
         path_copy = []
-    out = dict(stroke)
+    out = dict(brushpath)
     out["text_path"] = {"segs": path_copy, "offset": float(offset or 0.0)}
-    return update_text_stroke(out)
+    return update_text_brushpath(out)
 
 
-def clear_text_path(stroke):
+def clear_text_path(brushpath):
     """Remove text-on-path metadata and reflow as straight text. Returns a copy."""
-    if not isinstance(stroke, dict):
-        return stroke
-    out = dict(stroke)
+    if not isinstance(brushpath, dict):
+        return brushpath
+    out = dict(brushpath)
     out.pop("text_path", None)
-    return update_text_stroke(out)
+    return update_text_brushpath(out)
 
 
-def update_text_stroke(stroke, **fields):
-    """Return a copy of a text stroke with edited fields and fresh outlines."""
-    out = dict(stroke) if isinstance(stroke, dict) else {}
+def update_text_brushpath(brushpath, **fields):
+    """Return a copy of a text brushpath with edited fields and fresh outlines."""
+    out = dict(brushpath) if isinstance(brushpath, dict) else {}
     # path control: path_segs/path_offset override text_path; text_path=None clears
     if "text_path" in fields:
         tpv = fields.pop("text_path")
@@ -180,15 +180,15 @@ def update_text_stroke(stroke, **fields):
     out["is_text"] = True
     out["obb"] = None
     try:
-        from models.geometry import compute_stroke_obb
-        out["obb"] = compute_stroke_obb(out)
+        from models.geometry import compute_brushpath_obb
+        out["obb"] = compute_brushpath_obb(out)
     except Exception:
         pass
     return out
 
 
-def is_text_stroke(stroke):
-    return bool(isinstance(stroke, dict) and stroke.get("is_text"))
+def is_text_brushpath(brushpath):
+    return bool(isinstance(brushpath, dict) and brushpath.get("is_text"))
 
 
 def text_metrics(text, family=DEFAULT_FONT, size=DEFAULT_SIZE):

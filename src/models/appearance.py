@@ -1,6 +1,6 @@
 """Model: appearance properties - object opacity, blend modes, drop shadows.
 
-These are per-stroke properties layered on top of the base fill/stroke color.
+These are per-brushpath properties layered on top of the base fill/brushpath color.
 Defaults (opacity 1.0, blend ``normal``, no shadow) leave existing artwork
 visually unchanged, which keeps old documents and deterministic previews stable.
 """
@@ -71,30 +71,30 @@ def normalize_shadow(value):
     }
 
 
-def get_appearance(stroke):
-    """Return normalized appearance fields for ``stroke``."""
-    if not isinstance(stroke, dict):
+def get_appearance(brushpath):
+    """Return normalized appearance fields for ``brushpath``."""
+    if not isinstance(brushpath, dict):
         return dict(DEFAULT_APPEARANCE)
     return {
-        "opacity": normalize_opacity(stroke.get("opacity", 1.0), 1.0),
-        "blend_mode": normalize_blend_mode(stroke.get("blend_mode", "normal")),
-        "shadow": normalize_shadow(stroke.get("shadow")),
+        "opacity": normalize_opacity(brushpath.get("opacity", 1.0), 1.0),
+        "blend_mode": normalize_blend_mode(brushpath.get("blend_mode", "normal")),
+        "shadow": normalize_shadow(brushpath.get("shadow")),
     }
 
 
-def stroke_has_appearance(stroke):
-    """True when ``stroke`` needs non-default appearance rendering."""
-    a = get_appearance(stroke)
+def brushpath_has_appearance(brushpath):
+    """True when ``brushpath`` needs non-default appearance rendering."""
+    a = get_appearance(brushpath)
     return a["opacity"] < 1.0 or a["blend_mode"] != "normal" or a["shadow"] is not None
 
 
-def set_appearance(stroke, **fields):
-    """Return a shallow copy of ``stroke`` with normalized appearance fields.
+def set_appearance(brushpath, **fields):
+    """Return a shallow copy of ``brushpath`` with normalized appearance fields.
 
     Accepted keyword fields: ``opacity``, ``blend_mode``, ``shadow``. Other
     fields are ignored so callers can pass a whole state dict safely.
     """
-    out = dict(stroke) if isinstance(stroke, dict) else {}
+    out = dict(brushpath) if isinstance(brushpath, dict) else {}
     app = get_appearance(out)
     if "opacity" in fields:
         app["opacity"] = normalize_opacity(fields["opacity"], app["opacity"])

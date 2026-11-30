@@ -2,7 +2,7 @@
 
 from views import widgets, icons, toolbar, canvas, canvas_extra, canvas_extra2, canvas_extra3, panel, menu, dialogs  # noqa: F401
 
-_PLUMBING = {'_m', '_n', '_mod', '_name', '_SUBS', '_PLUMBING', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', '_v_canvas_extra', '_v_canvas_extra2', '_v_canvas_extra3', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'canvas_extra', 'canvas_extra2', 'canvas_extra3', 'panel', 'toolbar', 'widgets', 'icons', 'menu', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', '_SUBS', '_PLUMBING', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', '_v_canvas_extra', '_v_canvas_extra2', '_v_canvas_extra3', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'canvas_extra', 'canvas_extra2', 'canvas_extra3', 'panel', 'toolbar', 'widgets', 'icons', 'menu', 'dialogs', 'app_controller', 'coordinates'}
 _SUBS = (widgets, icons, toolbar, canvas, canvas_extra, canvas_extra2, canvas_extra3, panel, menu, dialogs)
 for _m in _SUBS:
     for _n in dir(_m):

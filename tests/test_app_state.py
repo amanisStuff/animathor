@@ -15,11 +15,11 @@ class TestAppStateSync(unittest.TestCase):
 
     def test_sync_from_locals_seeds_substates(self):
         st = AppState()
-        ns = {"panel_collapsed": True, "tool_mode": "select", "strokes": []}
+        ns = {"panel_collapsed": True, "tool_mode": "select", "brushpaths": []}
         st.sync_from_locals(ns)
         self.assertTrue(st.viewport.panel_collapsed)
         self.assertEqual(st.tools.tool_mode, "select")
-        self.assertEqual(st.document.strokes, [])
+        self.assertEqual(st.document.brushpaths, [])
 
     def test_to_locals_dict_roundtrip_covers_all_typed_fields(self):
         st = AppState()
@@ -50,25 +50,25 @@ class TestAppStateSync(unittest.TestCase):
     def test_document_state_sync_from_locals(self):
         st = AppState()
         ns = {
-            "strokes": [{"pts": [(0, 0), (1, 1)]}],
+            "brushpaths": [{"pts": [(0, 0), (1, 1)]}],
             "shape_states": {"s1": {"name": "x"}},
             "artboards": [],
             "active_artboard": -1,
             "symbols": {},
             "document_path": None,
-            "clipboard_strokes": [],
+            "clipboard_brushpaths": [],
             "undo_stack": [],
             "redo_stack": [],
             "max_undo": 100,
         }
         st.sync_from_locals(ns)
-        self.assertEqual(st.document.strokes, [{"pts": [(0, 0), (1, 1)]}])
+        self.assertEqual(st.document.brushpaths, [{"pts": [(0, 0), (1, 1)]}])
         self.assertEqual(st.document.shape_states, {"s1": {"name": "x"}})
         self.assertEqual(st.document.artboards, [])
         self.assertEqual(st.document.active_artboard, -1)
         self.assertEqual(st.document.symbols, {})
         self.assertIsNone(st.document.document_path)
-        self.assertEqual(st.document.clipboard_strokes, [])
+        self.assertEqual(st.document.clipboard_brushpaths, [])
         self.assertEqual(st.document.undo_stack, [])
         self.assertEqual(st.document.redo_stack, [])
         self.assertEqual(st.document.max_undo, 100)
@@ -76,14 +76,14 @@ class TestAppStateSync(unittest.TestCase):
     def test_history_flows_through_typed_document_state(self):
         from controllers.history_controller import push_undo, do_undo, do_redo
         st = AppState()
-        st.document.strokes = [{"pts": [(0, 0), (1, 1)]}]
-        push_undo(st.document.undo_stack, st.document.redo_stack, st.document.strokes, st.document.max_undo)
-        st.document.strokes.append({"pts": [(2, 2)]})
-        self.assertTrue(do_undo(st.document.undo_stack, st.document.redo_stack, st.document.strokes))
-        self.assertEqual(st.document.strokes, [{"pts": [(0, 0), (1, 1)]}])
-        self.assertTrue(do_redo(st.document.undo_stack, st.document.redo_stack, st.document.strokes))
-        # redo restores the pre-undo state (original + appended stroke).
-        self.assertEqual(st.document.strokes, [{"pts": [(0, 0), (1, 1)]}, {"pts": [(2, 2)]}])
+        st.document.brushpaths = [{"pts": [(0, 0), (1, 1)]}]
+        push_undo(st.document.undo_stack, st.document.redo_stack, st.document.brushpaths, st.document.max_undo)
+        st.document.brushpaths.append({"pts": [(2, 2)]})
+        self.assertTrue(do_undo(st.document.undo_stack, st.document.redo_stack, st.document.brushpaths))
+        self.assertEqual(st.document.brushpaths, [{"pts": [(0, 0), (1, 1)]}])
+        self.assertTrue(do_redo(st.document.undo_stack, st.document.redo_stack, st.document.brushpaths))
+        # redo restores the pre-undo state (original + appended brushpath).
+        self.assertEqual(st.document.brushpaths, [{"pts": [(0, 0), (1, 1)]}, {"pts": [(2, 2)]}])
 
 
     def test_typed_state_is_authoritative_at_dispatch(self):
@@ -100,11 +100,11 @@ class TestAppStateSync(unittest.TestCase):
         st = AppState()
         st.tools.tool_mode = "select"
         st.sync_from_locals(
-            {"tool_mode": "draw", "selected_strokes": {1}},
-            fields={"selected_strokes"},
+            {"tool_mode": "draw", "selected_brushpaths": {1}},
+            fields={"selected_brushpaths"},
         )
         self.assertEqual(st.tools.tool_mode, "select")
-        self.assertEqual(st.selection.selected_strokes, {1})
+        self.assertEqual(st.selection.selected_brushpaths, {1})
 
     def test_extended_tool_and_drag_fields_sync(self):
         st = AppState()

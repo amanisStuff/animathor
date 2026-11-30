@@ -26,10 +26,10 @@ OPACITY_RECT = pygame.Rect(100, 100, 200, 12)
 class TestSliderDragSync(unittest.TestCase):
     def _make_opacity_ctx(self):
         app_state = AppState()
-        app_state.tools.tool_mode = "selection"
+        app_state.tools.tool_mode = "edit"
         app_state.selection.selection_submode = "transform"
-        app_state.selection.selected_strokes = {0}
-        app_state.document.strokes = [
+        app_state.selection.selected_brushpaths = {0}
+        app_state.document.brushpaths = [
             set_appearance({"stroke_color": (0.1, 0.1, 0.15, 1.0)}, opacity=1.0)
         ]
         state = {
@@ -43,8 +43,8 @@ class TestSliderDragSync(unittest.TestCase):
             ),
             "push_undo": lambda: None,
             "clamp": clamp,
-            "selected_strokes": {0},
-            "strokes": app_state.document.strokes,
+            "selected_brushpaths": {0},
+            "brushpaths": app_state.document.brushpaths,
             "selection_submode": "transform",
             "reference_image": None,
             "guide_drag": None,
@@ -63,8 +63,8 @@ class TestSliderDragSync(unittest.TestCase):
             "selected_curve": None,
             "redrawing_curve": None,
             "marquee_select": None,
-            "tool_mode": "selection",
-            "draw_tool": "pen",
+            "tool_mode": "edit",
+            "draw_tool": "brush",
             "draw_shape": "pen",
             "bezier_pen": None,
             "drawing": False,
@@ -85,8 +85,8 @@ class TestSliderDragSync(unittest.TestCase):
         ctx, app_state, state = self._make_opacity_ctx()
         _call_handler(ctx, _handle_panel_click_a_p3)
 
-        stroke = app_state.document.strokes[0]
-        self.assertEqual(get_appearance(stroke)["opacity"], 1.0)
+        brushpath = app_state.document.brushpaths[0]
+        self.assertEqual(get_appearance(brushpath)["opacity"], 1.0)
         self.assertEqual(state["obj_opacity_drag_start"], (150, 1.0))
 
     def test_ui_drag_motion_scrubs_opacity_from_click_position(self):
@@ -99,9 +99,9 @@ class TestSliderDragSync(unittest.TestCase):
 
         session.move(ctx, types.SimpleNamespace(pos=(100, 105)))
 
-        stroke = app_state.document.strokes[0]
+        brushpath = app_state.document.brushpaths[0]
         # 50px left across a 200px field => 0.25 below the click's 1.0 value.
-        self.assertAlmostEqual(get_appearance(stroke)["opacity"], 0.75, places=4)
+        self.assertAlmostEqual(get_appearance(brushpath)["opacity"], 0.75, places=4)
 
 
 class TestEmptySelectionLayout(unittest.TestCase):
@@ -128,7 +128,7 @@ class TestEmptySelectionLayout(unittest.TestCase):
 
     def test_fill_tab_click_sets_target_without_a_selection(self):
         app_state = AppState()
-        app_state.tools.tool_mode = "selection"
+        app_state.tools.tool_mode = "edit"
         state = {"tab_fill_rect": pygame.Rect(100, 100, 120, 26)}
         ctx = DispatchContext(app_state, {"state": state})
 

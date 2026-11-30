@@ -7,7 +7,7 @@ os.environ.setdefault("SDL_AUDIODRIVER", "dummy")
 
 import pygame  # noqa: E402
 import app  # noqa: E402
-from bezier import stroke_to_beziers, rdp, catmull_rom_to_beziers  # noqa: E402
+from bezier import brushpath_to_beziers, rdp, catmull_rom_to_beziers  # noqa: E402
 
 
 def make_polyline(n=20, step=5.0, ybase=50.0):
@@ -32,86 +32,86 @@ class TestBezierAndFitting(unittest.TestCase):
         self.assertEqual(segs[0][0], pts[0])
         self.assertEqual(segs[-1][3], pts[-1])
 
-    def test_stroke_to_beziers_max_points(self):
+    def test_brushpath_to_beziers_max_points(self):
         pts = make_polyline(50)
-        segs = stroke_to_beziers(pts, simplify_epsilon=2.5, tension=0.0, max_points=4)
+        segs = brushpath_to_beziers(pts, simplify_epsilon=2.5, tension=0.0, max_points=4)
         self.assertTrue(1 <= len(segs) <= 4)
         for s in segs:
             self.assertEqual(len(s), 4)
 
-    def test_stroke_to_beziers_empty_and_short(self):
-        self.assertEqual(stroke_to_beziers([]), [])
-        self.assertEqual(stroke_to_beziers([(1, 1)]), [])
-        self.assertEqual(len(stroke_to_beziers([(0, 0), (10, 0)])), 1)
+    def test_brushpath_to_beziers_empty_and_short(self):
+        self.assertEqual(brushpath_to_beziers([]), [])
+        self.assertEqual(brushpath_to_beziers([(1, 1)]), [])
+        self.assertEqual(len(brushpath_to_beziers([(0, 0), (10, 0)])), 1)
 
 
-class TestStrokeModel(unittest.TestCase):
-    def test_new_stroke_and_segs_of(self):
+class TestBrushpathModel(unittest.TestCase):
+    def test_new_brushpath_and_segs_of(self):
         segs = [((0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (3.0, 0.0))]
-        st = app.new_stroke(segs, stroke_color=(1, 0, 0), stroke_width=5, fill_color=(0, 1, 0))
+        st = app.new_brushpath(segs, stroke_color=(1, 0, 0), stroke_width=5, fill_color=(0, 1, 0))
         self.assertIs(app.segs_of(st), segs)
         self.assertEqual(st["stroke_color"], (1, 0, 0))
         self.assertEqual(st["stroke_width"], 5.0)
         self.assertEqual(st["fill_color"], (0, 1, 0))
-        self.assertEqual(st["corner_anchors"], set())
+        self.assertEqual(st["corner_nodes"], set())
 
-    def test_stroke_endpoints_helpers(self):
-        st = app.new_stroke([((1.0, 2.0), (3.0, 2.0), (5.0, 2.0), (7.0, 2.0))])
-        self.assertEqual(app.stroke_start(st), (1.0, 2.0))
-        self.assertEqual(app.stroke_end(st), (7.0, 2.0))
+    def test_brushpath_endpoints_helpers(self):
+        st = app.new_brushpath([((1.0, 2.0), (3.0, 2.0), (5.0, 2.0), (7.0, 2.0))])
+        self.assertEqual(app.brushpath_start(st), (1.0, 2.0))
+        self.assertEqual(app.brushpath_end(st), (7.0, 2.0))
 
 
 class TestSnappingMergeClosure(unittest.TestCase):
     def test_nearest_endpoint_and_snap(self):
-        st = app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
+        st = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
         self.assertEqual(app.nearest_endpoint((1.0, 1.0), [st], 10.0), (0.0, 0.0))
         self.assertIsNone(app.nearest_endpoint((100.0, 100.0), [st], 10.0))
 
-    def test_merge_connected_strokes(self):
-        a = app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
-        b = app.new_stroke([((30.0, 0.0), (40.0, 0.0), (50.0, 10.0), (60.0, 10.0))])
-        merged = app.merge_connected_strokes([a, b], eps=6.0)
+    def test_join_brushpaths(self):
+        a = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
+        b = app.new_brushpath([((30.0, 0.0), (40.0, 0.0), (50.0, 10.0), (60.0, 10.0))])
+        merged = app.join_brushpaths([a, b], eps=6.0)
         self.assertEqual(len(merged), 1)
         self.assertEqual(len(app.segs_of(merged[0])), 2)
-        self.assertIn((0, "p3"), merged[0]["corner_anchors"])
-        self.assertIn((1, "p0"), merged[0]["corner_anchors"])
+        self.assertIn((0, "p3"), merged[0]["corner_nodes"])
+        self.assertIn((1, "p0"), merged[0]["corner_nodes"])
 
     def test_merge_chain_and_reverse(self):
-        a = app.new_stroke([((0.0, 0.0), (5.0, 0.0), (10.0, 0.0), (15.0, 0.0))])
-        b = app.new_stroke([((30.0, 0.0), (25.0, 0.0), (20.0, 0.0), (15.0, 0.0))])  # reversed direction join
-        merged = app.merge_connected_strokes([a, b], eps=6.0)
+        a = app.new_brushpath([((0.0, 0.0), (5.0, 0.0), (10.0, 0.0), (15.0, 0.0))])
+        b = app.new_brushpath([((30.0, 0.0), (25.0, 0.0), (20.0, 0.0), (15.0, 0.0))])  # reversed direction join
+        merged = app.join_brushpaths([a, b], eps=6.0)
         self.assertEqual(len(merged), 1)
         self.assertEqual(len(app.segs_of(merged[0])), 2)
 
-    def test_close_path_if_needed(self):
+    def testclose_shape_if_needed(self):
         segs = [((0.0, 0.0), (10.0, 0.0), (20.0, 10.0), (0.5, 0.5))]
-        st = app.new_stroke(segs)
-        closed = app._close_path_if_needed(st, eps=6.0)
+        st = app.new_brushpath(segs)
+        closed = app.close_shape_if_needed(st, eps=6.0)
         csegs = app.segs_of(closed)
         self.assertEqual(csegs[0][0], csegs[-1][3])
-        self.assertIn((0, "p0"), closed["corner_anchors"])
-        self.assertIn((len(csegs) - 1, "p3"), closed["corner_anchors"])
+        self.assertIn((0, "p0"), closed["corner_nodes"])
+        self.assertIn((len(csegs) - 1, "p3"), closed["corner_nodes"])
 
     def test_open_endpoints_filter_closed_component(self):
         # closed shape should not be reported as open endpoints
-        s1 = app.new_stroke([((0, 0), (10, 0), (10, 10), (0, 10))])
-        s2 = app.new_stroke([((0, 10), (-10, 10), (-10, 0), (0, 0))])
-        merged = app.merge_connected_strokes([s1, s2], eps=6.0)
+        s1 = app.new_brushpath([((0, 0), (10, 0), (10, 10), (0, 10))])
+        s2 = app.new_brushpath([((0, 10), (-10, 10), (-10, 0), (0, 0))])
+        merged = app.join_brushpaths([s1, s2], eps=6.0)
         # after merge/close it forms a component; endpoints logic may vary, but should not crash
-        eps = app.stroke_endpoints(merged)
+        eps = app.brushpath_endpoints(merged)
         self.assertIsInstance(eps, list)
 
 
 class TestSelectionHitTest(unittest.TestCase):
-    def test_hit_test_stroke(self):
-        s1 = app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
-        s2 = app.new_stroke([((0.0, 50.0), (10.0, 50.0), (20.0, 50.0), (30.0, 50.0))])
-        self.assertEqual(app.hit_test_stroke((15.0, 0.0), [s1, s2], 8.0), 0)
-        self.assertEqual(app.hit_test_stroke((15.0, 50.0), [s1, s2], 8.0), 1)
-        self.assertIsNone(app.hit_test_stroke((200.0, 200.0), [s1, s2], 8.0))
+    def test_hit_test_brushpath(self):
+        s1 = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
+        s2 = app.new_brushpath([((0.0, 50.0), (10.0, 50.0), (20.0, 50.0), (30.0, 50.0))])
+        self.assertEqual(app.hit_test_brushpath((15.0, 0.0), [s1, s2], 8.0), 0)
+        self.assertEqual(app.hit_test_brushpath((15.0, 50.0), [s1, s2], 8.0), 1)
+        self.assertIsNone(app.hit_test_brushpath((200.0, 200.0), [s1, s2], 8.0))
 
     def test_hit_test_point(self):
-        st = app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
+        st = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
         self.assertIsNotNone(app.hit_test_point(st, (0.0, 0.0), 8.0))
         self.assertIsNotNone(app.hit_test_point(st, (30.0, 0.0), 8.0))
         self.assertIsNone(app.hit_test_point(st, (100.0, 100.0), 8.0))
@@ -123,16 +123,16 @@ class TestPointEditing(unittest.TestCase):
             ((0.0, 0.0), (10.0, 0.0), (20.0, 10.0), (30.0, 10.0)),
             ((30.0, 10.0), (40.0, 10.0), (50.0, 20.0), (60.0, 20.0)),
         ]
-        st = app.new_stroke(segs)
-        moved = app.set_stroke_point(st, 0, "c2", (25.0, 5.0))
+        st = app.new_brushpath(segs)
+        moved = app.set_brushpath_point(st, 0, "c2", (25.0, 5.0))
         expected = (2 * 30.0 - 25.0, 2 * 10.0 - 5.0)
         self.assertEqual(moved["segs"][1][1], expected)
 
     def test_corner_join_independent_handles(self):
-        a = app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
-        b = app.new_stroke([((30.0, 0.0), (40.0, 0.0), (50.0, 10.0), (60.0, 10.0))])
-        merged = app.merge_connected_strokes([a, b])[0]
-        moved = app.set_stroke_point(merged, 0, "c2", (25.0, -5.0))
+        a = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
+        b = app.new_brushpath([((30.0, 0.0), (40.0, 0.0), (50.0, 10.0), (60.0, 10.0))])
+        merged = app.join_brushpaths([a, b])[0]
+        moved = app.set_brushpath_point(merged, 0, "c2", (25.0, -5.0))
         self.assertEqual(moved["segs"][1][1], (40.0, 0.0))
 
     def test_anchor_drag_moves_handles_and_keeps_smooth(self):
@@ -140,44 +140,44 @@ class TestPointEditing(unittest.TestCase):
             ((0.0, 0.0), (10.0, 0.0), (20.0, 10.0), (30.0, 10.0)),
             ((30.0, 10.0), (40.0, 10.0), (50.0, 20.0), (60.0, 20.0)),
         ]
-        st = app.new_stroke(segs)
-        moved = app.set_stroke_point(st, 0, "p3", (35.0, 15.0))
+        st = app.new_brushpath(segs)
+        moved = app.set_brushpath_point(st, 0, "p3", (35.0, 15.0))
         anchor = moved["segs"][1][0]
         c2 = moved["segs"][0][2]
         c1n = moved["segs"][1][1]
         self.assertEqual(anchor, (35.0, 15.0))
         self.assertEqual(((c2[0] + c1n[0]) / 2, (c2[1] + c1n[1]) / 2), anchor)
 
-    def test_is_corner_anchor(self):
-        a = app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
-        b = app.new_stroke([((30.0, 0.0), (40.0, 0.0), (50.0, 10.0), (60.0, 10.0))])
-        merged = app.merge_connected_strokes([a, b])[0]
-        self.assertTrue(app.is_corner_anchor(merged, 0, "p3"))
-        # internal join of a single stroke is not a corner
-        st = app.new_stroke([
+    def test_is_corner_node(self):
+        a = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
+        b = app.new_brushpath([((30.0, 0.0), (40.0, 0.0), (50.0, 10.0), (60.0, 10.0))])
+        merged = app.join_brushpaths([a, b])[0]
+        self.assertTrue(app.is_corner_node(merged, 0, "p3"))
+        # internal join of a single brushpath is not a corner
+        st = app.new_brushpath([
             ((0.0, 0.0), (10.0, 0.0), (20.0, 10.0), (30.0, 10.0)),
             ((30.0, 10.0), (40.0, 10.0), (50.0, 20.0), (60.0, 20.0)),
         ])
-        self.assertFalse(app.is_corner_anchor(st, 0, "p3"))
+        self.assertFalse(app.is_corner_node(st, 0, "p3"))
 
 
 class TestTransformsAndGeometry(unittest.TestCase):
-    def test_translate_stroke(self):
-        st = app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
-        moved = app.translate_stroke(st, 5.0, -3.0)
+    def test_translate_brushpath(self):
+        st = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
+        moved = app.translate_brushpath(st, 5.0, -3.0)
         self.assertEqual(moved["segs"][0][0], (5.0, -3.0))
         self.assertEqual(moved["segs"][0][3], (35.0, -3.0))
         self.assertEqual(st["segs"][0][0], (0.0, 0.0))  # original unchanged
 
-    def test_reverse_stroke_preserves_corners_mapping(self):
-        st = app.new_stroke([
+    def test_reverse_brushpath_preserves_corners_mapping(self):
+        st = app.new_brushpath([
             ((0.0, 0.0), (1.0, 0.0), (2.0, 0.0), (3.0, 0.0)),
             ((3.0, 0.0), (4.0, 0.0), (5.0, 0.0), (6.0, 0.0)),
-        ], corner_anchors={(0, "p0")})
-        rev = app.reverse_stroke(st)
+        ], corner_nodes={(0, "p0")})
+        rev = app.reverse_brushpath(st)
         self.assertEqual(len(app.segs_of(rev)), 2)
         # p0 of first seg maps to p3 of last seg in reversed
-        self.assertIn((1, "p3"), rev["corner_anchors"])
+        self.assertIn((1, "p3"), rev["corner_nodes"])
 
     def test_clamp_and_canvas_helpers(self):
         self.assertEqual(app.clamp(5, 0, 10), 5)
@@ -190,15 +190,15 @@ class TestTransformsAndGeometry(unittest.TestCase):
         self.assertEqual(c[0], 0)
         self.assertEqual(c[1], 0)
 
-    def test_stroke_bbox(self):
-        st = app.new_stroke([((10.0, 20.0), (15.0, 5.0), (25.0, 35.0), (30.0, 25.0))])
-        bb = app.stroke_bbox(st)
+    def test_brushpath_bbox(self):
+        st = app.new_brushpath([((10.0, 20.0), (15.0, 5.0), (25.0, 35.0), (30.0, 25.0))])
+        bb = app.brushpath_bbox(st)
         # bbox covers visible curve/lines only (excludes Bezier control handles)
         self.assertAlmostEqual(bb[0], 10.0, places=3)
         self.assertAlmostEqual(bb[1], 15.716, places=2)
         self.assertAlmostEqual(bb[2], 30.0, places=3)
         self.assertAlmostEqual(bb[3], 27.060, places=2)
-        self.assertIsNone(app.stroke_bbox(app.new_stroke([])))
+        self.assertIsNone(app.brushpath_bbox(app.new_brushpath([])))
 
     def test_bbox_handles_and_hit_test(self):
         bb = (0.0, 0.0, 100.0, 50.0)
@@ -224,19 +224,19 @@ class TestTransformsAndGeometry(unittest.TestCase):
         self.assertTrue(app.rects_intersect((0, 0, 10, 10), (5, 5, 15, 15)))
         self.assertFalse(app.rects_intersect((0, 0, 10, 10), (11, 0, 20, 10)))
 
-    def test_transform_stroke_scale(self):
-        st = app.new_stroke([((10.0, 10.0), (10.0, 10.0), (20.0, 20.0), (20.0, 20.0))])
+    def test_transform_brushpath_scale(self):
+        st = app.new_brushpath([((10.0, 10.0), (10.0, 10.0), (20.0, 20.0), (20.0, 20.0))])
         cx, cy = 15.0, 15.0
-        scaled = app.transform_stroke(st, cx, cy, 0.0, 2.0)
+        scaled = app.transform_brushpath(st, cx, cy, 0.0, 2.0)
         seg = app.segs_of(scaled)[0]
         self.assertAlmostEqual(seg[0][0], 5.0, places=5)
         self.assertAlmostEqual(seg[0][1], 5.0, places=5)
         self.assertAlmostEqual(seg[3][0], 25.0, places=5)
         self.assertAlmostEqual(seg[3][1], 25.0, places=5)
 
-    def test_transform_stroke_rotate(self):
-        st = app.new_stroke([((10.0, 0.0), (10.0, 0.0), (10.0, 0.0), (10.0, 0.0))])
-        rot = app.transform_stroke(st, 0.0, 0.0, math.pi / 2, 1.0)
+    def test_transform_brushpath_rotate(self):
+        st = app.new_brushpath([((10.0, 0.0), (10.0, 0.0), (10.0, 0.0), (10.0, 0.0))])
+        rot = app.transform_brushpath(st, 0.0, 0.0, math.pi / 2, 1.0)
         p = app.segs_of(rot)[0][0]
         self.assertAlmostEqual(p[0], 0.0, places=5)
         self.assertAlmostEqual(p[1], 10.0, places=5)
@@ -255,41 +255,41 @@ class TestColorFeatures(unittest.TestCase):
         self.assertEqual(app.rgb_to_hex((1.0, 0.0, 0.0)), "#FF0000")
         self.assertEqual(app.rgb_to_hex((0.0, 0.5, 1.0)), "#007FFF")
 
-    def test_apply_stroke_and_fill_color_does_not_delete_shape(self):
-        # Regression: selecting/applying a color must not delete the stroke
-        strokes = [app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])]
+    def test_apply_brushpath_and_fill_color_does_not_delete_shape(self):
+        # Regression: selecting/applying a color must not delete the brushpath
+        brushpaths = [app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])]
         selected = 0
-        sel_obj = strokes[selected]
-        # simulate stroke color pick
+        sel_obj = brushpaths[selected]
+        # simulate brushpath color pick
         sel_obj["stroke_color"] = (0.9, 0.1, 0.2)
-        self.assertEqual(len(strokes), 1)
-        self.assertIs(strokes[selected], sel_obj)
+        self.assertEqual(len(brushpaths), 1)
+        self.assertIs(brushpaths[selected], sel_obj)
         # simulate fill color pick
         sel_obj["fill_color"] = (0.1, 0.2, 0.9)
-        self.assertEqual(len(strokes), 1)
+        self.assertEqual(len(brushpaths), 1)
         # simulate no-fill
         sel_obj["fill_color"] = None
-        self.assertEqual(len(strokes), 1)
+        self.assertEqual(len(brushpaths), 1)
         # simulate HSV-derived color
         sel_obj["stroke_color"] = app.hsv_to_rgb(200, 0.6, 0.8)
-        self.assertEqual(len(strokes), 1)
+        self.assertEqual(len(brushpaths), 1)
         # presets
-        for col in app.STROKE_SWATCHES:
+        for col in app.COLOR_SWATCHES:
             sel_obj["stroke_color"] = col
-        self.assertEqual(len(strokes), 1)
+        self.assertEqual(len(brushpaths), 1)
 
     def test_selection_mode_panel_actions_guard(self):
         # Regression for stale undo/clear rects: in selection mode, undo/clear must not run
-        tool_mode = "selection"
-        strokes = [app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])]
-        selected_stroke = 0
+        tool_mode = "edit"
+        brushpaths = [app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])]
+        selected_brushpath = 0
         # simulate guarded conditions
         if tool_mode == "draw":  # should be False in selection mode
-            if strokes:
-                strokes.pop()
-            selected_stroke = None
-        self.assertEqual(len(strokes), 1)
-        self.assertEqual(selected_stroke, 0)
+            if brushpaths:
+                brushpaths.pop()
+            selected_brushpath = None
+        self.assertEqual(len(brushpaths), 1)
+        self.assertEqual(selected_brushpath, 0)
 
 
 class TestRenderingAndUI(unittest.TestCase):
@@ -307,13 +307,13 @@ class TestRenderingAndUI(unittest.TestCase):
 
     def test_draw_scene_all_modes(self):
         surf = app.make_cairo_surface(200, 100)
-        s1 = app.new_stroke([((10.0, 10.0), (30.0, 10.0), (50.0, 40.0), (70.0, 40.0))])
-        s2 = app.new_stroke([((20.0, 60.0), (40.0, 60.0), (60.0, 80.0), (80.0, 80.0))], fill_color=(0.9, 0.8, 0.7))
+        s1 = app.new_brushpath([((10.0, 10.0), (30.0, 10.0), (50.0, 40.0), (70.0, 40.0))])
+        s2 = app.new_brushpath([((20.0, 60.0), (40.0, 60.0), (60.0, 80.0), (80.0, 80.0))], fill_color=(0.9, 0.8, 0.7))
         app.draw_scene(surf, [])
         app.draw_scene(surf, [s1, s2])
         app.draw_scene(surf, [s1, s2], selected_index=0, edit_mode=True, selection_submode="transform")
         app.draw_scene(surf, [s1, s2], selected_index=0, edit_mode=True, selection_submode="nodes")
-        app.draw_scene(surf, [s1], active_stroke=[(5, 5), (15, 20)], snap_point=(15, 20))
+        app.draw_scene(surf, [s1], active_brushpath=[(5, 5), (15, 20)], snap_point=(15, 20))
         app.draw_scene(surf, [s1, s2], selected_index=1, edit_mode=True, selection_submode="transform")
 
     def test_surface_to_pygame(self):
@@ -326,7 +326,7 @@ class TestRenderingAndUI(unittest.TestCase):
         btn_draw = app.Button((8, 12, 40, 40), "")
         btn_select = app.Button((8, 60, 40, 40), "")
         app.draw_left_toolbar(self.screen, (0, 0), "draw", btn_draw, btn_select)
-        app.draw_left_toolbar(self.screen, (20, 20), "selection", btn_draw, btn_select)
+        app.draw_left_toolbar(self.screen, (20, 20), "edit", btn_draw, btn_select)
 
     def _base_state(self, tool_mode="draw", selected=None, obj=None, color_target="stroke", selection_submode="transform"):
         btn_boost = app.Button((0, 0, app.PANEL_W - 40, 34), "Boost limit")
@@ -339,8 +339,8 @@ class TestRenderingAndUI(unittest.TestCase):
             "NORMAL_MAX_POINTS": 5, "BOOST_MAX_POINTS": 100,
             "slider": slider, "width_slider": width_slider,
             "buttons": {"boost": btn_boost, "actions": [btn_undo, btn_clear]},
-            "stroke_count": 1 if obj else 0, "selected_strokes": ({selected} if selected is not None else set()), "selected_obj": obj,
-            "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.STROKE_SWATCHES],
+            "brushpath_count": 1 if obj else 0, "selected_brushpaths": ({selected} if selected is not None else set()), "selected_obj": obj,
+            "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.COLOR_SWATCHES],
             "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.FILL_SWATCHES],
             "color_target": color_target, "picker_h": 10.0, "picker_s": 0.5, "picker_v": 0.8,
             "picker_drag_sv": False, "picker_drag_hue": False,
@@ -351,9 +351,9 @@ class TestRenderingAndUI(unittest.TestCase):
             "nodes_toggle_rect": pygame.Rect(0, 0, 0, 0),
         }
 
-    def test_draw_panel_selection_with_stroke_and_fill_targets(self):
-        st = app.new_stroke([((10.0, 10.0), (30.0, 10.0), (50.0, 40.0), (70.0, 40.0))], fill_color=(0.2, 0.3, 0.4))
-        state = self._base_state("selection", 0, st, "stroke", selection_submode="transform")
+    def test_draw_panel_selection_with_brushpath_and_fill_targets(self):
+        st = app.new_brushpath([((10.0, 10.0), (30.0, 10.0), (50.0, 40.0), (70.0, 40.0))], fill_color=(0.2, 0.3, 0.4))
+        state = self._base_state("edit", 0, st, "brushpath", selection_submode="transform")
         app.draw_panel(self.screen, self.fonts, (0, 0), state)
         self.assertGreater(state["sv_rect"].w, 0)
         self.assertGreater(state["hue_rect"].w, 0)
@@ -365,14 +365,14 @@ class TestRenderingAndUI(unittest.TestCase):
         st["fill_color"] = None
         app.draw_panel(self.screen, self.fonts, (0, 0), state)
         # nodes submode
-        state = self._base_state("selection", 0, st, "stroke", selection_submode="nodes")
+        state = self._base_state("edit", 0, st, "brushpath", selection_submode="nodes")
         app.draw_panel(self.screen, self.fonts, (0, 0), state)
 
     def test_draw_panel_pattern_controls(self):
         from models import new_pattern, set_pattern_fill
-        st = app.new_stroke([((10.0, 10.0), (30.0, 10.0), (50.0, 40.0), (70.0, 40.0))])
+        st = app.new_brushpath([((10.0, 10.0), (30.0, 10.0), (50.0, 40.0), (70.0, 40.0))])
         st = set_pattern_fill(st, new_pattern("dots", size=10))
-        state = self._base_state("selection", 0, st, "fill")
+        state = self._base_state("edit", 0, st, "fill")
         state["fill_type_rects"] = {}
         app.draw_panel(self.screen, self.fonts, (0, 0), state)
         self.assertGreater(state["fill_type_prev_rect"].w, 0)
@@ -382,8 +382,8 @@ class TestRenderingAndUI(unittest.TestCase):
         self.assertGreater(state["pattern_size_plus_rect"].w, 0)
 
     def test_draw_panel_transform_numeric_fields(self):
-        st = app.new_stroke([((10.0, 20.0), (30.0, 20.0), (50.0, 60.0), (70.0, 80.0))])
-        state = self._base_state("selection", 0, st, "stroke", selection_submode="transform")
+        st = app.new_brushpath([((10.0, 20.0), (30.0, 20.0), (50.0, 60.0), (70.0, 80.0))])
+        state = self._base_state("edit", 0, st, "brushpath", selection_submode="transform")
         state["selection_bbox"] = (10.0, 20.0, 70.0, 80.0)
         app.draw_panel(self.screen, self.fonts, (0, 0), state)
         for key in ("xform_x_rect", "xform_y_rect", "xform_w_rect", "xform_h_rect", "xform_r_rect",
@@ -401,36 +401,36 @@ class TestRenderingAndUI(unittest.TestCase):
         app.draw_panel(self.screen, self.fonts, (0, 0), state)
 
     def test_draw_panel_selection_no_selection(self):
-        state = self._base_state("selection", None, None)
+        state = self._base_state("edit", None, None)
         app.draw_panel(self.screen, self.fonts, (0, 0), state)
 
 
 class TestEndToEndFlow(unittest.TestCase):
     def test_draw_snap_merge_select_edit_flow(self):
-        # draw stroke A
+        # draw brushpath A
         pts_a = make_polyline(20, ybase=40)
-        a = app._close_path_if_needed(app.new_stroke(stroke_to_beziers(pts_a, max_points=4)))
-        # draw stroke B starting near A end
-        end_a = app.stroke_end(a)
+        a = app.close_shape_if_needed(app.new_brushpath(brushpath_to_beziers(pts_a, max_points=4)))
+        # draw brushpath B starting near A end
+        end_a = app.brushpath_end(a)
         pts_b = [end_a] + [(end_a[0] + i * 5, end_a[1] + (i % 2) * 8) for i in range(1, 15)]
-        b = app._close_path_if_needed(app.new_stroke(stroke_to_beziers(pts_b, max_points=4)))
-        strokes = app.merge_connected_strokes([a, b], eps=8.0)
-        self.assertGreaterEqual(len(strokes), 1)
+        b = app.close_shape_if_needed(app.new_brushpath(brushpath_to_beziers(pts_b, max_points=4)))
+        brushpaths = app.join_brushpaths([a, b], eps=8.0)
+        self.assertGreaterEqual(len(brushpaths), 1)
         # select and edit
-        idx = app.hit_test_stroke(app.stroke_start(strokes[0]), strokes, 10.0)
+        idx = app.hit_test_brushpath(app.brushpath_start(brushpaths[0]), brushpaths, 10.0)
         self.assertIsNotNone(idx)
-        st = strokes[idx]
+        st = brushpaths[idx]
         # change color (must not delete)
         st["stroke_color"] = (0.8, 0.2, 0.2)
         st["fill_color"] = (0.2, 0.8, 0.2)
-        self.assertEqual(len(strokes), 1)
+        self.assertEqual(len(brushpaths), 1)
         # translate
-        strokes[idx] = app.translate_stroke(st, 10, 10)
-        self.assertEqual(len(strokes), 1)
+        brushpaths[idx] = app.translate_brushpath(st, 10, 10)
+        self.assertEqual(len(brushpaths), 1)
         # edit point if possible
-        if len(app.segs_of(strokes[idx])) >= 1:
-            strokes[idx] = app.set_stroke_point(strokes[idx], 0, "c1", (5.0, 5.0))
-        self.assertEqual(len(strokes), 1)
+        if len(app.segs_of(brushpaths[idx])) >= 1:
+            brushpaths[idx] = app.set_brushpath_point(brushpaths[idx], 0, "c1", (5.0, 5.0))
+        self.assertEqual(len(brushpaths), 1)
 
 
 class TestAlphaAndTransparency(unittest.TestCase):
@@ -444,8 +444,8 @@ class TestAlphaAndTransparency(unittest.TestCase):
         self.assertEqual(app.set_color_alpha((0.1, 0.2, 0.3), 0.5), (0.1, 0.2, 0.3, 0.5))
         self.assertEqual(app.set_color_alpha((0.1, 0.2, 0.3, 1.0), 0.0), (0.1, 0.2, 0.3, 0.0))
 
-    def test_stroke_with_alpha_render_and_model(self):
-        st = app.new_stroke([((10.0, 10.0), (30.0, 10.0), (50.0, 40.0), (70.0, 40.0))],
+    def test_brushpath_with_alpha_render_and_model(self):
+        st = app.new_brushpath([((10.0, 10.0), (30.0, 10.0), (50.0, 40.0), (70.0, 40.0))],
                             stroke_color=(1.0, 0.0, 0.0, 0.3),
                             fill_color=(0.0, 1.0, 0.0, 0.5))
         self.assertEqual(app.color_alpha(st["stroke_color"]), 0.3)
@@ -455,12 +455,12 @@ class TestAlphaAndTransparency(unittest.TestCase):
 
     def test_changing_hsv_preserves_alpha(self):
         # simulate picker behavior: derive rgb from hsv, preserve alpha
-        stroke = {"stroke_color": (0.2, 0.4, 0.6, 0.25)}
-        alpha = app.color_alpha(stroke.get("stroke_color"), 1.0)
+        brushpath = {"stroke_color": (0.2, 0.4, 0.6, 0.25)}
+        alpha = app.color_alpha(brushpath.get("stroke_color"), 1.0)
         rgb = app.hsv_to_rgb(120, 0.5, 0.8)
-        stroke["stroke_color"] = (rgb[0], rgb[1], rgb[2], alpha)
-        self.assertAlmostEqual(app.color_alpha(stroke["stroke_color"]), 0.25)
-        self.assertNotEqual(app.color_rgb(stroke["stroke_color"]), (0.2, 0.4, 0.6))
+        brushpath["stroke_color"] = (rgb[0], rgb[1], rgb[2], alpha)
+        self.assertAlmostEqual(app.color_alpha(brushpath["stroke_color"]), 0.25)
+        self.assertNotEqual(app.color_rgb(brushpath["stroke_color"]), (0.2, 0.4, 0.6))
 
     def test_rgb_to_hsv_accepts_rgba(self):
         h, s, v = app.rgb_to_hsv(1.0, 0.0, 0.0, 0.5)
@@ -471,8 +471,8 @@ class TestAlphaAndTransparency(unittest.TestCase):
 
 class TestMultiSelect(unittest.TestCase):
     def test_combined_bbox(self):
-        s1 = app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 10.0))])
-        s2 = app.new_stroke([((40.0, 20.0), (50.0, 20.0), (60.0, 30.0), (70.0, 40.0))])
+        s1 = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 10.0))])
+        s2 = app.new_brushpath([((40.0, 20.0), (50.0, 20.0), (60.0, 30.0), (70.0, 40.0))])
         bb = app.combined_bbox([s1, s2], {0, 1})
         self.assertIsNotNone(bb)
         self.assertAlmostEqual(bb[0], 0.0)
@@ -483,8 +483,8 @@ class TestMultiSelect(unittest.TestCase):
 
     def test_draw_scene_multiple_selected(self):
         surf = app.make_cairo_surface(200, 100)
-        s1 = app.new_stroke([((10.0, 10.0), (30.0, 10.0), (50.0, 20.0), (70.0, 20.0))])
-        s2 = app.new_stroke([((10.0, 50.0), (30.0, 50.0), (50.0, 70.0), (70.0, 70.0))])
+        s1 = app.new_brushpath([((10.0, 10.0), (30.0, 10.0), (50.0, 20.0), (70.0, 20.0))])
+        s2 = app.new_brushpath([((10.0, 50.0), (30.0, 50.0), (50.0, 70.0), (70.0, 70.0))])
         # multiple selection in transform mode
         app.draw_scene(surf, [s1, s2], selected_indices={0, 1}, edit_mode=True, selection_submode="transform")
         # multiple selection in nodes mode (should show bbox/fallback, no crash)
@@ -492,58 +492,58 @@ class TestMultiSelect(unittest.TestCase):
         # backward compat single selected_index
         app.draw_scene(surf, [s1, s2], selected_index=0, edit_mode=True, selection_submode="transform")
 
-    def test_translate_multiple_strokes(self):
-        s1 = app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
-        s2 = app.new_stroke([((0.0, 10.0), (10.0, 10.0), (20.0, 10.0), (30.0, 10.0))])
-        strokes = [s1, s2]
+    def test_translate_multiple_brushpaths(self):
+        s1 = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
+        s2 = app.new_brushpath([((0.0, 10.0), (10.0, 10.0), (20.0, 10.0), (30.0, 10.0))])
+        brushpaths = [s1, s2]
         for i in [0, 1]:
-            strokes[i] = app.translate_stroke(strokes[i], 5.0, -2.0)
-        self.assertEqual(app.segs_of(strokes[0])[0][0], (5.0, -2.0))
-        self.assertEqual(app.segs_of(strokes[1])[0][0], (5.0, 8.0))
+            brushpaths[i] = app.translate_brushpath(brushpaths[i], 5.0, -2.0)
+        self.assertEqual(app.segs_of(brushpaths[0])[0][0], (5.0, -2.0))
+        self.assertEqual(app.segs_of(brushpaths[1])[0][0], (5.0, 8.0))
 
-    def test_transform_multiple_strokes_group(self):
-        s1 = app.new_stroke([((10.0, 10.0), (10.0, 10.0), (20.0, 10.0), (20.0, 10.0))])
-        s2 = app.new_stroke([((10.0, 20.0), (10.0, 20.0), (20.0, 20.0), (20.0, 20.0))])
-        strokes = [s1, s2]
-        bb = app.combined_bbox(strokes, {0, 1})
+    def test_transform_multiple_brushpaths_group(self):
+        s1 = app.new_brushpath([((10.0, 10.0), (10.0, 10.0), (20.0, 10.0), (20.0, 10.0))])
+        s2 = app.new_brushpath([((10.0, 20.0), (10.0, 20.0), (20.0, 20.0), (20.0, 20.0))])
+        brushpaths = [s1, s2]
+        bb = app.combined_bbox(brushpaths, {0, 1})
         cx, cy = ((bb[0] + bb[2]) / 2, (bb[1] + bb[3]) / 2)
         for i in [0, 1]:
-            strokes[i] = app.transform_stroke(strokes[i], cx, cy, 0.0, 2.0)
-        new_bb = app.combined_bbox(strokes, {0, 1})
+            brushpaths[i] = app.transform_brushpath(brushpaths[i], cx, cy, 0.0, 2.0)
+        new_bb = app.combined_bbox(brushpaths, {0, 1})
         # scaled uniformly around center, width/height doubled
         self.assertAlmostEqual(new_bb[2] - new_bb[0], (bb[2] - bb[0]) * 2.0, places=5)
         self.assertAlmostEqual(new_bb[3] - new_bb[1], (bb[3] - bb[1]) * 2.0, places=5)
 
-    def test_apply_properties_to_multiple_strokes(self):
-        strokes = [
-            app.new_stroke([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))]),
-            app.new_stroke([((0.0, 10.0), (10.0, 10.0), (20.0, 10.0), (30.0, 10.0))], fill_color=(0, 0, 1, 1)),
+    def test_apply_properties_to_multiple_brushpaths(self):
+        brushpaths = [
+            app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))]),
+            app.new_brushpath([((0.0, 10.0), (10.0, 10.0), (20.0, 10.0), (30.0, 10.0))], fill_color=(0, 0, 1, 1)),
         ]
         # simulate applying color/width/alpha to all selected
         for i in [0, 1]:
-            strokes[i]["stroke_color"] = (1.0, 0.0, 0.0, 0.5)
-            strokes[i]["stroke_width"] = 7.0
-            if strokes[i].get("fill_color") is not None:
-                strokes[i]["fill_color"] = app.set_color_alpha(strokes[i]["fill_color"], 0.3)
-        self.assertTrue(all(s["stroke_color"] == (1.0, 0.0, 0.0, 0.5) for s in strokes))
-        self.assertTrue(all(s["stroke_width"] == 7.0 for s in strokes))
-        self.assertEqual(app.color_alpha(strokes[1]["fill_color"]), 0.3)
+            brushpaths[i]["stroke_color"] = (1.0, 0.0, 0.0, 0.5)
+            brushpaths[i]["stroke_width"] = 7.0
+            if brushpaths[i].get("fill_color") is not None:
+                brushpaths[i]["fill_color"] = app.set_color_alpha(brushpaths[i]["fill_color"], 0.3)
+        self.assertTrue(all(s["stroke_color"] == (1.0, 0.0, 0.0, 0.5) for s in brushpaths))
+        self.assertTrue(all(s["stroke_width"] == 7.0 for s in brushpaths))
+        self.assertEqual(app.color_alpha(brushpaths[1]["fill_color"]), 0.3)
 
 
 class TestSnappingToCurve(unittest.TestCase):
-    def test_nearest_point_on_strokes(self):
+    def test_nearest_point_on_brushpaths(self):
         # simple straight-ish cubic segment along y=0 from x=0..100
-        st = app.new_stroke([((0.0, 0.0), (33.0, 0.0), (66.0, 0.0), (100.0, 0.0))])
-        pt = app.nearest_point_on_strokes((50.0, 3.0), [st], radius=10.0)
+        st = app.new_brushpath([((0.0, 0.0), (33.0, 0.0), (66.0, 0.0), (100.0, 0.0))])
+        pt = app.nearest_point_on_brushpaths((50.0, 3.0), [st], radius=10.0)
         self.assertIsNotNone(pt)
         self.assertAlmostEqual(pt[1], 0.0, places=1)
         self.assertTrue(45.0 <= pt[0] <= 55.0)
-        none = app.nearest_point_on_strokes((50.0, 50.0), [st], radius=5.0)
+        none = app.nearest_point_on_brushpaths((50.0, 50.0), [st], radius=5.0)
         self.assertIsNone(none)
 
     def test_nearest_snap_point_prefers_curve_when_closer(self):
         # Curved segment bulges up around middle; point near middle is closer to curve than endpoints
-        st = app.new_stroke([((0.0, 0.0), (0.0, 50.0), (100.0, 50.0), (100.0, 0.0))])
+        st = app.new_brushpath([((0.0, 0.0), (0.0, 50.0), (100.0, 50.0), (100.0, 0.0))])
         pos = (50.0, 35.0)
         pt = app.nearest_snap_point(pos, [st], radius=30.0)
         self.assertIsNotNone(pt)
@@ -553,7 +553,7 @@ class TestSnappingToCurve(unittest.TestCase):
 
     def test_draw_snap_point_shift_only_for_curves(self):
         # Point near middle of curve but far from endpoints: no snap without shift, snap with shift
-        st = app.new_stroke([((0.0, 0.0), (0.0, 50.0), (100.0, 50.0), (100.0, 0.0))])
+        st = app.new_brushpath([((0.0, 0.0), (0.0, 50.0), (100.0, 50.0), (100.0, 0.0))])
         pos = (50.0, 35.0)
         radius = 30.0
         self.assertIsNone(app.draw_snap_point(pos, [st], radius, shift_held=False))
@@ -563,7 +563,7 @@ class TestSnappingToCurve(unittest.TestCase):
 
     def test_draw_snap_point_endpoint_without_shift(self):
         # Near an endpoint: snaps even without shift
-        st = app.new_stroke([((0.0, 0.0), (0.0, 50.0), (100.0, 50.0), (100.0, 0.0))])
+        st = app.new_brushpath([((0.0, 0.0), (0.0, 50.0), (100.0, 50.0), (100.0, 0.0))])
         pos = (3.0, 2.0)
         pt_no_shift = app.draw_snap_point(pos, [st], radius=10.0, shift_held=False)
         pt_shift = app.draw_snap_point(pos, [st], radius=10.0, shift_held=True)
@@ -573,7 +573,7 @@ class TestSnappingToCurve(unittest.TestCase):
         self.assertAlmostEqual(pt_no_shift[1], 0.0, places=3)
 
     def test_draw_snap_info_kinds(self):
-        st = app.new_stroke([((0.0, 0.0), (0.0, 50.0), (100.0, 50.0), (100.0, 0.0))])
+        st = app.new_brushpath([((0.0, 0.0), (0.0, 50.0), (100.0, 50.0), (100.0, 0.0))])
         # Near curve middle with shift -> assist (diamond)
         pt, kind = app.draw_snap_info((50.0, 35.0), [st], radius=30.0, shift_held=True)
         self.assertIsNotNone(pt)
@@ -587,15 +587,15 @@ class TestSnappingToCurve(unittest.TestCase):
 
 
 class TestCurveEdit(unittest.TestCase):
-    def _make_stroke(self):
+    def _make_brushpath(self):
         # two segments
-        return app.new_stroke([
+        return app.new_brushpath([
             ((0.0, 0.0), (20.0, 0.0), (40.0, 0.0), (60.0, 0.0)),
             ((60.0, 0.0), (80.0, 10.0), (100.0, 10.0), (120.0, 0.0)),
         ])
 
     def test_hit_test_segment(self):
-        st = self._make_stroke()
+        st = self._make_brushpath()
         # near middle of first segment
         self.assertEqual(app.hit_test_segment(st, (30.0, 1.0), threshold=10.0), 0)
         # near second segment
@@ -603,7 +603,7 @@ class TestCurveEdit(unittest.TestCase):
         self.assertIsNone(app.hit_test_segment(st, (200.0, 200.0), threshold=5.0))
 
     def test_hide_curve_segment_render(self):
-        st = self._make_stroke()
+        st = self._make_brushpath()
         st["hidden_segs"] = {1}
         surf = app.make_cairo_surface(200, 100)
         # should not crash and should draw remaining visible segment
@@ -611,7 +611,7 @@ class TestCurveEdit(unittest.TestCase):
         self.assertIn(1, st["hidden_segs"])
 
     def test_redraw_curve_segment_preserves_count_and_endpoints(self):
-        st = self._make_stroke()
+        st = self._make_brushpath()
         orig_segs = list(app.segs_of(st))
         self.assertEqual(len(orig_segs), 2)
         seg_i = 1
@@ -627,13 +627,13 @@ class TestCurveEdit(unittest.TestCase):
         self.assertNotEqual(out_segs[seg_i], orig_segs[seg_i])
 
 
-class TestStrokeComponentsRedraw(unittest.TestCase):
-    def _make_component_stroke(self, raw_points, max_points, algorithm="fit"):
-        beziers = app.stroke_to_beziers(
+class TestBrushpathComponentsRedraw(unittest.TestCase):
+    def _make_component_brushpath(self, raw_points, max_points, algorithm="fit"):
+        beziers = app.brushpath_to_beziers(
             raw_points, simplify_epsilon=2.5, tension=0.0,
             max_points=max_points, algorithm=algorithm,
         )
-        st = app.new_stroke(beziers, algorithm=algorithm)
+        st = app.new_brushpath(beziers, algorithm=algorithm)
         st["components"] = [{
             "raw_points": [tuple(p) for p in raw_points],
             "draw_max_points": int(max_points),
@@ -643,9 +643,9 @@ class TestStrokeComponentsRedraw(unittest.TestCase):
         return st
 
     def test_components_preserved_through_merge(self):
-        s1 = self._make_component_stroke([(0, 0), (20, 10), (40, 0)], max_points=2, algorithm="fit")
-        s2 = self._make_component_stroke([(40, 0), (60, -10), (80, 0)], max_points=3, algorithm="single")
-        merged = app.merge_connected_strokes([s1, s2])
+        s1 = self._make_component_brushpath([(0, 0), (20, 10), (40, 0)], max_points=2, algorithm="fit")
+        s2 = self._make_component_brushpath([(40, 0), (60, -10), (80, 0)], max_points=3, algorithm="single")
+        merged = app.join_brushpaths([s1, s2])
         self.assertEqual(len(merged), 1)
         comps = merged[0].get("components", [])
         self.assertEqual(len(comps), 2)
@@ -656,30 +656,30 @@ class TestStrokeComponentsRedraw(unittest.TestCase):
         self.assertGreater(len(comps[0].get("raw_points", [])), 0)
         self.assertGreater(len(comps[1].get("raw_points", [])), 0)
 
-    def test_redraw_stroke_component_uses_saved_settings(self):
+    def test_redraw_brushpath_component_uses_saved_settings(self):
         # create component traced with "single" (1 segment) even if global would differ
         raw = [(0, 0), (30, 40), (60, 40), (100, 0)]
-        s = self._make_component_stroke(raw, max_points=4, algorithm="single")
+        s = self._make_component_brushpath(raw, max_points=4, algorithm="single")
         self.assertEqual(len(app.segs_of(s)), 1)
         self.assertEqual(s["components"][0]["algorithm"], "single")
         # redraw with different drawn shape but component should keep saved algorithm/settings
         new_raw = [(0, 0), (20, 10), (80, 10), (100, 0)]
-        out = app.redraw_stroke_component(s, 0, new_raw)
+        out = app.redraw_brushpath_component(s, 0, new_raw)
         self.assertEqual(len(app.segs_of(out)), 1)  # single algorithm -> 1 segment
-        self.assertEqual(app._stroke_components(out)[0]["algorithm"], "single")
-        self.assertEqual(app._stroke_components(out)[0]["draw_max_points"], 4)
+        self.assertEqual(app._brushpath_components(out)[0]["algorithm"], "single")
+        self.assertEqual(app._brushpath_components(out)[0]["draw_max_points"], 4)
 
-    def test_hit_test_component_in_merged_stroke(self):
-        s1 = self._make_component_stroke([(0, 0), (20, 0), (40, 0)], max_points=2, algorithm="fit")
-        s2 = self._make_component_stroke([(40, 0), (60, 0), (80, 0)], max_points=2, algorithm="fit")
-        merged = app.merge_connected_strokes([s1, s2])[0]
+    def test_hit_test_component_in_merged_brushpath(self):
+        s1 = self._make_component_brushpath([(0, 0), (20, 0), (40, 0)], max_points=2, algorithm="fit")
+        s2 = self._make_component_brushpath([(40, 0), (60, 0), (80, 0)], max_points=2, algorithm="fit")
+        merged = app.join_brushpaths([s1, s2])[0]
         # near first component
         self.assertEqual(app.hit_test_component(merged, (20.0, 1.0), threshold=10.0), 0)
         # near second component
         self.assertEqual(app.hit_test_component(merged, (60.0, 1.0), threshold=10.0), 1)
 
-    def test_component_stroke_style(self):
-        s = self._make_component_stroke([(0, 0), (50, 0), (100, 0)], max_points=2, algorithm="fit")
+    def test_component_brushpath_style(self):
+        s = self._make_component_brushpath([(0, 0), (50, 0), (100, 0)], max_points=2, algorithm="fit")
         s["components"][0]["stroke_color"] = (1.0, 0.0, 0.0, 1.0)
         s["components"][0]["stroke_width"] = 7.0
         sc, sw = app._effective_component_style(s, 0)
@@ -729,10 +729,10 @@ class TestMultiSelectUI(unittest.TestCase):
             "NORMAL_MAX_POINTS": 5, "BOOST_MAX_POINTS": 100,
             "slider": slider, "width_slider": width_slider,
             "buttons": {"boost": btn_boost, "actions": [btn_undo, btn_clear]},
-            "stroke_count": 2 if len(sel_set) > 1 else (1 if obj else 0),
-            "selected_strokes": sel_set, "selected_obj": obj,
-            "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.STROKE_SWATCHES],
-            "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.STROKE_SWATCHES],
+            "brushpath_count": 2 if len(sel_set) > 1 else (1 if obj else 0),
+            "selected_brushpaths": sel_set, "selected_obj": obj,
+            "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.COLOR_SWATCHES],
+            "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.COLOR_SWATCHES],
             "color_target": color_target, "picker_h": 10.0, "picker_s": 0.5, "picker_v": 0.8,
             "picker_drag_sv": False, "picker_drag_hue": False, "picker_drag_alpha": False,
             "sv_rect": pygame.Rect(0, 0, 0, 0), "hue_rect": pygame.Rect(0, 0, 0, 0),
@@ -745,8 +745,8 @@ class TestMultiSelectUI(unittest.TestCase):
         }
 
     def test_draw_panel_multiple_selected(self):
-        st = app.new_stroke([((10.0, 10.0), (30.0, 10.0), (50.0, 40.0), (70.0, 40.0))])
-        state = self._base_state("selection", {0, 1}, st, "stroke", selection_submode="transform")
+        st = app.new_brushpath([((10.0, 10.0), (30.0, 10.0), (50.0, 40.0), (70.0, 40.0))])
+        state = self._base_state("edit", {0, 1}, st, "brushpath", selection_submode="transform")
         app.draw_panel(self.screen, self.fonts, (0, 0), state)
         self.assertGreater(state["sv_rect"].w, 0)
         self.assertGreater(state["nodes_mode_prev_rect"].w, 0)
@@ -768,20 +768,20 @@ class TestCustomWaveShape(unittest.TestCase):
     def tearDown(self):
         pygame.quit()
 
-    def _panel_state(self, stroke, submode="curve"):
+    def _panel_state(self, brushpath, submode="curve"):
         btn_boost = app.Button((0, 0, app.PANEL_W - 40, 34), "Boost limit")
         btn_undo = app.Button((0, 0, app.PANEL_W - 40, 36), "Undo")
         btn_clear = app.Button((0, 0, app.PANEL_W - 40, 36), "Clear")
         slider = app.Slider(app.PANEL_X + 20, 0, app.PANEL_W - 40, 2, 5, 4)
         width_slider = app.Slider(app.PANEL_X + 20, 0, app.PANEL_W - 40, 1, 20, 3)
         return {
-            "tool_mode": "selection", "max_points": 4, "boost_points": False,
+            "tool_mode": "edit", "max_points": 4, "boost_points": False,
             "NORMAL_MAX_POINTS": 5, "BOOST_MAX_POINTS": 100,
             "slider": slider, "width_slider": width_slider,
             "buttons": {"boost": btn_boost, "actions": [btn_undo, btn_clear]},
-            "stroke_count": 1, "selected_strokes": {0}, "selected_obj": stroke,
+            "brushpath_count": 1, "selected_brushpaths": {0}, "selected_obj": brushpath,
             "selected_curve": (0, 0),
-            "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.STROKE_SWATCHES],
+            "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.COLOR_SWATCHES],
             "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.FILL_SWATCHES],
             "color_target": "stroke", "picker_h": 10.0, "picker_s": 0.5, "picker_v": 0.8,
             "picker_drag_sv": False, "picker_drag_hue": False,
@@ -795,7 +795,7 @@ class TestCustomWaveShape(unittest.TestCase):
         }
 
     def test_panel_exposes_custom_box_rect(self):
-        st = self._stroke()
+        st = self._brushpath()
         self._apply(st, [(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)])
         state = self._panel_state(st)
         app.draw_panel(self.screen, self.fonts, (0, 0), state)
@@ -805,7 +805,7 @@ class TestCustomWaveShape(unittest.TestCase):
         self.assertTrue(state.get("wave_custom_draw"))
 
     def test_custom_box_click_maps_to_phase_amplitude(self):
-        st = self._stroke()
+        st = self._brushpath()
         self._apply(st, [])
         state = self._panel_state(st)
         app.draw_panel(self.screen, self.fonts, (0, 0), state)
@@ -876,14 +876,14 @@ class TestCustomWaveShape(unittest.TestCase):
         self.assertEqual(app._custom_uniform_samples([])[0][1], 0.0)
         self.assertEqual(app._custom_uniform_samples([(0.5, 1.0)])[0][1], 0.0)
 
-    def _stroke(self):
-        return app.new_stroke([
+    def _brushpath(self):
+        return app.new_brushpath([
             ((0.0, 100.0), (100.0, 0.0), (200.0, 200.0), (300.0, 100.0)),
             ((300.0, 100.0), (400.0, 0.0), (500.0, 200.0), (600.0, 100.0)),
         ])
 
-    def _apply(self, stroke, points, freq=3.0, amp=10.0, enabled=True):
-        comps = app._stroke_components(stroke)
+    def _apply(self, brushpath, points, freq=3.0, amp=10.0, enabled=True):
+        comps = app._brushpath_components(brushpath)
         self.assertTrue(comps)
         comps[0] = dict(comps[0])
         w = app.default_wave_params()
@@ -892,42 +892,42 @@ class TestCustomWaveShape(unittest.TestCase):
             "frequency": freq, "custom_points": list(points),
         })
         app._set_wave_style(comps[0], w)
-        stroke["components"] = comps
-        return stroke
+        brushpath["components"] = comps
+        return brushpath
 
     def test_default_wave_params_include_custom_points(self):
         self.assertIn("custom_points", app.default_wave_params())
         self.assertEqual(app.default_wave_params()["custom_points"], [])
 
     def test_custom_points_roundtrip_through_style_helpers(self):
-        st = self._stroke()
+        st = self._brushpath()
         pts = [(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)]
         self._apply(st, pts)
-        comps = app._stroke_components(st)
+        comps = app._brushpath_components(st)
         w = app._get_wave_style(comps[0])
         self.assertEqual(w["shape"], "custom")
         self.assertEqual(w["custom_points"], pts)
         self.assertTrue(app._component_wave_enabled(comps[0]))
 
     def test_custom_points_stored_in_styles_list(self):
-        st = self._stroke()
+        st = self._brushpath()
         self._apply(st, [(0.0, 0.0), (1.0, 0.0)])
-        comps = app._stroke_components(st)
+        comps = app._brushpath_components(st)
         styles = app._component_styles(comps[0])
         wave_styles = [s for s in styles if isinstance(s, dict) and s.get("type") == "wave"]
         self.assertEqual(len(wave_styles), 1)
         self.assertEqual(wave_styles[0]["custom_points"], [(0.0, 0.0), (1.0, 0.0)])
 
     def test_remove_wave_style_clears_custom_points(self):
-        st = self._stroke()
+        st = self._brushpath()
         self._apply(st, [(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)])
-        comps = app._stroke_components(st)
+        comps = app._brushpath_components(st)
         app._remove_wave_style(comps[0])
         self.assertFalse(app._component_wave_enabled(comps[0]))
         self.assertNotEqual(app._get_wave_style(comps[0])["shape"], "custom")
 
     def test_custom_wave_endpoints_pinned_to_base(self):
-        st = self._stroke()
+        st = self._brushpath()
         self._apply(st, [(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)])
         out = app.sample_distorted_component(st, 0)
         segs = app.segs_of(st)
@@ -937,10 +937,10 @@ class TestCustomWaveShape(unittest.TestCase):
     def test_custom_wave_is_smooth_not_linear(self):
         # A 3-point half-sine template must be interpolated with tangents,
         # so mid-segment values must NOT match simple linear interpolation.
-        st = self._stroke()
+        st = self._brushpath()
         self._apply(st, [(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)], freq=1.0, amp=10.0)
         out = app.sample_distorted_component(st, 0)
-        base = app._stroke_polyline(st, samples=24)
+        base = app._brushpath_polyline(st, samples=24)
         self.assertEqual(len(out), len(base))
         offs = [math.hypot(out[i][0] - base[i][0], out[i][1] - base[i][1])
                 for i in range(len(out))]
@@ -951,7 +951,7 @@ class TestCustomWaveShape(unittest.TestCase):
         self.assertGreater(len(set(round(d, 3) for d in diffs)), 1)
 
     def test_custom_wave_unsorted_points(self):
-        st = self._stroke()
+        st = self._brushpath()
         self._apply(st, [(1.0, 0.0), (0.0, 0.0), (0.5, 1.0)])
         out = app.sample_distorted_component(st, 0)
         self.assertGreater(len(out), 0)
@@ -960,13 +960,13 @@ class TestCustomWaveShape(unittest.TestCase):
 
     def test_custom_wave_edge_cases(self):
         for pts in ([], [(0.5, 1.0)], [(0.0, 0.0), (0.5, 1.0)]):
-            st = self._stroke()
+            st = self._brushpath()
             self._apply(st, pts, freq=5.0)
             out = app.sample_distorted_component(st, 0)
             self.assertGreater(len(out), 0)
 
     def test_custom_wave_high_frequency(self):
-        st = self._stroke()
+        st = self._brushpath()
         pts = [(0.0, 0.0), (0.25, 1.0), (0.5, 0.0), (0.75, -1.0), (1.0, 0.0)]
         self._apply(st, pts, freq=20.0)
         out = app.sample_distorted_component(st, 0)
@@ -975,16 +975,16 @@ class TestCustomWaveShape(unittest.TestCase):
             self.assertTrue(all(isinstance(v, (int, float)) for v in p))
 
     def test_disabled_custom_wave_falls_back_to_base(self):
-        st = self._stroke()
+        st = self._brushpath()
         self._apply(st, [(0.0, 0.0), (0.5, 1.0), (1.0, 0.0)], enabled=False)
         out = app.sample_distorted_component(st, 0)
-        base = app._stroke_polyline(st, samples=24)
+        base = app._brushpath_polyline(st, samples=24)
         self.assertEqual(len(out), len(base))
 
     def test_all_builtin_wave_shapes_run(self):
         for shape in ["sine", "triangle", "square", "sawtooth", "circular", "half_circle", "noise"]:
-            st = self._stroke()
-            comps = app._stroke_components(st)
+            st = self._brushpath()
+            comps = app._brushpath_components(st)
             comps[0] = dict(comps[0])
             w = app.default_wave_params()
             w.update({"enabled": True, "shape": shape, "frequency": 4.0})
@@ -1010,15 +1010,15 @@ class TestWaveStackUI(unittest.TestCase):
     def tearDown(self):
         pygame.quit()
 
-    def _stroke(self):
-        return app.new_stroke([
+    def _brushpath(self):
+        return app.new_brushpath([
             ((0.0, 100.0), (100.0, 0.0), (200.0, 200.0), (300.0, 100.0)),
             ((300.0, 100.0), (400.0, 0.0), (500.0, 200.0), (600.0, 100.0)),
         ])
 
     def _stacked(self, n=2):
-        st = self._stroke()
-        comps = app._stroke_components(st)
+        st = self._brushpath()
+        comps = app._brushpath_components(st)
         comps[0] = dict(comps[0])
         shapes = ["sine", "noise", "square"]
         for i in range(n):
@@ -1029,9 +1029,9 @@ class TestWaveStackUI(unittest.TestCase):
         st["components"] = comps
         return st
 
-    def _panel_state(self, stroke, active=0, scroll=0, submode="curve"):
+    def _panel_state(self, brushpath, active=0, scroll=0, submode="curve"):
         return {
-            "tool_mode": "selection", "max_points": 4, "boost_points": False,
+            "tool_mode": "edit", "max_points": 4, "boost_points": False,
             "NORMAL_MAX_POINTS": 5, "BOOST_MAX_POINTS": 100,
             "slider": app.Slider(app.PANEL_X + 20, 0, app.PANEL_W - 40, 2, 5, 4),
             "width_slider": app.Slider(app.PANEL_X + 20, 0, app.PANEL_W - 40, 1, 20, 3),
@@ -1040,9 +1040,9 @@ class TestWaveStackUI(unittest.TestCase):
                 "actions": [app.Button((0, 0, app.PANEL_W - 40, 36), "Undo"),
                             app.Button((0, 0, app.PANEL_W - 40, 36), "Clear")],
             },
-            "stroke_count": 1, "selected_strokes": {0}, "selected_obj": stroke,
+            "brushpath_count": 1, "selected_brushpaths": {0}, "selected_obj": brushpath,
             "selected_curve": (0, 0),
-            "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.STROKE_SWATCHES],
+            "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.COLOR_SWATCHES],
             "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.FILL_SWATCHES],
             "color_target": "stroke", "picker_h": 10.0, "picker_s": 0.5, "picker_v": 0.8,
             "picker_drag_sv": False, "picker_drag_hue": False,
@@ -1066,7 +1066,7 @@ class TestWaveStackUI(unittest.TestCase):
 
     def test_set_wave_style_index_builds_stack(self):
         st = self._stacked(3)
-        comps = app._stroke_components(st)
+        comps = app._brushpath_components(st)
         waves = app._get_wave_styles(comps[0])
         self.assertEqual(len(waves), 3)
         self.assertEqual([w["shape"] for w in waves], ["sine", "noise", "square"])
@@ -1074,14 +1074,14 @@ class TestWaveStackUI(unittest.TestCase):
 
     def test_legacy_wave_key_mirrors_first_style(self):
         st = self._stacked(2)
-        comp = app._stroke_components(st)[0]
+        comp = app._brushpath_components(st)[0]
         self.assertIn("wave", comp)
         self.assertEqual(comp["wave"]["shape"], "sine")
         self.assertNotIn("type", comp["wave"])
 
     def test_remove_wave_style_by_index(self):
         st = self._stacked(3)
-        comp = app._stroke_components(st)[0]
+        comp = app._brushpath_components(st)[0]
         app._remove_wave_style(comp, 1)
         waves = app._get_wave_styles(comp)
         self.assertEqual([w["shape"] for w in waves], ["sine", "square"])
@@ -1092,8 +1092,8 @@ class TestWaveStackUI(unittest.TestCase):
         self.assertNotIn("wave", comp)
 
     def test_component_wave_enabled_if_any_active(self):
-        st = self._stroke()
-        comp = app._stroke_components(st)[0]
+        st = self._brushpath()
+        comp = app._brushpath_components(st)[0]
         w1 = app.default_wave_params(); w1.update({"enabled": True, "amplitude": 0.0, "noise": 0.0})
         w2 = app.default_wave_params(); w2.update({"enabled": True, "amplitude": 12.0})
         app._set_wave_style(comp, w1, 0)
@@ -1108,8 +1108,8 @@ class TestWaveStackUI(unittest.TestCase):
         # 5*32+8 samples; noise at freq 5 with scale 1.0 has 20 cells * 8 + 8)
         # so sample counts match; the noise layer must visibly change geometry
         def build(with_second):
-            st = self._stroke()
-            comp = app._stroke_components(st)[0]
+            st = self._brushpath()
+            comp = app._brushpath_components(st)[0]
             w1 = app.default_wave_params()
             w1.update({"enabled": True, "shape": "sine", "amplitude": 10.0, "frequency": 5.0})
             app._set_wave_style(comp, w1, 0)
@@ -1137,19 +1137,19 @@ class TestWaveStackUI(unittest.TestCase):
 
     def test_sampling_full_stack_disabled_returns_base(self):
         st = self._stacked(2)
-        comp = app._stroke_components(st)[0]
+        comp = app._brushpath_components(st)[0]
         for i in range(2):
             w = app._get_wave_style(comp, i)
             w["enabled"] = False
             app._set_wave_style(comp, w, i)
         st["components"] = [comp]
         out = app.sample_distorted_component(st, 0)
-        base = app._stroke_polyline(st, samples=24)
+        base = app._brushpath_polyline(st, samples=24)
         self.assertEqual(len(out), len(base))
 
     def _thickened(self, length=200.0, amp=20.0):
         st = self._straight(length)
-        comp = app._stroke_components(st)[0]
+        comp = app._brushpath_components(st)[0]
         th = app._merge_thickness_style(dict(app.default_thickness_params()))
         th["enabled"] = True
         th["amplitude"] = amp
@@ -1191,8 +1191,8 @@ class TestWaveStackUI(unittest.TestCase):
     def test_noise_sliders_hidden_on_plain_wave_shown_for_legacy(self):
         # noise is its own stackable layer now: plain waves don't show the
         # old per-wave noise sliders at all...
-        st = self._stroke()
-        comp = app._stroke_components(st)[0]
+        st = self._brushpath()
+        comp = app._brushpath_components(st)[0]
         w = app.default_wave_params(); w.update({"enabled": True, "noise": 0.0})
         app._set_wave_style(comp, w, 0)
         st["components"] = [comp]
@@ -1218,8 +1218,8 @@ class TestWaveStackUI(unittest.TestCase):
     def test_noise_shape_has_contextual_sliders(self):
         # the standalone Noise layer: amount (amplitude), density (frequency),
         # smoothing (noise scale) and seed apply; phase does not -> grayed out
-        st = self._stroke()
-        comp = app._stroke_components(st)[0]
+        st = self._brushpath()
+        comp = app._brushpath_components(st)[0]
         w = app.default_wave_params()
         w.update({"enabled": True, "shape": "noise", "amplitude": 20.0,
                   "frequency": 4.0, "noise_scale": 3.0, "seed": 11})
@@ -1273,14 +1273,14 @@ class TestWaveStackUI(unittest.TestCase):
         self.assertGreater(state["wave_shape_prev_rect"].w, 0)
         self.assertGreater(state["wave_shape_next_rect"].w, 0)
         # preview renders the noise profile (adaptive point count for cells)
-        prev = app._wave_preview_polyline(app._get_wave_style(app._stroke_components(st)[0], 1))
+        prev = app._wave_preview_polyline(app._get_wave_style(app._brushpath_components(st)[0], 1))
         self.assertGreater(len(prev), 200)
         for _sx, vy in prev:
             self.assertTrue(-1.3 <= vy <= 1.3, vy)
 
     def test_noise_independent_toggle_in_stacked_render(self):
-        st = self._stroke()
-        comp = app._stroke_components(st)[0]
+        st = self._brushpath()
+        comp = app._brushpath_components(st)[0]
         sine = app.default_wave_params()
         sine.update({"enabled": True, "shape": "sine", "amplitude": 10.0, "frequency": 4.0})
         nz = app.default_wave_params()
@@ -1293,8 +1293,8 @@ class TestWaveStackUI(unittest.TestCase):
         st["components"] = [comp]
         # disabled noise layer does not affect rendering
         out_off = app.sample_distorted_component(st, 0)
-        sine_only = self._stroke()
-        c2 = app._stroke_components(sine_only)[0]
+        sine_only = self._brushpath()
+        c2 = app._brushpath_components(sine_only)[0]
         app._set_wave_style(c2, sine, 0)
         sine_only["components"] = [c2]
         out_sine = app.sample_distorted_component(sine_only, 0)
@@ -1312,8 +1312,8 @@ class TestWaveStackUI(unittest.TestCase):
         self.assertGreater(max(diffs), 1.0)
 
     def test_contextual_formula_and_custom_boxes(self):
-        st = self._stroke()
-        comp = app._stroke_components(st)[0]
+        st = self._brushpath()
+        comp = app._brushpath_components(st)[0]
         w = app.default_wave_params(); w.update({"enabled": True, "shape": "formula"})
         app._set_wave_style(comp, w, 0)
         st["components"] = [comp]
@@ -1333,8 +1333,8 @@ class TestWaveStackUI(unittest.TestCase):
     # ---- waveform thumbnails + live preview ----
 
     def test_shape_thumbnail_grid_has_all_icons(self):
-        st = self._stroke()
-        comp = app._stroke_components(st)[0]
+        st = self._brushpath()
+        comp = app._brushpath_components(st)[0]
         w = app.default_wave_params(); w.update({"enabled": True})
         app._set_wave_style(comp, w, 0)
         st["components"] = [comp]
@@ -1400,7 +1400,7 @@ class TestWaveStackUI(unittest.TestCase):
     # ---- geometric frequency/amplitude scaling ----
 
     def _straight(self, length=200.0):
-        return app.new_stroke([((0.0, 0.0), (length / 3.0, 0.0), (2.0 * length / 3.0, 0.0), (length, 0.0))])
+        return app.new_brushpath([((0.0, 0.0), (length / 3.0, 0.0), (2.0 * length / 3.0, 0.0), (length, 0.0))])
 
     def _sign_changes(self, ys):
         changes = 0
@@ -1416,7 +1416,7 @@ class TestWaveStackUI(unittest.TestCase):
 
     def _waved(self, length, freq, amp=100.0):
         st = self._straight(length)
-        comp = app._stroke_components(st)[0]
+        comp = app._brushpath_components(st)[0]
         w = app.default_wave_params()
         w.update({"enabled": True, "shape": "sine", "amplitude": amp, "frequency": freq})
         app._set_wave_style(comp, w, 0)
@@ -1425,7 +1425,7 @@ class TestWaveStackUI(unittest.TestCase):
 
     def test_cycle_length_is_freq_fraction_of_bbox_diagonal(self):
         # bbox is 200x0 -> diagonal 200; freq 1.0 = one cycle spans the
-        # diagonal -> exactly one interior zero crossing along the stroke
+        # diagonal -> exactly one interior zero crossing along the brushpath
         out = app.sample_distorted_component(self._waved(200.0, 1.0), 0)
         self.assertEqual(self._sign_changes([p[1] for p in out]), 1)
         # freq 0.5 -> cycle = half the diagonal -> two cycles -> 3 crossings
@@ -1462,7 +1462,7 @@ class TestWaveStackUI(unittest.TestCase):
     def test_reverse_flag_flips_wave_direction(self):
         # reverse = -f(x): the offset profile is negated, not time-mirrored
         st = self._waved(200.0, 1.0, 100.0)
-        comp = app._stroke_components(st)[0]
+        comp = app._brushpath_components(st)[0]
         out_f = app.sample_distorted_component(st, 0)
         w = app._get_wave_style(comp, 0)
         w2 = dict(w)
@@ -1492,13 +1492,13 @@ class TestWaveStackUI(unittest.TestCase):
         # default is OFF; the flag round-trips through the style helpers
         self.assertIn("reverse", app.default_wave_params())
         self.assertFalse(app.default_wave_params()["reverse"])
-        comp = app._stroke_components(st)[0]
+        comp = app._brushpath_components(st)[0]
         w = app._get_wave_style(comp, 0)
         self.assertFalse(bool(w.get("reverse")))
         w["reverse"] = True
         app._set_wave_style(comp, w, 0)
         st["components"] = [comp]
-        self.assertTrue(app._get_wave_style(app._stroke_components(st)[0], 0)["reverse"])
+        self.assertTrue(app._get_wave_style(app._brushpath_components(st)[0], 0)["reverse"])
 
     def test_event_handlers_read_only_wired_state_keys(self):
         # state is rebuilt every frame from a literal BEFORE events run, so any
@@ -1580,35 +1580,35 @@ class TestWaveStackUI(unittest.TestCase):
 
 
 class TestWidthProfiles(unittest.TestCase):
-    def _line_stroke(self):
-        return app.new_stroke(
+    def _line_brushpath(self):
+        return app.new_brushpath(
             [((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0)),
              ((30.0, 0.0), (40.0, 0.0), (50.0, 0.0), (60.0, 0.0))],
             stroke_width=10.0,
         )
 
     def test_apply_taper_profiles_set_point_widths(self):
-        from models.strokes import apply_width_profile, get_point_width, WIDTH_PROFILES
+        from models.brushpaths import apply_width_profile, get_point_width, WIDTH_PROFILES
         self.assertIn("taper_out", WIDTH_PROFILES)
-        s = self._line_stroke()
+        s = self._line_brushpath()
         out = apply_width_profile(s, "taper_out")
         self.assertEqual(out.get("width_profile"), "taper_out")
         self.assertTrue(out.get("point_widths"))
         self.assertAlmostEqual(get_point_width(out, 0, "p0"), 10.0, places=4)
         self.assertAlmostEqual(get_point_width(out, 1, "p3"), 1.5, places=4)
-        self.assertTrue(app._stroke_needs_variable_width(out))
+        self.assertTrue(app._brushpath_needs_variable_width(out))
 
     def test_uniform_clears_point_widths(self):
-        from models.strokes import apply_width_profile
-        s = apply_width_profile(self._line_stroke(), "pressure")
+        from models.brushpaths import apply_width_profile
+        s = apply_width_profile(self._line_brushpath(), "pressure")
         self.assertTrue(s.get("point_widths"))
         u = apply_width_profile(s, "uniform")
         self.assertEqual(u.get("width_profile"), "uniform")
         self.assertFalse(u.get("point_widths"))
 
     def test_manual_point_width_clears_profile(self):
-        from models.strokes import apply_width_profile, set_point_width
-        s = apply_width_profile(self._line_stroke(), "taper_in")
+        from models.brushpaths import apply_width_profile, set_point_width
+        s = apply_width_profile(self._line_brushpath(), "taper_in")
         self.assertEqual(s.get("width_profile"), "taper_in")
         set_point_width(s, 0, "p0", 7.0)
         self.assertNotIn("width_profile", s)
@@ -1642,14 +1642,14 @@ class TestMeshGradients(unittest.TestCase):
             "fill_color": (1.0, 0.0, 0.0, 1.0),
             "fill_gradient": default_mesh_gradient(rows=2, cols=2),
             "hidden_segs": set(),
-            "corner_anchors": set(),
+            "corner_nodes": set(),
         }
         doc = serialize_document([st], meta={})
-        strokes, _meta = deserialize_document_with_meta(doc)
-        self.assertEqual(((strokes[0].get("fill_gradient") or {}).get("type")), "mesh")
+        brushpaths, _meta = deserialize_document_with_meta(doc)
+        self.assertEqual(((brushpaths[0].get("fill_gradient") or {}).get("type")), "mesh")
         with tempfile.TemporaryDirectory() as d:
             out = os.path.join(d, "mesh.png")
-            export_scene_png(out, strokes, size=(60, 60))
+            export_scene_png(out, brushpaths, size=(60, 60))
             self.assertTrue(os.path.exists(out))
             self.assertGreater(os.path.getsize(out), 0)
 
@@ -1658,9 +1658,9 @@ class TestTextOnPath(unittest.TestCase):
     def _path(self):
         return [((0.0, 80.0), (40.0, 20.0), (80.0, 20.0), (120.0, 80.0))]
 
-    def test_new_text_stroke_on_path_has_metadata_and_segs(self):
-        from models.text import new_text_stroke
-        s = new_text_stroke("Hello", 0, 80, "Sans", 24, path_segs=self._path(), path_offset=2.0)
+    def test_new_text_brushpath_on_path_has_metadata_and_segs(self):
+        from models.text import new_text_brushpath
+        s = new_text_brushpath("Hello", 0, 80, "Sans", 24, path_segs=self._path(), path_offset=2.0)
         self.assertTrue(s.get("is_text"))
         tp = s.get("text_path")
         self.assertIsInstance(tp, dict)
@@ -1669,8 +1669,8 @@ class TestTextOnPath(unittest.TestCase):
         self.assertTrue(s.get("segs"))
 
     def test_set_and_clear_text_path(self):
-        from models.text import new_text_stroke, set_text_path, clear_text_path
-        s = new_text_stroke("Hi", 0, 80, "Sans", 24)
+        from models.text import new_text_brushpath, set_text_path, clear_text_path
+        s = new_text_brushpath("Hi", 0, 80, "Sans", 24)
         self.assertFalse(s.get("text_path"))
         s2 = set_text_path(s, self._path(), offset=3.0)
         self.assertIsInstance(s2.get("text_path"), dict)
@@ -1680,33 +1680,33 @@ class TestTextOnPath(unittest.TestCase):
         self.assertTrue(s3.get("is_text"))
 
     def test_update_preserves_text_path(self):
-        from models.text import new_text_stroke, update_text_stroke
-        s = new_text_stroke("Hi", 0, 80, "Sans", 24, path_segs=self._path())
-        s2 = update_text_stroke(s, text_content="World", font_size=30)
+        from models.text import new_text_brushpath, update_text_brushpath
+        s = new_text_brushpath("Hi", 0, 80, "Sans", 24, path_segs=self._path())
+        s2 = update_text_brushpath(s, text_content="World", font_size=30)
         self.assertEqual(s2.get("text_content"), "World")
         self.assertIsInstance(s2.get("text_path"), dict)
         self.assertTrue(s2.get("segs"))
 
     def test_text_path_roundtrips_in_document_meta_context(self):
-        from models.text import new_text_stroke
+        from models.text import new_text_brushpath
         from models.document import serialize_document, deserialize_document_with_meta
-        s = new_text_stroke("Path", 0, 80, "Sans", 20, path_segs=self._path(), path_offset=1.0)
+        s = new_text_brushpath("Path", 0, 80, "Sans", 20, path_segs=self._path(), path_offset=1.0)
         doc = serialize_document([s], meta={"artboards": [{"name": "A", "x": 1, "y": 2, "w": 30, "h": 40}], "active_artboard": 0})
-        strokes, meta = deserialize_document_with_meta(doc)
-        self.assertTrue(strokes and isinstance(strokes[0].get("text_path"), dict))
+        brushpaths, meta = deserialize_document_with_meta(doc)
+        self.assertTrue(brushpaths and isinstance(brushpaths[0].get("text_path"), dict))
         self.assertEqual(meta.get("active_artboard"), 0)
         self.assertEqual((meta.get("artboards") or [{}])[0].get("w"), 30)
 
 
 class TestArtboards(unittest.TestCase):
-    def _stroke(self):
+    def _brushpath(self):
         return {
             "segs": [((10.0, 10.0), (30.0, 10.0), (30.0, 30.0), (10.0, 30.0))],
             "stroke_color": (0.0, 0.0, 0.0, 1.0),
             "stroke_width": 2.0,
             "fill_color": None,
             "hidden_segs": set(),
-            "corner_anchors": set(),
+            "corner_nodes": set(),
         }
 
     def test_export_png_cropped_to_artboard(self):
@@ -1716,7 +1716,7 @@ class TestArtboards(unittest.TestCase):
         artboard = {"name": "A", "x": 5.0, "y": 7.0, "w": 50.0, "h": 30.0}
         with tempfile.TemporaryDirectory() as d:
             out = os.path.join(d, "ab.png")
-            export_scene_png(out, [self._stroke()], size=(200, 200), scale=1.0, artboard=artboard)
+            export_scene_png(out, [self._brushpath()], size=(200, 200), scale=1.0, artboard=artboard)
             im = Image.open(out)
             try:
                 self.assertEqual(im.size, (50, 30))
@@ -1731,7 +1731,7 @@ class TestArtboards(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             for ext in ("png", "jpg", "webp"):
                 out = os.path.join(d, f"ab.{ext}")
-                export_scene_image(out, [self._stroke()], size=(200, 200), scale=1.0, artboard=artboard)
+                export_scene_image(out, [self._brushpath()], size=(200, 200), scale=1.0, artboard=artboard)
                 im = Image.open(out)
                 try:
                     self.assertEqual(im.size, (64, 32), ext)
@@ -1748,9 +1748,9 @@ class TestArtboards(unittest.TestCase):
             ],
             "active_artboard": 1,
         }
-        doc = serialize_document([self._stroke()], meta=meta)
-        strokes, out_meta = deserialize_document_with_meta(doc)
-        self.assertEqual(len(strokes), 1)
+        doc = serialize_document([self._brushpath()], meta=meta)
+        brushpaths, out_meta = deserialize_document_with_meta(doc)
+        self.assertEqual(len(brushpaths), 1)
         self.assertEqual(out_meta.get("active_artboard"), 1)
         self.assertEqual(len(out_meta.get("artboards") or []), 2)
         self.assertEqual(out_meta["artboards"][1]["name"], "Two")
@@ -1760,52 +1760,52 @@ class TestShapeStateLibrary(unittest.TestCase):
     """Shape States: create a shape -> save to library -> insert as asset."""
 
     def _master(self):
-        return app.new_stroke([((10.0, 10.0), (30.0, 10.0), (30.0, 30.0), (10.0, 30.0))])
+        return app.new_brushpath([((10.0, 10.0), (30.0, 10.0), (30.0, 30.0), (10.0, 30.0))])
 
     def test_capture_shape_state_normalizes_and_stores(self):
-        strokes = [self._master()]
+        brushpaths = [self._master()]
         shape_states = {}
-        sid, counter = app._capture_shape_state(strokes, [0], shape_states, 0)
+        sid, counter = app._capture_shape_state(brushpaths, [0], shape_states, 0)
         self.assertEqual(sid, "shape1")
         self.assertEqual(counter, 1)
         self.assertIn(sid, shape_states)
         self.assertEqual(shape_states[sid]["name"], "Shape State 1")
-        self.assertTrue(shape_states[sid]["strokes"])
-        self.assertEqual(strokes[0]["shape_state_id"], "shape1")
-        self.assertTrue(strokes[0]["shape_state_is_master"])
-        self.assertEqual(strokes[0]["shape_state_instance_id"], "shape1:master")
+        self.assertTrue(shape_states[sid]["brushpaths"])
+        self.assertEqual(brushpaths[0]["shape_state_id"], "shape1")
+        self.assertTrue(brushpaths[0]["shape_state_is_master"])
+        self.assertEqual(brushpaths[0]["shape_state_instance_id"], "shape1:master")
 
     def test_capture_does_not_alias_definition_into_instances(self):
-        strokes = [self._master()]
+        brushpaths = [self._master()]
         shape_states = {}
-        sid, counter = app._capture_shape_state(strokes, [0], shape_states, 0)
-        idxs, counter2 = app._insert_shape_state(strokes, shape_states, counter, [0])
+        sid, counter = app._capture_shape_state(brushpaths, [0], shape_states, 0)
+        idxs, counter2 = app._insert_shape_state(brushpaths, shape_states, counter, [0])
         self.assertEqual(idxs, [1])
         self.assertEqual(counter2, 2)
-        self.assertEqual(len(strokes), 2)
-        inst = strokes[1]
+        self.assertEqual(len(brushpaths), 2)
+        inst = brushpaths[1]
         self.assertEqual(inst["shape_state_id"], "shape1")
         self.assertFalse(inst["shape_state_is_master"])
         self.assertEqual(inst["shape_state_instance_id"], "shape1:i2")
-        bb = app.combined_bbox(strokes, [0])
+        bb = app.combined_bbox(brushpaths, [0])
         offx = (bb[2] - bb[0]) * 0.2 + 24.0
         offy = (bb[3] - bb[1]) * 0.2 + 24.0
         self.assertEqual(inst["segs"][0][0], (10.0 + offx, 10.0 + offy))
         self.assertEqual(inst["segs"][0][3], (10.0 + offx, 30.0 + offy))
 
     def test_insert_without_saved_state_returns_no_indices(self):
-        strokes = [self._master()]
-        idxs, counter = app._insert_shape_state(strokes, {}, 0, [0])
+        brushpaths = [self._master()]
+        idxs, counter = app._insert_shape_state(brushpaths, {}, 0, [0])
         self.assertEqual(idxs, [])
         self.assertEqual(counter, 0)
 
-    def test_delete_removes_state_and_detaches_strokes(self):
-        strokes = [self._master()]
+    def test_delete_removes_state_and_detaches_brushpaths(self):
+        brushpaths = [self._master()]
         shape_states = {}
-        sid, counter = app._capture_shape_state(strokes, [0], shape_states, 0)
-        self.assertTrue(app._delete_shape_state(shape_states, sid, strokes))
+        sid, counter = app._capture_shape_state(brushpaths, [0], shape_states, 0)
+        self.assertTrue(app._delete_shape_state(shape_states, sid, brushpaths))
         self.assertNotIn(sid, shape_states)
-        self.assertIsNone(strokes[0].get("shape_state_id"))
+        self.assertIsNone(brushpaths[0].get("shape_state_id"))
 
 
 if __name__ == "__main__":

@@ -23,7 +23,7 @@ from models.geometry import (
     set_color_alpha as _default_set_color_alpha,
     set_gradient_stop_color as _default_set_gradient_stop_color,
 )
-from models.strokes import _stroke_components as _default_stroke_components
+from models.brushpaths import _brushpath_components as _default_brushpath_components
 from models.waves import _get_distortion_style as _default_get_distortion_style
 
 DOUBLE_CLICK_MS = 400
@@ -48,15 +48,15 @@ def _clamp(ctx, value, lo, hi):
 def _selected_component(ctx):
     """Return ``(si, comp_i, comps)`` for the active curve component."""
     curve = getattr(ctx, "selected_curve", None)
-    selected = getattr(ctx, "selected_strokes", None) or set()
+    selected = getattr(ctx, "selected_brushpaths", None) or set()
     if not curve or len(curve) < 2 or curve[0] not in selected:
         return None
     si, comp_i = curve[0], curve[1]
-    strokes = getattr(ctx, "strokes", None) or []
-    if not (0 <= si < len(strokes)):
+    brushpaths = getattr(ctx, "brushpaths", None) or []
+    if not (0 <= si < len(brushpaths)):
         return None
-    comps_fn = getattr(ctx, "_stroke_components", _default_stroke_components)
-    comps = comps_fn(strokes[si])
+    comps_fn = getattr(ctx, "_brushpath_components", _default_brushpath_components)
+    comps = comps_fn(brushpaths[si])
     if not (0 <= comp_i < len(comps)):
         return None
     return si, comp_i, comps
@@ -70,25 +70,25 @@ def _wave_value(ctx, comps, comp_i, key, lo):
 
 
 def _opacity_value(ctx, kind):
-    strokes = getattr(ctx, "strokes", None) or []
-    selected = sorted(int(i) for i in (getattr(ctx, "selected_strokes", None) or set()))
+    brushpaths = getattr(ctx, "brushpaths", None) or []
+    selected = sorted(int(i) for i in (getattr(ctx, "selected_brushpaths", None) or set()))
     primary = selected[0] if selected else -1
-    if not (0 <= primary < len(strokes)):
+    if not (0 <= primary < len(brushpaths)):
         return 1.0
-    stroke = strokes[primary]
+    brushpath = brushpaths[primary]
     if kind == "ref_opacity":
         ref = getattr(ctx, "reference_image", None)
         return float(ref.get("opacity", 0.5)) if ref is not None else 0.5
     getter = getattr(ctx, "get_appearance", _default_get_appearance)
-    return float(getter(stroke).get("opacity", 1.0))
+    return float(getter(brushpath).get("opacity", 1.0))
 
 
 def _alpha_value(ctx):
     state = getattr(ctx, "state", None) or {}
-    strokes = getattr(ctx, "strokes", None) or []
+    brushpaths = getattr(ctx, "brushpaths", None) or []
     color_alpha_fn = getattr(ctx, "color_alpha", _default_color_alpha)
     target = state.get("color_target", getattr(ctx, "color_target", "stroke"))
-    selected = sorted(int(i) for i in (getattr(ctx, "selected_strokes", None) or set()))
+    selected = sorted(int(i) for i in (getattr(ctx, "selected_brushpaths", None) or set()))
     primary = selected[0] if selected else -1
     curve_style = None
     if (getattr(ctx, "selection_submode", None) == "curve"
@@ -99,21 +99,21 @@ def _alpha_value(ctx):
             si, comp_i, comps = comp
             fn = getattr(ctx, "_effective_component_style", None)
             if callable(fn):
-                curve_style = fn(strokes[si], comp_i)[0]
+                curve_style = fn(brushpaths[si], comp_i)[0]
     if curve_style is not None:
         return float(color_alpha_fn(curve_style, 1.0))
-    if not (0 <= primary < len(strokes)):
+    if not (0 <= primary < len(brushpaths)):
         return 1.0
-    stroke = strokes[primary]
+    brushpath = brushpaths[primary]
     if target == "stroke":
-        return float(color_alpha_fn(stroke.get("stroke_color"), 1.0))
+        return float(color_alpha_fn(brushpath.get("stroke_color"), 1.0))
     gradient_fn = getattr(ctx, "get_fill_gradient", None)
-    fg = gradient_fn(stroke) if callable(gradient_fn) else None
+    fg = gradient_fn(brushpath) if callable(gradient_fn) else None
     if fg is not None:
         stop_fn = getattr(ctx, "get_gradient_stop_color", _default_get_gradient_stop_color)
         stop_i = int(state.get("fill_gradient_stop", 0) or 0)
         return float(color_alpha_fn(stop_fn(fg, stop_i), 1.0))
-    return float(color_alpha_fn(stroke.get("fill_color"), 1.0))
+    return float(color_alpha_fn(brushpath.get("fill_color"), 1.0))
 
 
 def _make_spec(kind, key, rect, lo, hi, value, *, step=None, decimals=None,
@@ -179,7 +179,7 @@ def specifications(ctx):
                 identity=f"wave:{key}",
             ))
 
-    if _rect(state.get("obj_opacity_rect")).w > 0 and getattr(ctx, "selected_strokes", None):
+    if _rect(state.get("obj_opacity_rect")).w > 0 and getattr(ctx, "selected_brushpaths", None):
         specs.append(_make_spec(
             "obj_opacity", None, state["obj_opacity_rect"], 0.0, 1.0,
             _opacity_value(ctx, "obj_opacity"), decimals=0, scale=100.0,
@@ -194,7 +194,7 @@ def specifications(ctx):
             suffix="%", label="Opacity", identity="ref_opacity",
         ))
 
-    if _rect(state.get("alpha_rect")).w > 0 and getattr(ctx, "selected_strokes", None):
+    if _rect(state.get("alpha_rect")).w > 0 and getattr(ctx, "selected_brushpaths", None):
         specs.append(_make_spec(
             "alpha", None, state["alpha_rect"], 0.0, 1.0, _alpha_value(ctx),
             decimals=0, scale=100.0, suffix="%", label="Opacity", identity="alpha",
@@ -372,10 +372,10 @@ def _apply_stroke_width(ctx, value):
     width_slider = getattr(ctx, "width_slider", None)
     if width_slider is not None:
         width_slider.value = float(value)
-    if getattr(ctx, "tool_mode", None) != "selection":
+    if getattr(ctx, "tool_mode", None) != "edit":
         return
-    strokes = getattr(ctx, "strokes", None) or []
-    selected = getattr(ctx, "selected_strokes", None) or set()
+    brushpaths = getattr(ctx, "brushpaths", None) or []
+    selected = getattr(ctx, "selected_brushpaths", None) or set()
     submode = getattr(ctx, "selection_submode", None)
 
     comp_target = None
@@ -387,72 +387,72 @@ def _apply_stroke_width(ctx, value):
     if submode == "nodes" and getattr(ctx, "selected_point", None) and len(selected) == 1:
         si = next(iter(selected))
         seg_i, pname = ctx.selected_point
-        if pname in ("p0", "p3") and 0 <= si < len(strokes):
+        if pname in ("p0", "p3") and 0 <= si < len(brushpaths):
             point_target = (si, seg_i, pname)
 
     if submode == "transform":
         for si in sorted(selected):
-            if 0 <= si < len(strokes):
-                strokes[si]["stroke_width"] = float(value)
+            if 0 <= si < len(brushpaths):
+                brushpaths[si]["stroke_width"] = float(value)
     elif comp_target is not None:
         si, ci = comp_target
-        if 0 <= si < len(strokes):
-            comps_fn = getattr(ctx, "_stroke_components", _default_stroke_components)
-            comps = comps_fn(strokes[si])
+        if 0 <= si < len(brushpaths):
+            comps_fn = getattr(ctx, "_brushpath_components", _default_brushpath_components)
+            comps = comps_fn(brushpaths[si])
             if 0 <= ci < len(comps):
                 comps[ci]["stroke_width"] = float(value)
-                strokes[si]["components"] = comps
+                brushpaths[si]["components"] = comps
     elif point_target is not None:
         si, seg_i, pname = point_target
         setter = getattr(ctx, "set_point_width", None)
         if callable(setter):
-            setter(strokes[si], seg_i, pname, float(value))
+            setter(brushpaths[si], seg_i, pname, float(value))
 
 
 def _apply_alpha(ctx, value):
     state = getattr(ctx, "state", None) or {}
-    strokes = getattr(ctx, "strokes", None) or []
-    selected = sorted(int(i) for i in (getattr(ctx, "selected_strokes", None) or set()))
+    brushpaths = getattr(ctx, "brushpaths", None) or []
+    selected = sorted(int(i) for i in (getattr(ctx, "selected_brushpaths", None) or set()))
     target = state.get("color_target", getattr(ctx, "color_target", "stroke"))
     color_alpha_fn = getattr(ctx, "color_alpha", _default_color_alpha)
     set_alpha_fn = getattr(ctx, "set_color_alpha", _default_set_color_alpha)
-    stroke_comps = getattr(ctx, "_stroke_components", _default_stroke_components)
+    brushpath_comps = getattr(ctx, "_brushpath_components", _default_brushpath_components)
     curve_style = None
     if (getattr(ctx, "selection_submode", None) == "curve"
             and getattr(ctx, "selected_curve", None)
             and len(selected) == 1 and selected[0] in selected):
         si, comp_i = ctx.selected_curve
-        if 0 <= si < len(strokes):
-            comps = stroke_comps(strokes[si])
+        if 0 <= si < len(brushpaths):
+            comps = brushpath_comps(brushpaths[si])
             if 0 <= comp_i < len(comps):
                 fn = getattr(ctx, "_effective_component_style", None)
                 if callable(fn):
-                    curve_style = (si, comp_i, comps, fn(strokes[si], comp_i)[0])
+                    curve_style = (si, comp_i, comps, fn(brushpaths[si], comp_i)[0])
     if curve_style is not None:
         si, comp_i, comps, current = curve_style
         color_rgb_fn = getattr(ctx, "color_rgb", None)
         rgb = color_rgb_fn(current, (0.1, 0.1, 0.15)) if callable(color_rgb_fn) else (0.1, 0.1, 0.15)
         comps[comp_i]["stroke_color"] = (rgb[0], rgb[1], rgb[2], value)
-        strokes[si]["components"] = comps
+        brushpaths[si]["components"] = comps
         return
     gradient_fn = getattr(ctx, "get_fill_gradient", None)
     stop_get = getattr(ctx, "get_gradient_stop_color", _default_get_gradient_stop_color)
     stop_set = getattr(ctx, "set_gradient_stop_color", _default_set_gradient_stop_color)
     stop_i = int(state.get("fill_gradient_stop", 0) or 0)
     for si in selected:
-        if not (0 <= si < len(strokes)):
+        if not (0 <= si < len(brushpaths)):
             continue
         if target == "stroke":
-            strokes[si]["stroke_color"] = set_alpha_fn(
-                strokes[si].get("stroke_color", (0.1, 0.1, 0.15, 1.0)), value)
+            brushpaths[si]["stroke_color"] = set_alpha_fn(
+                brushpaths[si].get("stroke_color", (0.1, 0.1, 0.15, 1.0)), value)
             continue
-        fg = gradient_fn(strokes[si]) if callable(gradient_fn) else None
+        fg = gradient_fn(brushpaths[si]) if callable(gradient_fn) else None
         if fg is not None:
             cstop = stop_get(fg, stop_i)
-            strokes[si]["fill_gradient"] = stop_set(
+            brushpaths[si]["fill_gradient"] = stop_set(
                 fg, stop_i, (cstop[0], cstop[1], cstop[2], value))
-        elif strokes[si].get("fill_color") is not None:
-            strokes[si]["fill_color"] = set_alpha_fn(strokes[si]["fill_color"], value)
+        elif brushpaths[si].get("fill_color") is not None:
+            brushpaths[si]["fill_color"] = set_alpha_fn(brushpaths[si]["fill_color"], value)
 
 
 def _apply(ctx, edit, value):
@@ -485,14 +485,14 @@ def _apply(ctx, edit, value):
             wave[edit["key"]] = value
             if callable(setter):
                 setter(comps[comp_i], wave, wi)
-            strokes = getattr(ctx, "strokes", None) or []
-            strokes[si]["components"] = comps
+            brushpaths = getattr(ctx, "brushpaths", None) or []
+            brushpaths[si]["components"] = comps
     elif kind == "obj_opacity":
         setter = getattr(ctx, "set_appearance", _default_set_appearance)
-        strokes = getattr(ctx, "strokes", None) or []
-        for si in sorted(int(i) for i in (getattr(ctx, "selected_strokes", None) or set())):
-            if 0 <= si < len(strokes):
-                strokes[si] = setter(strokes[si], opacity=value)
+        brushpaths = getattr(ctx, "brushpaths", None) or []
+        for si in sorted(int(i) for i in (getattr(ctx, "selected_brushpaths", None) or set())):
+            if 0 <= si < len(brushpaths):
+                brushpaths[si] = setter(brushpaths[si], opacity=value)
     elif kind == "ref_opacity":
         ref = getattr(ctx, "reference_image", None)
         if ref is not None:

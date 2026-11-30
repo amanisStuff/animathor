@@ -38,7 +38,7 @@ CALL_SITE_ICON_NAMES = {
     "elev_forward", "elev_backward", "elev_back", "union", "intersect",
     "subtract", "exclude", "boost", "snap", "ref_load", "ref_visible",
     "ref_hidden", "ref_clear", "curve_redraw", "wave_add",
-    "displacement_add", "repeat_add", "thickness_add", "wave_apply",
+    "noise_add", "repeat_add", "thickness_add", "wave_apply",
     # menu bar
     "open", "import", "save", "export", "copy",
 }

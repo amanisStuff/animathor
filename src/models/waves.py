@@ -2,17 +2,17 @@
 
 import math
 
-from bezier import stroke_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
+from bezier import brushpath_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
 
 import models.geometry as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
     globals().setdefault(_n, getattr(_dep, _n))
 
-import models.strokes as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
+import models.brushpaths as _dep
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
@@ -28,10 +28,11 @@ WAVE_SHAPE_LABELS = [("sine", "Sine"), ("triangle", "Tri"), ("square", "Sq"), ("
 
 WAVE_SHAPE_LABEL_DICT = dict(WAVE_SHAPE_LABELS)
 
-DISTORTION_STYLE_TYPES = {"wave", "displacement", "repeat", "thickness"}
+# "displacement" is accepted on read for documents saved before the Noise rename.
+DISTORTION_STYLE_TYPES = {"wave", "noise", "displacement", "repeat", "thickness"}
 
-DISPLACEMENT_PROFILES = ["flat", "custom"]
-DISPLACEMENT_PROFILE_LABELS = [("flat", "Flat"), ("custom", "Custom")]
+NOISE_PROFILES = ["flat", "custom"]
+NOISE_PROFILE_LABELS = [("flat", "Flat"), ("custom", "Custom")]
 
 REPEAT_STYLE_LABEL = "Repeat"
 THICKNESS_STYLE_LABEL = "Thickness"
@@ -55,19 +56,20 @@ def default_wave_params():
     }
 
 
-def default_displacement_params():
-    """A point-based displacement style, non-destructive.
-    Samples a procedural noise field per point along the path and displaces
-    anchor locations in X/Y and the rotation/length of symmetric (non-corner,
-    internal) Bezier handles. Base geometry remains unchanged."""
+def default_noise_params():
+    """A point-based Noise style, non-destructive.
+
+    A procedural field is sampled at points along the path and offsets each
+    sampled point in X/Y. Stored nodes and inner controls are never relocated;
+    base geometry remains unchanged.
+    """
     return {
-        "type": "displacement",
+        "type": "noise",
         "enabled": False,
-        # anchor/location offset strength (canvas units at noise_scale=1)
+        # sampled-point offset strength (canvas units at noise_scale=1)
         "location": 10.0,
-        # handle rotation influence (degrees)
+        # legacy Wave parameter names; retained for old documents/UI only.
         "handle_rotate": 0.0,
-        # handle length influence (scale factor contribution)
         "handle_length": 0.0,
         # frequency/scale of the noise field along the path
         "noise_scale": 1.0,
@@ -116,21 +118,21 @@ def _merge_wave_style(raw):
     return d
 
 
-def _merge_displacement_style(raw):
-    d = default_displacement_params()
+def _merge_noise_style(raw):
+    d = default_noise_params()
     if isinstance(raw, dict):
-        # new spatial params
+        # canonical sampled-point noise params
         for k in ("enabled", "location", "handle_rotate", "handle_length", "noise_scale", "seed",
                   "affect_x", "affect_y", "affect_rotate", "affect_length"):
             if k in raw:
                 d[k] = raw.get(k)
-        # migrate legacy curve-profile displacement (amount/profile/custom_points)
+        # migrate legacy curve-profile amount into sampled-point strength
         if "location" not in raw and "amount" in raw:
             try:
                 d["location"] = float(raw.get("amount", d["location"]) or 0.0)
             except Exception:
                 pass
-    d["type"] = "displacement"
+    d["type"] = "noise"
     return d
 
 
@@ -187,8 +189,8 @@ def _merge_distortion_style(raw):
     if not isinstance(raw, dict):
         return default_wave_params()
     t = raw.get("type")
-    if t == "displacement":
-        return _merge_displacement_style(raw)
+    if t in ("noise", "displacement"):
+        return _merge_noise_style(raw)
     if t == "repeat":
         return _merge_repeat_style(raw)
     if t == "thickness":
@@ -205,7 +207,8 @@ def _component_styles(component):
     if not isinstance(component, dict):
         return []
     styles = component.get("styles")
-    if isinstance(styles, list):
+    # JSON load restores every saved list as a tuple, so accept both.
+    if isinstance(styles, (list, tuple)):
         return list(styles)
     w = component.get("wave")
     if isinstance(w, dict):
@@ -292,7 +295,7 @@ def _remove_wave_style(component, index=0):
 
 
 def _get_distortion_styles(component):
-    """All distortion styles (wave/displacement) on a component, merged, in stack order."""
+    """All distortion styles (wave/noise) on a component, merged, in stack order."""
     out = []
     for s0 in _component_styles(component):
         if _is_distortion_style(s0):
@@ -350,22 +353,20 @@ def _wave_style_active(wv):
         return False
 
 
-def _displacement_style_active(dv):
-    """True when a spatial displacement style actually contributes an effect."""
+def _noise_style_active(dv):
+    """True when a Noise style contributes sampled-point X/Y offsets.
+
+    ``handle_rotate`` / ``handle_length`` are legacy Wave parameter names and
+    never relocate stored nodes or inner controls, so they alone do not make
+    Noise active.
+    """
     try:
         if not bool(dv.get("enabled")):
             return False
         ax = bool(dv.get("affect_x", True))
         ay = bool(dv.get("affect_y", True))
-        ar = bool(dv.get("affect_rotate", True))
-        al = bool(dv.get("affect_length", True))
         loc = abs(float(dv.get("location", 0) or 0))
-        rot = abs(float(dv.get("handle_rotate", 0) or 0))
-        hlen = abs(float(dv.get("handle_length", 0) or 0))
-        has_loc = (loc > 1e-6) and (ax or ay)
-        has_rot = (rot > 1e-6) and ar
-        has_len = (hlen > 1e-6) and al
-        return has_loc or has_rot or has_len
+        return loc > 1e-6 and (ax or ay)
     except Exception:
         return False
 
@@ -400,8 +401,8 @@ def _distortion_style_active(sv):
     if not isinstance(sv, dict):
         return False
     t = sv.get("type", "wave")
-    if t == "displacement":
-        return _displacement_style_active(sv)
+    if t in ("noise", "displacement"):
+        return _noise_style_active(sv)
     if t == "repeat":
         return _repeat_style_active(sv)
     if t == "thickness":

@@ -3,18 +3,102 @@
 The native format is a JSON payload (optionally wrapped in an XML ``.athors``
 file). Two details matter for round-trip fidelity:
 
-* strokes carry ``set`` fields (``corner_anchors``, ``hidden_segs``) whose
-  elements are ``(segment_index, anchor_name)`` tuples; JSON has neither sets
+* brushpaths carry ``set`` fields (``corner_nodes``, ``hidden_segs``) whose
+  elements are ``(segment_index, node_name)`` tuples; JSON has neither sets
   nor tuple keys, so they use an explicit tagged representation.
 * ``meta.view`` records the camera and is restored on open.
+
+Version 3 writes canonical brushpath keys and a legacy shadow key generated
+from the same in-memory value.  A brushpath carries a **stroke**: its colour
+and thickness are stored as ``stroke_color`` / ``stroke_width``.  Version 2
+documents are still accepted, and the intermediate ``brushpath_color`` /
+``brushpath_width`` names are still read.  The legacy keys are removed in a
+future cleanup phase.
 """
 import ast
 import json
 import os
 import xml.etree.ElementTree as ET
 
+from models.brushpaths import (
+    inner_controls_from_segs,
+    normalize_inner_controls,
+    segs_from_inner_controls,
+)
+
 _SET_MARKER = "__animathor_set__"
-_SET_FIELDS = ("corner_anchors", "hidden_segs")
+_SET_FIELDS = ("corner_nodes", "corner_anchors", "hidden_segs")
+
+_CURRENT_VERSION = 3
+_SUPPORTED_VERSIONS = (2, 3)
+# Canonical key first, legacy serialized key second. Applied recursively so
+# top-level brushpaths, brushpath fields and meta.symbols definitions all move
+# through one migration table.
+_KEY_ALIASES = (
+    ("brushpaths", "strokes"),
+    # A brushpath carries a stroke: its colour and thickness.  `stroke_color` /
+    # `stroke_width` are canonical; `brushpath_color` / `brushpath_width` are the
+    # intermediate (2026-11-29) names and stay readable as legacy keys.
+    ("stroke_color", "brushpath_color"),
+    ("stroke_width", "brushpath_width"),
+    ("corner_nodes", "corner_anchors"),
+)
+
+
+class DocumentFormatError(ValueError):
+    """Raised when a document version is missing, unknown or malformed."""
+
+
+def _check_version(version, source):
+    if version is None:
+        return 2  # earliest saved documents had no version field
+    try:
+        value = int(version)
+    except (TypeError, ValueError):
+        raise DocumentFormatError(f"Unsupported document version {version!r} in {source}") from None
+    if value not in _SUPPORTED_VERSIONS:
+        raise DocumentFormatError(f"Unsupported document version {value!r} in {source}")
+    return value
+
+
+def _normalize_keys(obj):
+    """Read canonical and legacy keys from one source of truth."""
+    if isinstance(obj, list):
+        return [_normalize_keys(x) for x in obj]
+    if isinstance(obj, dict):
+        out = {str(k): _normalize_keys(v) for k, v in obj.items()}
+        for canonical, legacy in _KEY_ALIASES:
+            if legacy in out:
+                if canonical not in out:
+                    out[canonical] = out[legacy]
+                del out[legacy]
+        return out
+    return obj
+
+
+def _with_legacy_keys(obj):
+    """Write a legacy shadow key from the same canonical JSONable value."""
+    if isinstance(obj, list):
+        return [_with_legacy_keys(x) for x in obj]
+    if isinstance(obj, dict):
+        out = {str(k): _with_legacy_keys(v) for k, v in obj.items()}
+        for canonical, legacy in _KEY_ALIASES:
+            if canonical in out:
+                out[legacy] = out[canonical]
+        return out
+    return obj
+
+
+def _prepare_data(data, source="document payload"):
+    """Validate version and canonicalize legacy keys before restoration."""
+    if isinstance(data, list):
+        data = {"version": 2, "brushpaths": data, "meta": {}}
+    if not isinstance(data, dict):
+        raise DocumentFormatError(f"Document payload must be an object or list in {source}")
+    version = _check_version(data.get("version"), source)
+    data = dict(data)
+    data["version"] = version
+    return _normalize_keys(data)
 
 
 def _to_jsonable(obj):
@@ -36,24 +120,25 @@ def _to_jsonable(obj):
         return str(obj)
 
 
-def _doc_payload(strokes, meta=None):
-    return {
+def _doc_payload(brushpaths, meta=None):
+    canonical = {
         "format": "animathor-document",
-        "version": 2,
-        "meta": _to_jsonable(meta or {}),
-        "strokes": _to_jsonable(strokes),
+        "version": _CURRENT_VERSION,
+        "meta": _to_jsonable(_convert_brushpath_geometry(meta or {}, prefer_polar=False)),
+        "brushpaths": _to_jsonable(_convert_brushpath_geometry(brushpaths, prefer_polar=False)),
     }
+    return _with_legacy_keys(canonical)
 
 
-def serialize_document(strokes, meta=None):
-    return json.dumps(_doc_payload(strokes, meta), indent=2)
+def serialize_document(brushpaths, meta=None):
+    return json.dumps(_doc_payload(brushpaths, meta), indent=2)
 
 
-def serialize_document_xml(strokes, meta=None):
-    root = ET.Element("athor", {"format": "animathor-document", "version": "2"})
+def serialize_document_xml(brushpaths, meta=None):
+    root = ET.Element("athor", {"format": "animathor-document", "version": str(_CURRENT_VERSION)})
     payload = ET.SubElement(root, "payload")
     # store full document payload as JSON text inside XML for fidelity
-    payload.text = json.dumps(_doc_payload(strokes, meta), ensure_ascii=False)
+    payload.text = json.dumps(_doc_payload(brushpaths, meta), ensure_ascii=False)
     try:
         ET.indent(root, space="  ", level=0)
     except Exception:
@@ -87,7 +172,7 @@ def _legacy_set(value):
 
 
 def _keyify(obj):
-    """Convert JSON-loaded corner/width keys back to ``(i, name)`` tuples."""
+    """Convert JSON-loaded node/width keys back to ``(i, name)`` tuples."""
     if isinstance(obj, list):
         return [_keyify(x) for x in obj]
     if isinstance(obj, dict):
@@ -98,7 +183,7 @@ def _keyify(obj):
         out = {}
         for k, v in obj.items():
             nk = k
-            # stroke-level maps use "seg_i,anchor_name" string keys (or str(tuple) legacy)
+            # brushpath-level maps use "seg_i,node_name" string keys (or str(tuple) legacy)
             if isinstance(k, str) and "," in k:
                 s = k.strip()
                 if s.startswith("(") and s.endswith(")"):
@@ -117,8 +202,8 @@ def _keyify(obj):
     return obj
 
 
-def _restore_stroke_like(obj):
-    """Reconstruct a stroke dict (or nested structure) from JSON-loaded form."""
+def _restore_brushpath_like(obj):
+    """Reconstruct a brushpath dict (or nested structure) from JSON-loaded form."""
     def tuples(o):
         if isinstance(o, list):
             # point or seg: [[x,y],[x,y],[x,y],[x,y]] or [x,y]
@@ -133,16 +218,45 @@ def _restore_stroke_like(obj):
     return obj
 
 
-def _strokes_from_data(data):
+def _convert_brushpath_geometry(obj, prefer_polar=True):
+    """Ensure brushpath-like dicts carry canonical polar inner controls.
+
+    On load, stored polar records are authoritative and regenerate the absolute
+    compatibility view; old geometry with only ``segs`` is converted.  On save,
+    the in-memory ``segs`` are authoritative so polar records are refreshed from
+    whatever geometry the app last wrote.
+    """
+    if isinstance(obj, list):
+        return [_convert_brushpath_geometry(x, prefer_polar=prefer_polar) for x in obj]
+    if isinstance(obj, tuple):
+        return tuple(_convert_brushpath_geometry(x, prefer_polar=prefer_polar) for x in obj)
+    if isinstance(obj, dict):
+        out = {k: _convert_brushpath_geometry(v, prefer_polar=prefer_polar) for k, v in obj.items()}
+        segs = out.get("segs")
+        controls = out.get("inner_controls")
+        if isinstance(segs, (list, tuple)):
+            if prefer_polar and isinstance(controls, (list, tuple)):
+                out["inner_controls"] = normalize_inner_controls(controls)
+                out["segs"] = segs_from_inner_controls(segs, out["inner_controls"])
+            else:
+                out["inner_controls"] = inner_controls_from_segs(segs)
+        elif isinstance(controls, (list, tuple)):
+            out["inner_controls"] = normalize_inner_controls(controls)
+        return out
+    return obj
+
+
+def _brushpaths_from_data(data):
     if isinstance(data, list):
-        strokes = data
+        values = data
     elif isinstance(data, dict):
-        strokes = data.get("strokes", [])
+        values = data.get("brushpaths", [])
     else:
-        strokes = []
+        values = []
 
     # Keyify first (set markers are JSON lists), then rebuild point tuples.
-    return [_restore_stroke_like(s) if isinstance(s, dict) else s for s in strokes]
+    restored = [_restore_brushpath_like(s) if isinstance(s, dict) else s for s in values]
+    return [_convert_brushpath_geometry(s) for s in restored]
 
 
 def _meta_from_data(data):
@@ -151,7 +265,7 @@ def _meta_from_data(data):
         if not isinstance(meta, dict):
             return {}
         meta = dict(meta)
-        # Restore stroke-like data stored in meta (e.g. symbol/component definitions).
+        # Restore brushpath-like data stored in meta (e.g. symbol definitions).
         try:
             syms = meta.get("symbols")
             if isinstance(syms, dict):
@@ -160,9 +274,12 @@ def _meta_from_data(data):
                     if not isinstance(sdef, dict):
                         continue
                     nd = dict(sdef)
-                    sstrokes = nd.get("strokes")
-                    if isinstance(sstrokes, list):
-                        nd["strokes"] = [_restore_stroke_like(s) for s in sstrokes]
+                    sbrushpaths = nd.get("brushpaths")
+                    if isinstance(sbrushpaths, list):
+                        nd["brushpaths"] = [
+                            _convert_brushpath_geometry(_restore_brushpath_like(s))
+                            for s in sbrushpaths
+                        ]
                     out_syms[str(sid)] = nd
                 meta["symbols"] = out_syms
         except Exception:
@@ -172,22 +289,27 @@ def _meta_from_data(data):
 
 
 def deserialize_document_with_meta(text):
-    data = json.loads(text)
-    return _strokes_from_data(data), _meta_from_data(data)
+    data = _prepare_data(json.loads(text), "JSON document")
+    return _brushpaths_from_data(data), _meta_from_data(data)
 
 
 def deserialize_document_xml_with_meta(text):
     root = ET.fromstring(text)
+    root_version = _check_version(root.attrib.get("version"), ".athors root")
     payload = root.find("payload")
     if payload is None or payload.text is None:
         # fallback: try legacy/nested forms
-        strokes_el = root.find("strokes")
-        if strokes_el is not None and strokes_el.text:
-            data = json.loads(strokes_el.text)
-            return _strokes_from_data(data), _meta_from_data(data)
-        return [], {}
-    data = json.loads(payload.text)
-    return _strokes_from_data(data), _meta_from_data(data)
+        brushpaths_el = root.find("brushpaths")
+        if brushpaths_el is None:
+            brushpaths_el = root.find("strokes")  # legacy v2 XML element
+        if brushpaths_el is not None and brushpaths_el.text:
+            data = _prepare_data(json.loads(brushpaths_el.text), "XML brushpaths")
+            return _brushpaths_from_data(data), _meta_from_data(data)
+        if root_version == 2:
+            return [], {}
+        raise DocumentFormatError("XML document has no payload")
+    data = _prepare_data(json.loads(payload.text), "XML document")
+    return _brushpaths_from_data(data), _meta_from_data(data)
 
 
 def deserialize_document(text):
@@ -202,22 +324,24 @@ def _is_athors_path(path):
     return str(path).lower().endswith(".athors")
 
 
-def save_document(path, strokes, meta=None):
+def save_document(path, brushpaths, meta=None):
     if _is_athors_path(path):
-        text = serialize_document_xml(strokes, meta)
+        text = serialize_document_xml(brushpaths, meta)
     else:
-        text = serialize_document(strokes, meta)
+        text = serialize_document(brushpaths, meta)
     with open(path, "w", encoding="utf-8") as f:
         f.write(text)
 
 
 def load_document_with_meta(path):
-    """Return ``(strokes, meta)`` so callers can restore camera state."""
+    """Return ``(brushpaths, meta)`` so callers can restore camera state."""
     with open(path, "r", encoding="utf-8") as f:
         text = f.read()
     if _is_athors_path(path):
         try:
             return deserialize_document_xml_with_meta(text)
+        except DocumentFormatError:
+            raise
         except Exception:
             # fallback in case content format differs
             return deserialize_document_with_meta(text)
@@ -226,6 +350,8 @@ def load_document_with_meta(path):
     if stripped.startswith("<"):
         try:
             return deserialize_document_xml_with_meta(text)
+        except DocumentFormatError:
+            raise
         except Exception:
             pass
     return deserialize_document_with_meta(text)

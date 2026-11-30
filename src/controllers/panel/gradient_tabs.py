@@ -16,13 +16,13 @@ from models.geometry import (
     set_gradient_stop_pos,
 )
 from models.pattern import get_fill_pattern, new_pattern
-from models.strokes import _effective_component_style
+from models.brushpaths import _effective_component_style
 
 
 
 def gradient_tabs_filltype_typed(ui, state, document, event, comp_target, primary_obj,
                       sel_list, get_fill_gradient, rgb_to_hsv,
-                      set_comp_stroke_color, stroke_swatches,
+                      set_comp_stroke_color, brushpath_swatches,
                       clamp, hsv_to_rgb, globals_map):
     if primary_obj is None:
         primary_obj = {}
@@ -49,9 +49,9 @@ def gradient_tabs_filltype_typed(ui, state, document, event, comp_target, primar
         state["picker_h"] = ui.picker_h; state["picker_s"] = ui.picker_s; state["picker_v"] = ui.picker_v
     elif state.get("nofill_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) and ui.color_target == "fill" and comp_target is None:
         for si in sel_list:
-            if 0 <= si < len(document.strokes):
-                document.strokes[si]["fill_color"] = None
-                document.strokes[si]["fill_gradient"] = None
+            if 0 <= si < len(document.brushpaths):
+                document.brushpaths[si]["fill_color"] = None
+                document.brushpaths[si]["fill_gradient"] = None
     elif ui.color_target == "fill" and comp_target is None and any(
         state.get(k, pygame.Rect(0, 0, 0, 0)).collidepoint(event.pos)
         for k in ("fill_type_prev_rect", "fill_type_next_rect")
@@ -75,8 +75,8 @@ def gradient_tabs_filltype_typed(ui, state, document, event, comp_target, primar
             cur_stop_i = int(state.get("fill_gradient_stop", 0) or 0)
             grad_types = ("linear", "radial", "conic", "spiral", "diamond", "square", "mesh")
             for si in sel_list:
-                if 0 <= si < len(document.strokes):
-                    st = document.strokes[si]
+                if 0 <= si < len(document.brushpaths):
+                    st = document.brushpaths[si]
                     fg = get_fill_gradient(st) if callable(get_fill_gradient) else (st.get("fill_gradient") if isinstance(st.get("fill_gradient"), dict) else None)
                     if ftype == "solid":
                         if fg is not None:
@@ -171,9 +171,9 @@ def handle_c_tabs_filltype(ctx, event):
         s = AppState()
         s.tools.tool_mode = getattr(ctx, 'tool_mode', 'draw')
         s.selection.selection_submode = getattr(ctx, 'selection_submode', 'transform')
-        s.selection.selected_strokes = getattr(ctx, 'selected_strokes', set())
+        s.selection.selected_brushpaths = getattr(ctx, 'selected_brushpaths', set())
         s.selection.selected_curve = getattr(ctx, 'selected_curve', None)
-        s.document.strokes = getattr(ctx, 'strokes', [])
+        s.document.brushpaths = getattr(ctx, 'brushpaths', [])
         s.ui.color_target = getattr(ctx, 'color_target', 'stroke')
         s.ui.picker_h = getattr(ctx, 'picker_h', None)
         s.ui.picker_s = getattr(ctx, 'picker_s', None)
@@ -186,7 +186,7 @@ def handle_c_tabs_filltype(ctx, event):
         getattr(ctx, 'get_fill_gradient', None),
         getattr(ctx, 'rgb_to_hsv', None),
         getattr(ctx, '_c_set_comp_stroke_color', None),
-        getattr(ctx, 'STROKE_SWATCHES', []),
+        getattr(ctx, 'COLOR_SWATCHES', []),
         getattr(ctx, 'clamp', None),
         getattr(ctx, 'hsv_to_rgb', None),
         globals(),

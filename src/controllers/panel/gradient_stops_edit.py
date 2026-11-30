@@ -16,24 +16,24 @@ from models.geometry import (
     set_gradient_stop_pos,
 )
 from models.pattern import get_fill_pattern, new_pattern
-from models.strokes import _effective_component_style
+from models.brushpaths import _effective_component_style
 
 
 
 def gradient_stops_typed(ui, state, document, event, comp_target, primary_obj,
                       sel_list, get_fill_gradient, rgb_to_hsv,
-                      set_comp_stroke_color, stroke_swatches,
+                      set_comp_stroke_color, brushpath_swatches,
                       clamp, hsv_to_rgb, globals_map):
     if ui.color_target == "fill" and comp_target is None and state.get("fill_stop_add_rect", pygame.Rect(0, 0, 0, 0)).collidepoint(event.pos):
         cur_stop_i = int(state.get("fill_gradient_stop", 0) or 0)
         for si in sel_list:
-            if 0 <= si < len(document.strokes):
-                fg = get_fill_gradient(document.strokes[si]) if callable(get_fill_gradient) else None
+            if 0 <= si < len(document.brushpaths):
+                fg = get_fill_gradient(document.brushpaths[si]) if callable(get_fill_gradient) else None
                 if fg is not None and 'add_gradient_stop' in globals_map:
                     si_clamped = clamp_gradient_stop_index(fg, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else cur_stop_i
                     ng, ni = add_gradient_stop(fg, si_clamped)
-                    document.strokes[si]["fill_gradient"] = ng
-                    document.strokes[si]["fill_color"] = None
+                    document.brushpaths[si]["fill_gradient"] = ng
+                    document.brushpaths[si]["fill_color"] = None
         pfg = get_fill_gradient(primary_obj) if callable(get_fill_gradient) else (primary_obj.get("fill_gradient") if isinstance(primary_obj.get("fill_gradient"), dict) else None)
         if pfg is not None:
             ni = min((clamp_gradient_stop_index(pfg, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else cur_stop_i) + 1, max(0, len(pfg.get("stops") or []) - 1))
@@ -44,13 +44,13 @@ def gradient_stops_typed(ui, state, document, event, comp_target, primary_obj,
     elif ui.color_target == "fill" and comp_target is None and state.get("fill_stop_remove_rect", pygame.Rect(0, 0, 0, 0)).collidepoint(event.pos):
         cur_stop_i = int(state.get("fill_gradient_stop", 0) or 0)
         for si in sel_list:
-            if 0 <= si < len(document.strokes):
-                fg = get_fill_gradient(document.strokes[si]) if callable(get_fill_gradient) else None
+            if 0 <= si < len(document.brushpaths):
+                fg = get_fill_gradient(document.brushpaths[si]) if callable(get_fill_gradient) else None
                 if fg is not None and 'remove_gradient_stop' in globals_map:
                     si_clamped = clamp_gradient_stop_index(fg, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else cur_stop_i
                     ng, ni = remove_gradient_stop(fg, si_clamped)
-                    document.strokes[si]["fill_gradient"] = ng
-                    document.strokes[si]["fill_color"] = None
+                    document.brushpaths[si]["fill_gradient"] = ng
+                    document.brushpaths[si]["fill_color"] = None
         pfg = get_fill_gradient(primary_obj) if callable(get_fill_gradient) else (primary_obj.get("fill_gradient") if isinstance(primary_obj.get("fill_gradient"), dict) else None)
         if pfg is not None:
             ni = clamp_gradient_stop_index(pfg, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else max(0, min(cur_stop_i, max(0, len(pfg.get("stops") or []) - 1)))
@@ -86,13 +86,13 @@ def gradient_stops_typed(ui, state, document, event, comp_target, primary_obj,
             rel = clamp(rel, 0.0, 1.0)
             if 'set_gradient_stop_pos' in globals_map:
                 for si in sel_list:
-                    if 0 <= si < len(document.strokes):
-                        sfg = get_fill_gradient(document.strokes[si]) if callable(get_fill_gradient) else None
+                    if 0 <= si < len(document.brushpaths):
+                        sfg = get_fill_gradient(document.brushpaths[si]) if callable(get_fill_gradient) else None
                         if sfg is not None:
                             sidx = clamp_gradient_stop_index(sfg, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else cur_stop_i
                             ng, _ni = set_gradient_stop_pos(sfg, sidx, rel)
-                            document.strokes[si]["fill_gradient"] = ng
-                            document.strokes[si]["fill_color"] = None
+                            document.brushpaths[si]["fill_gradient"] = ng
+                            document.brushpaths[si]["fill_color"] = None
                 pfg2 = get_fill_gradient(primary_obj) if callable(get_fill_gradient) else None
                 if pfg2 is not None:
                     sidx = clamp_gradient_stop_index(pfg2, cur_stop_i) if 'clamp_gradient_stop_index' in globals_map else cur_stop_i
@@ -114,9 +114,9 @@ def handle_c_stops(ctx, event):
         s = AppState()
         s.tools.tool_mode = getattr(ctx, 'tool_mode', 'draw')
         s.selection.selection_submode = getattr(ctx, 'selection_submode', 'transform')
-        s.selection.selected_strokes = getattr(ctx, 'selected_strokes', set())
+        s.selection.selected_brushpaths = getattr(ctx, 'selected_brushpaths', set())
         s.selection.selected_curve = getattr(ctx, 'selected_curve', None)
-        s.document.strokes = getattr(ctx, 'strokes', [])
+        s.document.brushpaths = getattr(ctx, 'brushpaths', [])
         s.ui.color_target = getattr(ctx, 'color_target', 'stroke')
         s.ui.picker_h = getattr(ctx, 'picker_h', None)
         s.ui.picker_s = getattr(ctx, 'picker_s', None)
@@ -129,7 +129,7 @@ def handle_c_stops(ctx, event):
         getattr(ctx, 'get_fill_gradient', None),
         getattr(ctx, 'rgb_to_hsv', None),
         getattr(ctx, '_c_set_comp_stroke_color', None),
-        getattr(ctx, 'STROKE_SWATCHES', []),
+        getattr(ctx, 'COLOR_SWATCHES', []),
         getattr(ctx, 'clamp', None),
         getattr(ctx, 'hsv_to_rgb', None),
         globals(),

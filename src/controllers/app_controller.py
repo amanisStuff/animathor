@@ -10,7 +10,7 @@ import config as cfg
 from config import (
     ACCENT, ACTIVE_COLOR, BG_COLOR, BOTTOM_BAR_H, BOTTOM_TOOLS, BUCKET_SWATCHES, BUTTON_BG, BUTTON_BORDER,
     BUTTON_HOVER, DRAW_SHAPES, FILL_SWATCHES, LEFT_BAR_W, MUTED_COLOR, PANEL_BG, PANEL_BORDER, PANEL_W,
-    BRUSHPATH_SWATCHES, TEXT_COLOR, TOOLBAR_BG, TOP_BAR_H, TOOL_ACTIVE, TRACE_ALGORITHMS, TRIANGLE_VARIANTS, SURFACE,
+    COLOR_SWATCHES, TEXT_COLOR, TOOLBAR_BG, TOP_BAR_H, TOOL_ACTIVE, TRACE_ALGORITHMS, TRIANGLE_VARIANTS, SURFACE,
     SURFACE_SUBTLE, SURFACE_ALT, SURFACE_SUNKEN, SURFACE_DISABLED, SHADOW_COLOR, BORDER_SUBTLE, BORDER_STRONG, BORDER_DISABLED,
     TEXT_PRIMARY, TEXT_SECONDARY, TEXT_DISABLED, TEXT_ON_ACCENT, TEXT_DANGER, TEXT_WARNING, HOVER_BG, ACTIVE_BG,
     PRIMARY, PRIMARY_HOVER, PRIMARY_SOFT, DANGER, DISABLED, PLOT_BG, PLOT_BG_DISABLED, PLOT_GRID,
@@ -18,7 +18,7 @@ from config import (
     CUT_HANDLE_RADIUS, NO_SWATCH_COLOR, CUSTOM_CURVE_COLOR, HANDLE_OUTLINE, SAMPLE_PLACEHOLDER, EDITOR_SELECTION_RGB, EDITOR_ACCENT_RGB, EDITOR_ROTATION_RGB,
     EDITOR_HANDLE_FILL_RGB, EDITOR_SELECTION, EDITOR_ACCENT, EDITOR_ROTATION, EDITOR_HANDLE_FILL, EDITOR_GUIDE, EDITOR_TEMPLATE, EDITOR_HANDLE_RADIUS,
     EDITOR_HANDLE_HALF, EDITOR_SKEW_RADIUS, EDITOR_PIVOT_RADIUS, EDITOR_PIVOT_INNER_RADIUS, EDITOR_SNAP_RADIUS, EDITOR_SNAP_INNER, EDITOR_LINE_WIDTH, EDITOR_LINE_WIDTH_BOLD,
-    EDITOR_LINE_WIDTH_SUBTLE, DEFAULT_BRUSHPATH_RGBA, DEFAULT_FILL_RGBA, cairo_rgb, RADIUS_XS, RADIUS_SM, RADIUS_MD, RADIUS_LG,
+    EDITOR_LINE_WIDTH_SUBTLE, DEFAULT_STROKE_RGBA, DEFAULT_FILL_RGBA, cairo_rgb, RADIUS_XS, RADIUS_SM, RADIUS_MD, RADIUS_LG,
     RADIUS_XL, SPACE_XS, SPACE_SM, SPACE_MD, SPACE_LG, SPACE_XL, BORDER_WIDTH, BORDER_WIDTH_ACTIVE,
     SHADOW_OFFSET, CONTROL_H, ICON_SIZE, MENU_WIDTH, MENU_SEPARATOR_H, PICKER_HANDLE_RADIUS, SLIDER_KNOB_RADIUS, FONT_SIZE_BODY,
     FONT_SIZE_SMALL, FONT_SIZE_TITLE, FONT_SIZE_TOOLTIP,
@@ -251,7 +251,7 @@ def main():
         mouse_pos = pygame.mouse.get_pos()
         _frame.compute_hover_snap()
 
-        brushpath_swatch_rects = list(app_state.ui.swatch_rects_cache["brushpath"])
+        stroke_swatch_rects = list(app_state.ui.swatch_rects_cache["stroke"])
         fill_swatch_rects = list(app_state.ui.swatch_rects_cache["fill"])
         # sanitize selection indices in typed state (sole owner), then mirror
         selected_brushpaths = {i for i in app_state.selection.selected_brushpaths if 0 <= i < len(brushpaths)}
@@ -315,11 +315,11 @@ def main():
             "text_font_families": FONT_FAMILIES,
             "text_entry_active": app_state.ui.text_entry is not None,
             "text_entry_text": str(app_state.ui.text_entry.get("text", "")) if app_state.ui.text_entry else "",
-            "brushpath_swatch_rects": brushpath_swatch_rects, "fill_swatch_rects": fill_swatch_rects,
+            "stroke_swatch_rects": stroke_swatch_rects, "fill_swatch_rects": fill_swatch_rects,
             "color_target": app_state.ui.color_target, "picker_h": app_state.ui.picker_h, "picker_s": app_state.ui.picker_s, "picker_v": app_state.ui.picker_v,
             "picker_drag_sv": app_state.ui.picker_drag_sv, "picker_drag_hue": app_state.ui.picker_drag_hue, "picker_drag_alpha": app_state.ui.picker_drag_alpha,
             "sv_rect": app_state.ui.picker_rects["sv"], "hue_rect": app_state.ui.picker_rects["hue"],
-            "tab_brushpath_rect": app_state.ui.picker_rects["tab_brushpath"], "tab_fill_rect": app_state.ui.picker_rects["tab_fill"],
+            "tab_stroke_rect": app_state.ui.picker_rects["tab_stroke"], "tab_fill_rect": app_state.ui.picker_rects["tab_fill"],
             "nofill_rect": app_state.ui.picker_rects["nofill"], "alpha_rect": app_state.ui.picker_rects["alpha"],
             "fill_type_prev_rect": app_state.ui.fill_type_prev_rect_cache, "fill_type_next_rect": app_state.ui.fill_type_next_rect_cache, "fill_stop_rects": dict(app_state.ui.fill_stop_rects_cache),
             "fill_stop_add_rect": app_state.ui.fill_stop_add_rect_cache, "fill_stop_remove_rect": app_state.ui.fill_stop_remove_rect_cache,

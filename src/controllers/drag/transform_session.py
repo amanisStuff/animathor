@@ -12,7 +12,7 @@ class TransformDragSession(DragSession):
         self._active = ctx.transform_drag is not None
 
     def move(self, ctx, event):
-        if not (ctx.tool_mode == "selection" and ctx.transform_drag is not None and ctx.selected_strokes and pygame.mouse.get_pressed()[0]):
+        if not (ctx.tool_mode == "edit" and ctx.transform_drag is not None and ctx.selected_brushpaths and pygame.mouse.get_pressed()[0]):
             return False
         cpos = ctx.clamp_to_canvas(event.pos)
         td = ctx.transform_drag
@@ -23,8 +23,8 @@ class TransformDragSession(DragSession):
         if h != "rot" and not str(h).startswith("rot_"):
             _sr = ctx.snap_radius()
             if _sr > 0:
-                _sel_set = set(ctx.selected_strokes)
-                _other = [s for _i, s in enumerate(ctx.strokes) if _i not in _sel_set]
+                _sel_set = set(ctx.selected_brushpaths)
+                _other = [s for _i, s in enumerate(ctx.brushpaths) if _i not in _sel_set]
                 if _other:
                     _sp = ctx.nearest_snap_point(cpos, _other, _sr)
                     if _sp is not None:
@@ -37,8 +37,8 @@ class TransformDragSession(DragSession):
         else:
             ctx.smart_snap_guides = []
 
-        start_strokes = td.get("start_strokes", {}) or td.get("ctx.start_strokes", {})
-        ctx.start_strokes = start_strokes
+        start_brushpaths = td.get("start_brushpaths", {}) or td.get("ctx.start_brushpaths", {})
+        ctx.start_brushpaths = start_brushpaths
         bb0 = td.get("start_bbox")
         mode = td.get("mode", "scale")
         ang = bb0.get("angle", 0.0) if isinstance(bb0, dict) else 0.0
@@ -63,9 +63,9 @@ class TransformDragSession(DragSession):
             if ctrl_held:
                 step = math.radians(15.0)
                 delta = round(delta / step) * step
-            for i, st0 in start_strokes.items():
-                if 0 <= i < len(ctx.strokes):
-                    ctx.strokes[i] = ctx.rotate_stroke_around(st0, cx, cy, delta)
+            for i, st0 in start_brushpaths.items():
+                if 0 <= i < len(ctx.brushpaths):
+                    ctx.brushpaths[i] = ctx.rotate_brushpath_around(st0, cx, cy, delta)
         elif is_skew:
             lmx, lmy = _local_around((cx, cy), cpos)
             lsx, lsy = _local_around((cx, cy), (sx0, sy0))
@@ -80,9 +80,9 @@ class TransformDragSession(DragSession):
                 skew_y = ctx.clamp((lmy - lsy) / denom_x, -5.0, 5.0)
             elif h == "skew_w":
                 skew_y = ctx.clamp((lmy - lsy) / denom_x, -5.0, 5.0)
-            for i, st0 in start_strokes.items():
-                if 0 <= i < len(ctx.strokes):
-                    ctx.strokes[i] = ctx.skew_stroke_local(st0, (cx, cy), ang, skew_x, skew_y)
+            for i, st0 in start_brushpaths.items():
+                if 0 <= i < len(ctx.brushpaths):
+                    ctx.brushpaths[i] = ctx.skew_brushpath_local(st0, (cx, cy), ang, skew_x, skew_y)
         else:
             if shift_held:
                 fx, fy = cx, cy
@@ -119,9 +119,9 @@ class TransformDragSession(DragSession):
                 su = 0.02 if su >= 0 else -0.02
             if abs(sv) < 0.02:
                 sv = 0.02 if sv >= 0 else -0.02
-            for i, st0 in start_strokes.items():
-                if 0 <= i < len(ctx.strokes):
-                    ctx.strokes[i] = ctx.scale_stroke_local(st0, (fx, fy), ang, su, sv)
+            for i, st0 in start_brushpaths.items():
+                if 0 <= i < len(ctx.brushpaths):
+                    ctx.brushpaths[i] = ctx.scale_brushpath_local(st0, (fx, fy), ang, su, sv)
         return True
 
     def end(self, ctx, event):
@@ -129,8 +129,8 @@ class TransformDragSession(DragSession):
         if ctx.pan_drag is not None and getattr(ctx, 'space_panning', False):
             ctx.pan_drag = None
         ctx.pivot_drag = None
-        if ctx.pending_transform_toggle is not None and ctx.tool_mode == "selection" and ctx.selection_submode == "transform":
-            if not ctx.pending_transform_toggle.get("moved") and ctx.selected_strokes:
+        if ctx.pending_transform_toggle is not None and ctx.tool_mode == "edit" and ctx.selection_submode == "transform":
+            if not ctx.pending_transform_toggle.get("moved") and ctx.selected_brushpaths:
                 ctx.transform_handle_mode = "rotate" if ctx.transform_handle_mode == "scale" else "scale"
             ctx.pending_transform_toggle = None
         ctx.transform_drag = None

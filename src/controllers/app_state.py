@@ -26,13 +26,13 @@ class ViewportState:
 
 @dataclass
 class DocumentState:
-    strokes: list = field(default_factory=list)
+    brushpaths: list = field(default_factory=list)
     shape_states: dict = field(default_factory=dict)
     artboards: list = field(default_factory=list)
     active_artboard: int = -1
     symbols: dict = field(default_factory=dict)
     document_path: str | None = None
-    clipboard_strokes: list = field(default_factory=list)
+    clipboard_brushpaths: list = field(default_factory=list)
     reference_image: Any = None
     reference_error: Any = None
     undo_stack: list = field(default_factory=list)
@@ -44,7 +44,7 @@ class DocumentState:
 
 @dataclass
 class SelectionState:
-    selected_strokes: set = field(default_factory=set)
+    selected_brushpaths: set = field(default_factory=set)
     selected_point: Any = None
     selected_curve: Any = None
     selected_curves: set = field(default_factory=set)
@@ -56,9 +56,10 @@ class SelectionState:
 @dataclass
 class ToolState:
     tool_mode: str = "draw"
-    draw_tool: str = "pen"
-    draw_shape: str = "freehand"
+    draw_tool: str = "brush"
+    draw_shape: str = "brush"
     snap_enabled: bool = True
+    join_on_snap: bool = True
     eyedropper_pick: bool = False
     curve_cut_mode: bool = False
     bucket_fill_color: tuple = (0.45, 0.72, 1.0)
@@ -94,6 +95,7 @@ class DragState:
     ref_drag: Any = None
     guide_drag: Any = None
     cutting: bool = False
+    move_undo_pending: bool = False
     cut_points: list = field(default_factory=list)
     cut_gap: int = 0
     drawing: bool = False
@@ -173,9 +175,9 @@ class UiCacheState:
     curve_redraw_rect_cache: Any = None
     dash_next_rect_cache: Any = None
     dash_prev_rect_cache: Any = None
-    displacement_add_rect_cache: Any = None
-    displacement_affect_rects_cache: dict = field(default_factory=dict)
-    displacement_profile_rects_cache: dict = field(default_factory=dict)
+    noise_add_rect_cache: Any = None
+    noise_affect_rects_cache: dict = field(default_factory=dict)
+    noise_profile_rects_cache: dict = field(default_factory=dict)
     distribute_h_rect_cache: Any = None
     distribute_v_rect_cache: Any = None
     draw_shape_rects_cache: dict = field(default_factory=dict)
@@ -183,7 +185,7 @@ class UiCacheState:
     draw_tool_cutter_rect_cache: Any = None
     draw_tool_eraser_rect_cache: Any = None
     draw_tool_next_rect_cache: Any = None
-    draw_tool_pen_rect_cache: Any = None
+    draw_tool_brush_rect_cache: Any = None
     draw_tool_prev_rect_cache: Any = None
     elev_back_rect_cache: Any = None
     elev_backward_rect_cache: Any = None
@@ -227,6 +229,7 @@ class UiCacheState:
     shadow_blur_plus_rect_cache: Any = None
     shadow_toggle_rect_cache: Any = None
     snap_toggle_rect_cache: Any = None
+    join_snap_toggle_rect_cache: Any = None
     swatch_rects_cache: dict = field(default_factory=dict)
     text_edit_rect_cache: Any = None
     text_font_rect_cache: Any = None
@@ -274,7 +277,7 @@ class UiCacheState:
     export_dialog_open: bool = False
     export_dialog_format: str = "png"
     help_open: bool = False
-    workspace: str = "draw"
+    workspace: str = "canvas"
     running: bool = True
 
 

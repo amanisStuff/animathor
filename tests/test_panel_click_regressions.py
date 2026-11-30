@@ -3,7 +3,7 @@
 Each test reproduces the exact state that produced the traceback and asserts the
 call now completes. These paths are not covered by the existing suite: the panel
 domain tests replace the real handlers with fakes, and the render tests always
-supply ``selected_obj`` alongside ``selected_strokes``.
+supply ``selected_obj`` alongside ``selected_brushpaths``.
 """
 import os
 import sys
@@ -50,16 +50,16 @@ class TestPanelClickRegressions(unittest.TestCase):
         # _handle_panel_click_a_p3 assigned `_matched` only inside its branches;
         # a click hitting no rect raised UnboundLocalError at the final return.
         ctx = types.SimpleNamespace(
-            tool_mode="selection",
+            tool_mode="edit",
             selection_submode="transform",
-            selected_strokes=set(),
+            selected_brushpaths=set(),
             state={},
         )
         self.assertIsNone(_handle_panel_click_a_p3(ctx, types.SimpleNamespace(pos=_FAR)))
 
     def test_render_color_section_without_selected_obj_does_not_crash(self):
-        # `stroke` is None when sel_count > 0 but no selected_obj is resolvable;
-        # line 149 called `stroke.get(...)` unguarded -> AttributeError.
+        # `brushpath` is None when sel_count > 0 but no selected_obj is resolvable;
+        # line 149 called `brushpath.get(...)` unguarded -> AttributeError.
         out = render_color_section(
             pygame.Surface((400, 600)),
             (_Font(), _Font(), _Font()),
@@ -92,15 +92,15 @@ class TestPanelClickRegressions(unittest.TestCase):
             "fill_swatch_rects": [],
         }
         ctx = types.SimpleNamespace(
-            tool_mode="selection",
+            tool_mode="edit",
             selection_submode="transform",
-            selected_strokes={0},
+            selected_brushpaths={0},
             selected_curve=None,
             color_target="stroke",
-            strokes=[{}],
+            brushpaths=[{}],
             state=state,
-            _stroke_components=lambda _s: [],
-            STROKE_SWATCHES=[],
+            _brushpath_components=lambda _s: [],
+            COLOR_SWATCHES=[],
             FILL_SWATCHES=[],
         )
         with mock.patch.object(

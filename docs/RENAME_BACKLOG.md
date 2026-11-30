@@ -22,7 +22,7 @@
 |---|---|---|---|---|---|
 | R-01 | `tool_mode="selection"`, "Selection mode" | `tool_mode="edit"`, **Edit mode** | `tool_commands.py:14`, `app_state.py`, `README.md:36,51`, `SHORTCUTS_STATUS.md:30` | Rename the mode value and user-facing name only. Do **not** rename `selection_submode` until the submode naming is settled. | Applied |
 | R-02 | workspace value `"draw"` | workspace value `"canvas"` | `tool_commands.py:9–14`, `app_state.py:58,277`, `scene_state.py:24–45`, `views/menu.py` | **Draw** remains a Canvas subsection, not a workspace. Library remains `library`; it stops being a peer of Draw in this sense. Render document in Canvas and the shape store in Library. | Applied |
-| R-03 | domain `stroke` | **brushpath** | `strokes.py`, selection/state fields, docs, tests | Includes `strokes` → `brushpaths`, `selected_strokes` → `selected_brushpaths`, `stroke_color` → `brushpath_color`, `stroke_width` → `brushpath_width`, `active_stroke` → `active_brushpath`. Cairo `stroke()` / outline-style wording stays in the renderer only. | Applied; persistence aliases retained |
+| R-03 | domain `stroke` **as the geometric object** | **brushpath** | `strokes.py`, selection/state fields, docs, tests | Includes `strokes` → `brushpaths`, `selected_strokes` → `selected_brushpaths`, `active_stroke` → `active_brushpath`, `stroke_mode` → `brushpath_mode`. The appearance fields were renamed in R-03 first and corrected back in R-14 (2026-11-30): `stroke_color` / `stroke_width` name the **stroke** a brushpath carries. | Applied; persistence aliases retained |
 | R-04 | `brushmark` | **brushpath** | Q7/Q9 notes; `bezier.py`, docs | `brushmark` was the interim Q7 choice and is superseded. | Applied |
 | R-05 | `raw stroke` | **sketch** | `bezier.py:291`, comments/docs | Keep the raw tracked movement distinct from the traced brushpath. | Applied |
 | R-06 | "stroke mode" / `stroke_mode` | **brushpath mode** / `brushpath_mode` | Q7 follow-up, style panels, docs | Use **transform mode** for whole-shape styling. `color_target` is retired as a domain concept. | Applied |
@@ -33,10 +33,12 @@
 | R-11 | `_close_path_if_needed` | closing-brushpath/shape naming, e.g. `close_shape_if_needed` | `strokes.py:809–831` | Verb **closing** is decided. Verify against the node-revisit rule before applying. | Applied |
 | R-12 | README "Snap & merge" | **snapping + joining** | `README.md#How it works` | Also restate closed-shape endpoint wording as **closing** ending further joining. | Applied |
 | R-13 | user-facing `Apply` | **Bake styles** | `panel_domain_effects.py:256`, `icons.py:64` | There is no Apply button; do not introduce `apply` as user-facing language. | Applied |
+| R-14 | `brushpath_color` / `brushpath_width` | **`stroke_color` / `stroke_width`** | Domain correction 2026-11-30: *"brush path and stroke are not interchangable, a brushpath can have a stroke (ie a color and thickness)"*. The colour + thickness belong to the **stroke**, not to the brushpath. Also renames the colour tab "Brushpath" → **"Stroke"**, the width field "Brushpath width" → **"Stroke width"**, the colour-tab runtime value `"brushpath"` → `"stroke"`, and the swatch/field identities. Legacy persisted keys `brushpath_color` / `brushpath_width` stay readable. | Applied; legacy persisted keys retained |
 
 ### Ready rename verification notes
 
-- `stroke` is the only intentionally retained word in the renderer's outline-style API; it is not a domain alias. SVG CSS keys are also retained as SVG vocabulary.
+- `stroke` is a canonical domain noun for the colour + thickness a brushpath carries (2026-11-30 correction). The renderer and SVG use the same word with the same meaning, so they are no longer a terminology exception.
+- `stroke` as a name for the *geometric object* stays retired (`strokes`, `selected_strokes`, `active_stroke`, `stroke_mode`, "raw stroke").
 - `brushpath` is the base unit; `shape` may be one or many connected brushpaths.
 - `node` is the draggable on-curve dot; `end node` is cut-created; `corner` records a join, not a sharp angle.
 - Renaming `selected_curve` / `selected_curves` is **not** in R-03; see B-01.
@@ -60,7 +62,7 @@ All B-01–B-13 below were formally deferred on 2026-11-29 (except the style/mod
 | ID | Blocked area | Why blocked | Affected names | Status |
 |---|---|---|---|---|
 | B-01 | `curve` / `component` / selectable sub-piece | Used for a cubic piece, a whole brushpath and a selectable sub-piece; no canonical name chosen. | `selected_curve`, `selected_curves`, "Curve mode", "Split curve", component fields | Deferred; owner TBD; review TBD |
-| B-02 | Effects family label | "stroke styles / effects" was said before `stroke` was retired. "Brushpath styles", "Effects" and others remain candidates. | `wave_*` namespace in `app_state.py:127–133` and effect panels; module/UI labels | Deferred; owner TBD; review TBD |
+| B-02 | Effects family label | "stroke styles / effects" was said before the 2026-11-30 brushpath/stroke correction. With **stroke** a live domain term again, the label needs re-confirmation; "Brushpath styles", "Effects" and others remain candidates. | `wave_*` namespace in `app_state.py:127–133` and effect panels; module/UI labels | Deferred; owner TBD; review TBD |
 | B-03 | Fill kinds and "has a fill" | Decided (2026-11-29): shape may have solid/gradient/pattern fills; “has a fill” = any visible fill present (not none/invisible/transparent). | `fill_color`, `fill_gradient`, `fill_pattern`, `stroke_has_fill`, shape fill invariant | Decided (actionable for Phase 8). |
 | B-04 | Cut / razor / split terminology | The inserted point is an **end node**, but the action name is open. | "Split curve", cutter function names, docs | Deferred; owner TBD; review TBD |
 | B-05 | Gap semantics | Total opening vs per-side trim and the multi-gap rule were not answered. | `cut_gap / 2.0` in `cutter_commit.py:29`, gap wording | Deferred; owner TBD; review TBD |

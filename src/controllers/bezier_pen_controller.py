@@ -10,9 +10,9 @@ def cancel(tools):
     tools.bezier_pen = None
 
 
-def finish(tools, document, selection, push_undo, new_stroke,
-           close_path_if_needed, merge_connected_strokes, close_path=False):
-    """Finalize active Bezier pen path into a stroke. Returns True if created."""
+def finish(tools, document, selection, push_undo, new_brushpath,
+           close_shape_if_needed, join_brushpaths, close_path=False):
+    """Finalize active Bezier pen path into a brushpath. Returns True if created."""
     bp = tools.bezier_pen
     tools.bezier_pen = None
     if not bp:
@@ -34,7 +34,7 @@ def finish(tools, document, selection, push_undo, new_stroke,
         return False
     push_undo()
     algo_name = "pen"
-    st = new_stroke(segs, algorithm=algo_name)
+    st = new_brushpath(segs, algorithm=algo_name)
     st["components"] = [{
         "raw_points": [tuple(a["pt"]) for a in anchors],
         "draw_max_points": len(anchors),
@@ -42,10 +42,11 @@ def finish(tools, document, selection, push_undo, new_stroke,
         "segs": list(segs),
     }]
     if close_path and n >= 3:
-        st = close_path_if_needed(st)
-    document.strokes.append(st)
-    document.strokes = merge_connected_strokes(document.strokes)
-    selection.selected_strokes.clear()
+        st = close_shape_if_needed(st)
+    document.brushpaths.append(st)
+    if tools.join_on_snap:
+        document.brushpaths = join_brushpaths(document.brushpaths)
+    selection.selected_brushpaths.clear()
     selection.selected_point = None
     selection.selected_curve = None
     selection.selected_curves.clear()
@@ -100,13 +101,13 @@ def near_first(tools, pos, radius=10.0):
     return math.hypot(pos[0] - first[0], pos[1] - first[1]) <= radius
 
 
-def commit_or_cancel(tools, document, selection, push_undo, new_stroke,
-                     close_path_if_needed, merge_connected_strokes):
+def commit_or_cancel(tools, document, selection, push_undo, new_brushpath,
+                     close_shape_if_needed, join_brushpaths):
     """Finish open bezier pen path if drawable, else cancel."""
     if tools.bezier_pen is None:
         return False
     if len((tools.bezier_pen or {}).get("anchors") or []) >= 2:
-        return finish(tools, document, selection, push_undo, new_stroke,
-                      close_path_if_needed, merge_connected_strokes, close_path=False)
+        return finish(tools, document, selection, push_undo, new_brushpath,
+                      close_shape_if_needed, join_brushpaths, close_path=False)
     cancel(tools)
     return False

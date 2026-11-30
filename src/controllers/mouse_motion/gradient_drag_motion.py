@@ -4,15 +4,15 @@ import config as cfg
 
 
 def gradient_drag_move(ctx, event):
-    if ctx.tool_mode == "selection" and ctx.gradient_drag is not None and ctx.selected_strokes and pygame.mouse.get_pressed()[0]:
+    if ctx.tool_mode == "edit" and ctx.gradient_drag is not None and ctx.selected_brushpaths and pygame.mouse.get_pressed()[0]:
         cpos = ctx.clamp_to_canvas(event.pos)
         gd = ctx.gradient_drag
         ghandle = gd.get("handle")
         gtype = gd.get("grad_type")
-        for si in list(gd.get("stroke_is") or []):
-            if not (0 <= si < len(ctx.strokes)):
+        for si in list(gd.get("brushpath_is") or []):
+            if not (0 <= si < len(ctx.brushpaths)):
                 continue
-            st = ctx.strokes[si]
+            st = ctx.brushpaths[si]
             fg = st.get("fill_gradient") if isinstance(st, dict) else None
             try:
                 fg = ctx.get_fill_gradient(st) or fg
@@ -89,10 +89,10 @@ def gradient_drag_move(ctx, event):
                     pass
                 st["fill_gradient"] = fg2
         # keep UI fill ctx.state in sync for primary gradient
-        if ctx.selected_strokes:
+        if ctx.selected_brushpaths:
             try:
-                _ps = sorted(ctx.selected_strokes)[0]
-                if 0 <= _ps < len(ctx.strokes):
+                _ps = sorted(ctx.selected_brushpaths)[0]
+                if 0 <= _ps < len(ctx.brushpaths):
                     ctx.refresh_selection_ui_state(_ps)
             except Exception:
                 pass

@@ -28,8 +28,8 @@ from views.panel_sections import (  # noqa: E402
 from views.widgets import Button, Slider, make_fonts  # noqa: E402
 
 
-def _stroke():
-    return m.new_stroke([((10, 10), (30, 10), (50, 40), (70, 40))])
+def _brushpath():
+    return m.new_brushpath([((10, 10), (30, 10), (50, 40), (70, 40))])
 
 
 def _base_state(obj=None, submode="transform", bbox=None):
@@ -40,7 +40,7 @@ def _base_state(obj=None, submode="transform", bbox=None):
     cut_slider = Slider(cfg.PANEL_X + 20, 0, cfg.PANEL_W - 40, 0, 20, 0)
     cut_slider.track.width = 0
     state = {
-        "tool_mode": "selection",
+        "tool_mode": "edit",
         "max_points": 4,
         "boost_points": False,
         "NORMAL_MAX_POINTS": 5,
@@ -49,10 +49,10 @@ def _base_state(obj=None, submode="transform", bbox=None):
         "width_slider": width_slider,
         "cut_gap_slider": cut_slider,
         "buttons": {"boost": boost, "actions": []},
-        "stroke_count": 1 if obj is not None else 0,
-        "selected_strokes": {0} if obj is not None else set(),
+        "brushpath_count": 1 if obj is not None else 0,
+        "selected_brushpaths": {0} if obj is not None else set(),
         "selected_obj": obj,
-        "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.STROKE_SWATCHES],
+        "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.COLOR_SWATCHES],
         "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.FILL_SWATCHES],
         "color_target": "stroke",
         "picker_h": 10.0, "picker_s": 0.5, "picker_v": 0.8,
@@ -64,7 +64,7 @@ def _base_state(obj=None, submode="transform", bbox=None):
         "nofill_rect": pygame.Rect(0, 0, 0, 0),
         "selection_submode": submode,
         "nodes_toggle_rect": pygame.Rect(0, 0, 0, 0),
-        "draw_tool": "pen", "draw_shape": "freehand",
+        "draw_tool": "brush", "draw_shape": "brush",
         "trace_algorithm": "fit", "snap_enabled": True,
         "reference_image": None, "cut_gap": 0,
         "panel_scroll": 0, "selection_bbox": bbox,
@@ -132,7 +132,7 @@ class TestSectionState(unittest.TestCase):
 
 class TestHeaderClicks(_RenderMixin, unittest.TestCase):
     def _transform_state(self, sections=None):
-        state = _base_state(obj=_stroke(), bbox=(10, 10, 70, 40))
+        state = _base_state(obj=_brushpath(), bbox=(10, 10, 70, 40))
         if sections is not None:
             state["panel_sections"] = dict(sections)
         return self.render(state)
@@ -176,7 +176,7 @@ class TestHeaderClicks(_RenderMixin, unittest.TestCase):
 
 class TestCollapsedRendering(_RenderMixin, unittest.TestCase):
     def test_collapsed_body_hit_rects_are_cleared(self):
-        state = _base_state(obj=set_appearance(_stroke(), shadow={"blur": 8}),
+        state = _base_state(obj=set_appearance(_brushpath(), shadow={"blur": 8}),
                             bbox=(10, 10, 70, 40))
         state["panel_sections"] = {"selection_appearance": False,
                                    "selection_transform": False,
@@ -188,7 +188,7 @@ class TestCollapsedRendering(_RenderMixin, unittest.TestCase):
             self.assertEqual(state.get(key), pygame.Rect(0, 0, 0, 0), key)
 
     def test_expanding_body_restores_hit_rects(self):
-        state = _base_state(obj=set_appearance(_stroke(), shadow={"blur": 8}),
+        state = _base_state(obj=set_appearance(_brushpath(), shadow={"blur": 8}),
                             bbox=(10, 10, 70, 40))
         state["panel_sections"] = {"selection_appearance": True,
                                    "selection_transform": True,
@@ -200,7 +200,7 @@ class TestCollapsedRendering(_RenderMixin, unittest.TestCase):
 
     def test_collapsing_sections_reduces_content_height(self):
         def content_bottom(sections):
-            state = _base_state(obj=_stroke(), bbox=(10, 10, 70, 40))
+            state = _base_state(obj=_brushpath(), bbox=(10, 10, 70, 40))
             state["panel_sections"] = dict(sections)
             self.render(state)
             return state["panel_content_bottom"]
@@ -212,14 +212,14 @@ class TestCollapsedRendering(_RenderMixin, unittest.TestCase):
     def test_focused_transform_field_renders_without_error(self):
         # Double-click entry sets xform_field_focus; the highlighted branch must
         # use a real config colour (BUTTON_ACTIVE_BG was never defined).
-        state = _base_state(obj=_stroke(), bbox=(10, 10, 70, 40))
+        state = _base_state(obj=_brushpath(), bbox=(10, 10, 70, 40))
         state["xform_field_focus"] = "x"
         state["xform_field_buffer"] = "12.5"
         self.render(state)
         self.assertGreater(state["xform_x_rect"].w, 0)
 
     def test_stale_header_rects_are_dropped_between_renders(self):
-        state = _base_state(obj=_stroke(), bbox=(10, 10, 70, 40))
+        state = _base_state(obj=_brushpath(), bbox=(10, 10, 70, 40))
         self.render(state)
         self.assertIn("selection_transform", state["panel_section_rects"])
 
@@ -236,7 +236,7 @@ class TestCollapsedRendering(_RenderMixin, unittest.TestCase):
         for key in ("selection_transform", "curve_styles", "selection_appearance"):
             for value in (True, False):
                 with self.subTest(section=key, expanded=value):
-                    obj = _stroke()
+                    obj = _brushpath()
                     state = _base_state(obj=obj, bbox=(10, 10, 70, 40))
                     state["panel_sections"] = {key: value}
                     self.render(state)

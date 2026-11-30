@@ -21,7 +21,7 @@ def _handle_panel_click_a(ctx, event):
     return None
 
 def tool_options_typed(tools, selection, document, drag, ui, state, event,
-                       push_undo, new_stroke, clamp, bucket_pick,
+                       push_undo, new_brushpath, clamp, bucket_pick,
                        set_bucket_color, bezier_commit_or_cancel,
                        commit_xform_field, btn_boost, slider,
                        boost_max_points, normal_max_points,
@@ -29,7 +29,7 @@ def tool_options_typed(tools, selection, document, drag, ui, state, event,
     rects = rects_from_state(state)
     _matched = False
     # Right panel interactions
-    if ui.xform_field_focus is not None and tools.tool_mode == "selection" and selection.selection_submode == "transform":
+    if ui.xform_field_focus is not None and tools.tool_mode == "edit" and selection.selection_submode == "transform":
         _matched = True
         _xform_all = ("xform_x_rect", "xform_y_rect", "xform_w_rect", "xform_h_rect", "xform_r_rect",
                       "xform_xm_rect", "xform_xp_rect", "xform_ym_rect", "xform_yp_rect",
@@ -52,6 +52,8 @@ def tool_options_typed(tools, selection, document, drag, ui, state, event,
         if not handled_draw_panel:
             if rects.get("snap_toggle_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
                 tools.snap_enabled = not tools.snap_enabled
+            elif rects.get("join_snap_toggle_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
+                tools.join_on_snap = not tools.join_on_snap
             elif rects.get("bucket_sv_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
                 bucket_pick(state["bucket_sv_rect"], event.pos, "sv")
                 ui.bucket_picker_drag = "sv"
@@ -66,10 +68,10 @@ def tool_options_typed(tools, selection, document, drag, ui, state, event,
             elif any(state.get(k, pygame.Rect(0, 0, 0, 0)).collidepoint(event.pos)
                      for k in ("draw_tool_prev_rect", "draw_tool_next_rect")):
                 _dtdir = -1 if rects.get("draw_tool_prev_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) else 1
-                _dtools = ["pen", "eraser", "bucket", "cutter"]
-                _cur_dt = tools.draw_tool if tools.draw_tool in _dtools else "pen"
+                _dtools = ["brush", "eraser", "bucket", "cutter"]
+                _cur_dt = tools.draw_tool if tools.draw_tool in _dtools else "brush"
                 tools.draw_tool = _dtools[(_dtools.index(_cur_dt) + _dtdir) % len(_dtools)]
-                if tools.draw_tool != "pen" and tools.bezier_pen is not None:
+                if tools.draw_tool != "brush" and tools.bezier_pen is not None:
                     bezier_commit_or_cancel()
                 if tools.draw_tool == "cutter":
                     drag.cutting = False; drag.cut_points = []
@@ -77,7 +79,7 @@ def tool_options_typed(tools, selection, document, drag, ui, state, event,
                 picked_shape = False
                 for key, r in state.get("draw_shape_rects", {}).items():
                     if r.collidepoint(event.pos):
-                        if tools.bezier_pen is not None and not (tools.draw_tool == "pen" and key == "pen"):
+                        if tools.bezier_pen is not None and not (tools.draw_tool == "brush" and key == "pen"):
                             bezier_commit_or_cancel()
                         if key == "rect":
                             tools.draw_shape = tools.rect_variant
@@ -94,7 +96,7 @@ def tool_options_typed(tools, selection, document, drag, ui, state, event,
                         _algos = [k for k, _ in TRACE_ALGORITHMS]
                         _cur = tools.trace_algorithm if tools.trace_algorithm in _algos else _algos[0]
                         tools.trace_algorithm = _algos[(_algos.index(_cur) + _adir) % len(_algos)]
-    elif tools.tool_mode == "selection" and any(
+    elif tools.tool_mode == "edit" and any(
         state.get(k, pygame.Rect(0, 0, 0, 0)).collidepoint(event.pos)
         for k in ("nodes_mode_prev_rect", "nodes_mode_next_rect")
     ):
@@ -103,18 +105,18 @@ def tool_options_typed(tools, selection, document, drag, ui, state, event,
         _modes = ["transform", "nodes", "curve"]
         _cur = selection.selection_submode if selection.selection_submode in _modes else "transform"
         selection.selection_submode = _modes[(_modes.index(_cur) + _mdir) % len(_modes)]
-        selection.selected_point = None; selection.selected_curve = None; selection.selected_curves.clear(); drag.transform_drag = None; drag.drag_last = None; drag.redrawing_curve = None
+        selection.selected_point = None; selection.selected_curve = None; selection.selected_curves.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False; drag.redrawing_curve = None
         tools.curve_cut_mode = False
     elif elevation_click(tools, selection, document, drag, rects, event, push_undo):
         _matched = True
-    elif tools.tool_mode == "selection" and selection.selection_submode == "transform" and len(selection.selected_strokes) >= 2 and (
+    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and len(selection.selected_brushpaths) >= 2 and (
         rects.get("bool_union_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) or
         rects.get("bool_intersect_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) or
         rects.get("bool_subtract_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) or
         rects.get("bool_exclude_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos)
     ):
         _matched = True
-        sel = sorted(i for i in selection.selected_strokes if 0 <= i < len(document.strokes))
+        sel = sorted(i for i in selection.selected_brushpaths if 0 <= i < len(document.brushpaths))
         if len(sel) >= 2:
             bool_key = next(
                 k for k in ("bool_union_rect", "bool_intersect_rect",
@@ -129,23 +131,23 @@ def tool_options_typed(tools, selection, document, drag, ui, state, event,
             }[bool_key]
             try:
                 from models.boolean import boolean_result
-                result = boolean_result([document.strokes[i] for i in sel], op=op)
+                result = boolean_result([document.brushpaths[i] for i in sel], op=op)
             except Exception:
                 result = None
             if result:
                 result_segs, result_comps, result_corners = result
                 push_undo()
-                primary = document.strokes[sel[0]]
+                primary = document.brushpaths[sel[0]]
                 fill_col = primary.get("fill_color") if isinstance(primary, dict) else None
                 fill_grad = copy.deepcopy(primary.get("fill_gradient")) if isinstance(primary, dict) and primary.get("fill_gradient") is not None else None
                 if fill_col is None and fill_grad is None:
                     fill_col = (0.45, 0.72, 1.0, 1.0)
-                new_st = new_stroke(
+                new_st = new_brushpath(
                     result_segs,
                     stroke_color=(0.0, 0.0, 0.0, 0.0),
                     stroke_width=0.0,
                     fill_color=fill_col,
-                    corner_anchors=result_corners,
+                    corner_nodes=result_corners,
                     algorithm="fit",
                 )
                 if fill_grad is not None:
@@ -155,10 +157,10 @@ def tool_options_typed(tools, selection, document, drag, ui, state, event,
                 if result_comps:
                     new_st["components"] = result_comps
                 for i in reversed(sel):
-                    del document.strokes[i]
-                document.strokes.append(new_st)
-                selection.selected_strokes = {len(document.strokes) - 1}
-                selection.selected_point = None; selection.selected_curve = None; selection.selected_curves.clear(); drag.transform_drag = None; drag.drag_last = None; drag.pending_transform_toggle = None
+                    del document.brushpaths[i]
+                document.brushpaths.append(new_st)
+                selection.selected_brushpaths = {len(document.brushpaths) - 1}
+                selection.selected_point = None; selection.selected_curve = None; selection.selected_curves.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False; drag.pending_transform_toggle = None
     return 'continue' if _matched else None
 
 
@@ -171,11 +173,11 @@ def _handle_panel_click_a_p1(ctx, event):
         for obj, names in (
             (s.tools, ('tool_mode', 'draw_tool', 'draw_shape', 'rect_variant',
                        'ellipse_variant', 'max_points_per_curve', 'boost_points',
-                       'snap_enabled', 'curve_cut_mode', 'trace_algorithm',
+                       'snap_enabled', 'join_on_snap', 'curve_cut_mode', 'trace_algorithm',
                        'bezier_pen')),
-            (s.selection, ('selected_strokes', 'selected_point', 'selected_curve',
+            (s.selection, ('selected_brushpaths', 'selected_point', 'selected_curve',
                            'selected_curves', 'selection_submode')),
-            (s.document, ('strokes', 'reference_image', 'reference_error')),
+            (s.document, ('brushpaths', 'reference_image', 'reference_error')),
             (s.drag, ('drag_last', 'pending_transform_toggle', 'cut_points',
                       'cutting', 'transform_drag', 'redrawing_curve')),
             (s.ui, ('xform_field_focus', 'bucket_picker_drag', 'ref_opacity_drag',
@@ -186,7 +188,7 @@ def _handle_panel_click_a_p1(ctx, event):
                     setattr(obj, name, getattr(ctx, name))
     return tool_options_typed(
         s.tools, s.selection, s.document, s.drag, s.ui, ctx.state, event,
-        getattr(ctx, 'push_undo', None), getattr(ctx, 'new_stroke', None),
+        getattr(ctx, 'push_undo', None), getattr(ctx, 'new_brushpath', None),
         getattr(ctx, 'clamp', None), getattr(ctx, 'bucket_pick', None),
         getattr(ctx, 'set_bucket_color', None),
         getattr(ctx, '_bezier_pen_commit_or_cancel', None),

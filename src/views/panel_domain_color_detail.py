@@ -61,11 +61,11 @@ APPEAR_KEYS = ("obj_opacity_rect", "shadow_toggle_rect", "shadow_blur_minus_rect
 
 def render_color_tail_section(
     screen, fonts, mouse_pos, state, x, y, _button, _queue_tip, help_lines,
-    sel_strokes, sel_count, submode, sel_stroke,
+    sel_brushpaths, sel_count, submode, sel_brushpath,
     stroke_color_enabled=True, fill_enabled=True,
-    component_stroke_enabled=False, shape_style_enabled=True,
+    component_brushpath_enabled=False, shape_style_enabled=True,
     color_target='stroke', has_fill_now=False,
-    comp_style_target=None, stroke=None,
+    comp_style_target=None, brushpath=None,
     fill_pat=None, fill_grad=None, cur_color=None, display_color=None,
     ph=0.0, ps=0.0, pv=0.0,
 ):
@@ -94,7 +94,7 @@ def render_color_tail_section(
             fill_mode = "pattern"
         elif fill_grad is not None:
             fill_mode = str(fill_grad.get("type", "linear"))
-        elif stroke is not None and stroke.get("fill_color") is not None:
+        elif brushpath is not None and brushpath.get("fill_color") is not None:
             fill_mode = "solid"
         fill_labels = {
             "none": "None", "solid": "Solid", "linear": "Linear", "radial": "Radial",
@@ -321,7 +321,7 @@ def render_color_tail_section(
         y += 2
 
     # Preset swatches
-    presets = STROKE_SWATCHES
+    presets = COLOR_SWATCHES
     sw = 26
     publish_rect(state, "stroke_swatch_rects", [pygame.Rect(0, 0, 0, 0) for _ in presets])
     publish_rect(state, "fill_swatch_rects", [pygame.Rect(0, 0, 0, 0) for _ in presets])
@@ -350,28 +350,28 @@ def render_color_tail_section(
         publish_rect(state, "sv_rect", pygame.Rect(0, 0, 0, 0))
         publish_rect(state, "hue_rect", pygame.Rect(0, 0, 0, 0))
         publish_rect(state, "alpha_rect", pygame.Rect(0, 0, 0, 0))
-        publish_rect(state, "stroke_swatch_rects", [pygame.Rect(0, 0, 0, 0) for _ in STROKE_SWATCHES])
-        publish_rect(state, "fill_swatch_rects", [pygame.Rect(0, 0, 0, 0) for _ in STROKE_SWATCHES])
+        publish_rect(state, "stroke_swatch_rects", [pygame.Rect(0, 0, 0, 0) for _ in COLOR_SWATCHES])
+        publish_rect(state, "fill_swatch_rects", [pygame.Rect(0, 0, 0, 0) for _ in COLOR_SWATCHES])
         publish_rect(state, "fill_type_rects", {})
         publish_rect(state, "fill_stop_rects", {})
         publish_rect(state, "fill_stop_add_rect", pygame.Rect(0, 0, 0, 0))
         publish_rect(state, "fill_stop_remove_rect", pygame.Rect(0, 0, 0, 0))
         publish_rect(state, "fill_stop_pos_rect", pygame.Rect(0, 0, 0, 0))
-    elif component_stroke_enabled and not fill_enabled:
-        # only stroke color editable for selected curve; fill swatches/controls off
-        publish_rect(state, "fill_swatch_rects", [pygame.Rect(0, 0, 0, 0) for _ in STROKE_SWATCHES])
+    elif component_brushpath_enabled and not fill_enabled:
+        # only the stroke colour is editable for the selected brushpath; fill swatches/controls off
+        publish_rect(state, "fill_swatch_rects", [pygame.Rect(0, 0, 0, 0) for _ in COLOR_SWATCHES])
         publish_rect(state, "fill_type_rects", {})
         publish_rect(state, "fill_stop_rects", {})
         publish_rect(state, "fill_stop_add_rect", pygame.Rect(0, 0, 0, 0))
         publish_rect(state, "fill_stop_remove_rect", pygame.Rect(0, 0, 0, 0))
         publish_rect(state, "fill_stop_pos_rect", pygame.Rect(0, 0, 0, 0))
-    state["component_style_target"] = comp_style_target if component_stroke_enabled else None
+    state["component_style_target"] = comp_style_target if component_brushpath_enabled else None
 
-    sel_label = "-" if sel_count == 0 else (str(next(iter(sel_strokes)) + 1) if sel_count == 1 else f"{sel_count}")
-    stats = font_small.render(f"Strokes: {state['stroke_count']} | Selected: {sel_label}", True, MUTED_COLOR)
+    sel_label = "-" if sel_count == 0 else (str(next(iter(sel_brushpaths)) + 1) if sel_count == 1 else f"{sel_count}")
+    stats = font_small.render(f"Brushpaths: {state['brushpath_count']} | Selected: {sel_label}", True, MUTED_COLOR)
     screen.blit(stats, (x, y)); y += 20
     submode = state.get("selection_submode", "transform")
-    return {"y": y, "help_lines": help_lines, "sel_stroke": sel_stroke, "submode": submode}
+    return {"y": y, "help_lines": help_lines, "sel_brushpath": sel_brushpath, "submode": submode}
 
 
 def _part_c2_tail(c):
@@ -379,11 +379,11 @@ def _part_c2_tail(c):
     _sync_in(c)
     out = render_color_tail_section(
         c.screen, c.fonts, c.mouse_pos, c.state, c.x, c.y, c._button, c._queue_tip, c.help_lines,
-        c.sel_strokes, c.sel_count, c.submode, c.sel_stroke,
+        c.sel_brushpaths, c.sel_count, c.submode, c.sel_brushpath,
         getattr(c, 'stroke_color_enabled', True), getattr(c, 'fill_enabled', True),
-        getattr(c, 'component_stroke_enabled', False), getattr(c, 'shape_style_enabled', True),
+        getattr(c, 'component_brushpath_enabled', False), getattr(c, 'shape_style_enabled', True),
         getattr(c, 'color_target', 'stroke'), getattr(c, 'has_fill_now', False),
-        getattr(c, 'comp_style_target', None), getattr(c, 'stroke', None),
+        getattr(c, 'comp_style_target', None), getattr(c, 'brushpath', None),
         getattr(c, 'fill_pat', None), getattr(c, 'fill_grad', None),
         getattr(c, 'cur_color', None), getattr(c, 'display_color', None),
         getattr(c, 'ph', 0.0), getattr(c, 'ps', 0.0), getattr(c, 'pv', 0.0),

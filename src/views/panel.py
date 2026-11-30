@@ -8,13 +8,13 @@ import config as cfg
 from config import *
 
 import models as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
     globals().setdefault(_n, getattr(_dep, _n))
 import views.canvas as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'icons', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'icons', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
@@ -77,7 +77,7 @@ def draw_panel(screen, fonts, mouse_pos, state):
     elif tm == "eyedropper":
         title_text = "Eyedropper"
     else:
-        title_text = "Selection"
+        title_text = "Edit mode"
     title = font_title.render(title_text, True, TEXT_COLOR)
     screen.blit(title, (x, y))
     y += 36
@@ -190,11 +190,11 @@ def draw_marker_dropdown(screen, fonts, mouse_pos, state):
         get_markers = lambda s: {"start": "none", "end": "none"}
 
     current = "none"
-    strokes = state.get("strokes") or []
-    sel = sorted(i for i in (state.get("selected_strokes") or set()) if isinstance(i, int) and 0 <= i < len(strokes))
+    brushpaths = state.get("brushpaths") or []
+    sel = sorted(i for i in (state.get("selected_brushpaths") or set()) if isinstance(i, int) and 0 <= i < len(brushpaths))
     if sel:
         try:
-            current = str(get_markers(strokes[sel[0]]).get(which, "none"))
+            current = str(get_markers(brushpaths[sel[0]]).get(which, "none"))
         except Exception:
             current = "none"
 

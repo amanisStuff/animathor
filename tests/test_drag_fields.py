@@ -144,30 +144,30 @@ class TestDragFieldWidget(unittest.TestCase):
 class TestWaveFieldDrag(unittest.TestCase):
     def _ctx(self):
         rect = pygame.Rect(100, 100, 200, cfg.DRAG_FIELD_H)
-        stroke = {"components": [default_wave_params()]}
+        brushpath = {"components": [default_wave_params()]}
         return types.SimpleNamespace(
             state={
                 "wave_slider_rects": {"frequency": (rect, 0.0, 10.0)},
                 "wave_active_index": 0,
             },
-            tool_mode="selection",
-            selected_strokes={0},
+            tool_mode="edit",
+            selected_brushpaths={0},
             selected_curve=(0, 0),
             selection_submode="curve",
             color_target="stroke",
             wave_formula_focus=False,
-            strokes=[stroke],
+            brushpaths=[brushpath],
             clamp=clamp,
             wave_custom_drag=None,
             wave_slider_drag=None,
-            _stroke_components=lambda s: s["components"],
+            _brushpath_components=lambda s: s["components"],
             _get_distortion_style=_get_distortion_style,
             _set_distortion_style=lambda comp, style, wi: comp.update(
                 {"styles": [style]}),
         )
 
     def _frequency(self, ctx):
-        return _get_distortion_style(ctx.strokes[0]["components"][0], 0)[
+        return _get_distortion_style(ctx.brushpaths[0]["components"][0], 0)[
             "frequency"]
 
     def test_click_keeps_the_current_frequency(self):
@@ -207,8 +207,8 @@ class TestOpacityFieldDrag(unittest.TestCase):
             ref_opacity_drag=True,
             reference_image={"opacity": 0.6},
             obj_opacity_drag=False,
-            selected_strokes=set(),
-            strokes=[],
+            selected_brushpaths=set(),
+            brushpaths=[],
             set_appearance=None,
             bucket_picker_drag=None,
             ref_drag=None,
@@ -227,10 +227,10 @@ class TestOpacityFieldDrag(unittest.TestCase):
                 "alpha_drag_start": (150, 0.8),
                 "color_target": "fill",
             },
-            selected_strokes={0},
+            selected_brushpaths={0},
             selected_curve=None,
             selection_submode="transform",
-            strokes=[{"fill_color": (0.1, 0.2, 0.3, 1.0)}],
+            brushpaths=[{"fill_color": (0.1, 0.2, 0.3, 1.0)}],
             color_target="fill",
             picker_drag_sv=False,
             picker_drag_hue=False,
@@ -241,12 +241,12 @@ class TestOpacityFieldDrag(unittest.TestCase):
             clamp=clamp,
             color_alpha=color_alpha,
             set_color_alpha=set_color_alpha,
-            get_fill_gradient=lambda _stroke: None,
+            get_fill_gradient=lambda _brushpath: None,
         )
 
         color_picker_drag_move(ctx, _event(pygame.MOUSEMOTION, (100, 110)))
 
-        self.assertAlmostEqual(ctx.strokes[0]["fill_color"][3], 0.55)
+        self.assertAlmostEqual(ctx.brushpaths[0]["fill_color"][3], 0.55)
 
 
 class TestDragFieldLayout(unittest.TestCase):

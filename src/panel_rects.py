@@ -61,24 +61,25 @@ RECT_DOMAINS = {
     "fill_stop_remove_rect": "gradient_stops", "fill_stop_pos_rect": "gradient_stops",
     "pattern_type_rect": "gradient_stops",
     "pattern_size_minus_rect": "gradient_stops", "pattern_size_plus_rect": "gradient_stops",
-    # stroke style
-    "marker_start_rect": "stroke_style", "marker_end_rect": "stroke_style",
-    "marker_dropdown_rect": "stroke_style", "marker_dropdown_item_rects": "stroke_style",
-    "width_profile_prev_rect": "stroke_style", "width_profile_next_rect": "stroke_style",
-    "cap_prev_rect": "stroke_style", "cap_next_rect": "stroke_style",
-    "join_prev_rect": "stroke_style", "join_next_rect": "stroke_style",
-    "dash_prev_rect": "stroke_style", "dash_next_rect": "stroke_style",
-    "obj_opacity_rect": "stroke_style", "shadow_toggle_rect": "stroke_style",
-    "shadow_blur_minus_rect": "stroke_style", "shadow_blur_plus_rect": "stroke_style",
-    # effects (wave / displacement / repeat)
+    # brushpath style
+    "marker_start_rect": "brushpath_style", "marker_end_rect": "brushpath_style",
+    "marker_dropdown_rect": "brushpath_style", "marker_dropdown_item_rects": "brushpath_style",
+    "width_profile_prev_rect": "brushpath_style", "width_profile_next_rect": "brushpath_style",
+    "cap_prev_rect": "brushpath_style", "cap_next_rect": "brushpath_style",
+    "join_prev_rect": "brushpath_style", "join_next_rect": "brushpath_style",
+    "dash_prev_rect": "brushpath_style", "dash_next_rect": "brushpath_style",
+    "obj_opacity_rect": "brushpath_style", "shadow_toggle_rect": "brushpath_style",
+    "shadow_blur_minus_rect": "brushpath_style", "shadow_blur_plus_rect": "brushpath_style",
+    # effects (wave / noise / repeat)
     "wave_toggle_rect": "effects_wave", "wave_add_rect": "effects_wave",
     "wave_remove_rect": "effects_wave", "wave_bake_rect": "effects_wave",
     "wave_formula_rect": "effects_wave", "wave_custom_box_rect": "effects_wave",
     "wave_row_rects": "effects_wave", "wave_slider_rects": "effects_wave",
     # tool options
-    "draw_tool_pen_rect": "tool_options", "draw_tool_eraser_rect": "tool_options",
+    "draw_tool_brush_rect": "tool_options", "draw_tool_eraser_rect": "tool_options",
     "draw_tool_bucket_rect": "tool_options", "draw_tool_cutter_rect": "tool_options",
     "draw_shape_rects": "tool_options", "snap_toggle_rect": "tool_options",
+    "join_snap_toggle_rect": "tool_options",
     "trace_algo_prev_rect": "tool_options", "trace_algo_next_rect": "tool_options",
     # transform inspector
     "xform_x_rect": "transform_inspector", "xform_y_rect": "transform_inspector",

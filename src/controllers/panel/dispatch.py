@@ -21,7 +21,7 @@ def tool_options(ctx, event):
 
 
 def fill_picker(ctx, event):
-    """Fill/stroke/color picker area (currently mbd_panel_b)."""
+    """Fill/brushpath/color picker area (currently mbd_panel_b)."""
     from controllers.panel.color_panel import _handle_panel_click_b
     return _handle_panel_click_b(ctx, event)
 

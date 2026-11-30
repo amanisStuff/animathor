@@ -14,10 +14,10 @@ import pygame
 
 import config as cfg
 from config import *
-from bezier import stroke_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
+from bezier import brushpath_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
 
 import models as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
@@ -25,11 +25,11 @@ for _n in dir(_dep):
 
 
 
-def _stroke_has_active_thickness(stroke):
+def _brushpath_has_active_thickness(brushpath):
 
     try:
 
-        for comp in _stroke_components(stroke):
+        for comp in _brushpath_components(brushpath):
 
             for sv in _get_distortion_styles(comp):
 
@@ -43,7 +43,7 @@ def _stroke_has_active_thickness(stroke):
 
     return False
 
-def _draw_stroke_segments(ctx, stroke, seg_indices, stroke_color, stroke_width):
+def _draw_brushpath_segments(ctx, brushpath, seg_indices, stroke_color, stroke_width):
 
     if not seg_indices:
 
@@ -51,17 +51,17 @@ def _draw_stroke_segments(ctx, stroke, seg_indices, stroke_color, stroke_width):
 
     seg_set = set(seg_indices)
 
-    if _stroke_needs_variable_width(stroke, seg_set):
+    if _brushpath_needs_variable_width(brushpath, seg_set):
 
-        _draw_variable_width_segments(ctx, stroke, seg_set, None)
+        _draw_variable_width_segments(ctx, brushpath, seg_set, None)
 
         return
 
-    segs_all = segs_of(stroke)
+    segs_all = segs_of(brushpath)
 
-    ranges = _component_ranges(stroke)
+    ranges = _component_ranges(brushpath)
 
-    comps = _stroke_components(stroke)
+    comps = _brushpath_components(brushpath)
 
 
 
@@ -91,7 +91,7 @@ def _draw_stroke_segments(ctx, stroke, seg_indices, stroke_color, stroke_width):
 
             continue
 
-        sc_i, sw_i = _effective_component_style(stroke, ci)
+        sc_i, sw_i = _effective_component_style(brushpath, ci)
 
         comp = comps[ci] if ci < len(comps) else {}
 
@@ -113,7 +113,7 @@ def _draw_stroke_segments(ctx, stroke, seg_indices, stroke_color, stroke_width):
 
         if _component_wave_enabled(comp) and len(idxs) == (min(s1, len(segs_all)) - s0):
 
-            poly = sample_distorted_component(stroke, ci)
+            poly = sample_distorted_component(brushpath, ci)
 
             if poly and len(poly) >= 2:
 
@@ -137,9 +137,9 @@ def _draw_stroke_segments(ctx, stroke, seg_indices, stroke_color, stroke_width):
 
                         ctx.close_path()
 
-                        eff_sc = sc_i if _stroke_has_component_styles(stroke) or _component_wave_enabled(comp) else stroke_color
+                        eff_sc = sc_i if _brushpath_has_component_styles(brushpath) or _component_wave_enabled(comp) else stroke_color
 
-                        eff_sw = sw_i if _stroke_has_component_styles(stroke) or _component_wave_enabled(comp) else stroke_width
+                        eff_sw = sw_i if _brushpath_has_component_styles(brushpath) or _component_wave_enabled(comp) else stroke_width
 
                         ctx.save()
 
@@ -147,7 +147,7 @@ def _draw_stroke_segments(ctx, stroke, seg_indices, stroke_color, stroke_width):
 
                         ctx.fill_preserve()
 
-                        # Stroke only top edge + caps, not the bottom baseline
+                        # Brushpath only top edge + caps, not the bottom baseline
 
                         ctx.new_path()
 
@@ -163,7 +163,7 @@ def _draw_stroke_segments(ctx, stroke, seg_indices, stroke_color, stroke_width):
 
                             ctx.set_line_width(float(eff_sw))
 
-                            apply_stroke_style(ctx, stroke, float(eff_sw))
+                            apply_brushpath_style(ctx, brushpath, float(eff_sw))
 
                             ctx.stroke()
 
@@ -195,9 +195,9 @@ def _draw_stroke_segments(ctx, stroke, seg_indices, stroke_color, stroke_width):
 
         if drew_c and not is_thickness:
 
-            eff_sc = sc_i if _stroke_has_component_styles(stroke) or _component_wave_enabled(comp) else stroke_color
+            eff_sc = sc_i if _brushpath_has_component_styles(brushpath) or _component_wave_enabled(comp) else stroke_color
 
-            eff_sw = sw_i if _stroke_has_component_styles(stroke) or _component_wave_enabled(comp) else stroke_width
+            eff_sw = sw_i if _brushpath_has_component_styles(brushpath) or _component_wave_enabled(comp) else stroke_width
 
             if eff_sw is not None and float(eff_sw) > 0.0 and color_alpha(eff_sc, 1.0) > 0.0:
 
@@ -207,7 +207,7 @@ def _draw_stroke_segments(ctx, stroke, seg_indices, stroke_color, stroke_width):
 
                 ctx.set_line_width(float(eff_sw))
 
-                apply_stroke_style(ctx, stroke, float(eff_sw))
+                apply_brushpath_style(ctx, brushpath, float(eff_sw))
 
                 ctx.stroke()
 

@@ -23,7 +23,7 @@ class RedrawDragSession(DragSession):
         keys = pygame.key.get_pressed()
         straight_line = bool(keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]) if keys else False
         shift_held = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
-        pts = ctx.advance_drawing_points(pts, cpos, ctx.strokes, ctx.snap_radius(), shift_held, straight_line, fixed_end=fixed_end)
+        pts = ctx.advance_drawing_points(pts, cpos, ctx.brushpaths, ctx.snap_radius(), shift_held, straight_line, fixed_end=fixed_end)
         rc["points"] = pts
         return True
 

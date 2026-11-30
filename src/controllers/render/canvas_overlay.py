@@ -55,7 +55,7 @@ def render_canvas_overlay(ctx):
         pygame.draw.circle(ctx.screen, CUT_COLOR, ctx.pts[0], CUT_HANDLE_RADIUS, BORDER_WIDTH)
 
     # marquee selection overlay
-    if ctx.marquee_select is not None and ctx.tool_mode == "selection":
+    if ctx.marquee_select is not None and ctx.tool_mode == "edit":
         ctx.r = normalize_rect(ctx.marquee_select["start"], ctx.marquee_select.get("current", ctx.marquee_select["start"]))
         rx1, ry1, rx2, ry2 = ctx.r
         ctx.s1 = ctx.to_screen((rx1, ry1)); s2 = ctx.to_screen((rx2, ry2))

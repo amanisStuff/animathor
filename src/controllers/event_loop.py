@@ -119,38 +119,38 @@ def process_events(ctx):
         if ctx.slider.handle_event(ctx.event):
             ctx.max_points_per_curve = ctx.slider.value
         _cut_gap_active = ((ctx.tool_mode == "draw" and ctx.draw_tool == "cutter")
-                           or (ctx.tool_mode == "selection" and ctx.curve_cut_mode))
+                           or (ctx.tool_mode == "edit" and ctx.curve_cut_mode))
         if (_cut_gap_active and ctx.cut_gap_slider.track.width > 0
                 and ctx.cut_gap_slider.handle_event(ctx.event)):
             ctx.cut_gap = ctx.cut_gap_slider.value
             ctx.state["cut_gap"] = ctx.cut_gap
         comp_style_target = None
-        if ctx.tool_mode == "selection" and ctx.selection_submode == "curve" and ctx.selected_curve and len(ctx.selected_strokes) == 1:
+        if ctx.tool_mode == "edit" and ctx.selection_submode == "curve" and ctx.selected_curve and len(ctx.selected_brushpaths) == 1:
             scv = ctx.selected_curve
-            if scv and scv[0] in ctx.selected_strokes:
+            if scv and scv[0] in ctx.selected_brushpaths:
                 comp_style_target = (scv[0], scv[1])
         point_style_target = None
-        if ctx.tool_mode == "selection" and ctx.selection_submode == "nodes" and ctx.selected_point and len(ctx.selected_strokes) == 1:
-            ctx.si = next(iter(ctx.selected_strokes))
+        if ctx.tool_mode == "edit" and ctx.selection_submode == "nodes" and ctx.selected_point and len(ctx.selected_brushpaths) == 1:
+            ctx.si = next(iter(ctx.selected_brushpaths))
             seg_i, pname = ctx.selected_point
-            if pname in ("p0", "p3") and 0 <= ctx.si < len(ctx.strokes):
+            if pname in ("p0", "p3") and 0 <= ctx.si < len(ctx.brushpaths):
                 point_style_target = (ctx.si, seg_i, pname)
-        if ctx.tool_mode == "selection" and ctx.selected_strokes and ctx.width_slider.handle_event(ctx.event):
+        if ctx.tool_mode == "edit" and ctx.selected_brushpaths and ctx.width_slider.handle_event(ctx.event):
             if ctx.selection_submode == "transform":
-                for ctx.si in ctx.selected_strokes:
-                    if 0 <= ctx.si < len(ctx.strokes):
-                        ctx.strokes[ctx.si]["stroke_width"] = float(ctx.width_slider.value)
+                for ctx.si in ctx.selected_brushpaths:
+                    if 0 <= ctx.si < len(ctx.brushpaths):
+                        ctx.brushpaths[ctx.si]["stroke_width"] = float(ctx.width_slider.value)
             elif comp_style_target is not None:
                 ctx.si, ci = comp_style_target
-                if 0 <= ctx.si < len(ctx.strokes):
-                    ctx.comps = ctx._stroke_components(ctx.strokes[ctx.si])
+                if 0 <= ctx.si < len(ctx.brushpaths):
+                    ctx.comps = ctx._brushpath_components(ctx.brushpaths[ctx.si])
                     if 0 <= ci < len(ctx.comps):
                         ctx.comps[ci]["stroke_width"] = float(ctx.width_slider.value)
-                        ctx.strokes[ctx.si]["components"] = ctx.comps
+                        ctx.brushpaths[ctx.si]["components"] = ctx.comps
             elif point_style_target is not None:
                 ctx.si, seg_i, pname = point_style_target
-                if 0 <= ctx.si < len(ctx.strokes):
-                    set_point_width(ctx.strokes[ctx.si], seg_i, pname, float(ctx.width_slider.value))
+                if 0 <= ctx.si < len(ctx.brushpaths):
+                    set_point_width(ctx.brushpaths[ctx.si], seg_i, pname, float(ctx.width_slider.value))
 
         if ctx.event.type == pygame.KEYDOWN:
             _r = _ev_keydown(ctx)
@@ -161,12 +161,12 @@ def process_events(ctx):
                 ctx.pan_drag = None
             if ctx.event.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
                 if ctx.drawing and ctx.tool_mode == "draw" and ctx.current_points:
-                    ctx.snap = ctx.nearest_snap_point(ctx.current_points[-1], ctx.strokes, ctx.snap_radius())
+                    ctx.snap = ctx.nearest_snap_point(ctx.current_points[-1], ctx.brushpaths, ctx.snap_radius())
                     if ctx.snap is not None:
                         ctx.current_points[-1] = ctx.snap
                 elif ctx.redrawing_curve is not None and ctx.redrawing_curve.get("started") and ctx.redrawing_curve.get("points"):
                     if ctx.redrawing_curve.get("fixed_end") is None:
-                        ctx.snap = ctx.nearest_snap_point(ctx.redrawing_curve["points"][-1], ctx.strokes, ctx.snap_radius())
+                        ctx.snap = ctx.nearest_snap_point(ctx.redrawing_curve["points"][-1], ctx.brushpaths, ctx.snap_radius())
                         if ctx.snap is not None:
                             ctx.redrawing_curve["points"][-1] = ctx.snap
 

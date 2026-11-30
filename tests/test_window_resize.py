@@ -54,10 +54,10 @@ class TestWindowResizeCanvas(unittest.TestCase):
             "cut_gap_slider": _StubSlider(),
             "state": {},
             "tool_mode": "draw",
-            "draw_tool": "pen",
+            "draw_tool": "brush",
             "curve_cut_mode": False,
             "selection_submode": "transform",
-            "selected_strokes": set(),
+            "selected_brushpaths": set(),
             "running": True,
         }
 

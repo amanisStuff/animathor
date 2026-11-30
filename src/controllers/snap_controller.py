@@ -6,11 +6,11 @@ def snap_radius(snap_enabled, snap_radius_value):
     return snap_radius_value if snap_enabled else 0
 
 
-def alignment_guides_for_point(pt, other_strokes, sr, stroke_bbox):
-    if sr <= 0 or not other_strokes:
+def alignment_guides_for_point(pt, other_brushpaths, sr, brushpath_bbox):
+    if sr <= 0 or not other_brushpaths:
         return []
     px, py = pt
-    target_bbs = [stroke_bbox(s) for s in other_strokes]
+    target_bbs = [brushpath_bbox(s) for s in other_brushpaths]
     target_bbs = [b for b in target_bbs if b]
     best_x = None
     best_y = None
@@ -35,17 +35,17 @@ def alignment_guides_for_point(pt, other_strokes, sr, stroke_bbox):
     return guides
 
 
-def snap_move_delta(strokes, sel_indices, dx, dy, sr, stroke_bbox, nearest_snap_point):
+def snap_move_delta(brushpaths, sel_indices, dx, dy, sr, brushpath_bbox, nearest_snap_point):
     if sr <= 0 or not sel_indices or (dx == 0 and dy == 0):
         return dx, dy, []
     sel_set = set(sel_indices)
-    other = [(i, s) for i, s in enumerate(strokes) if i not in sel_set]
+    other = [(i, s) for i, s in enumerate(brushpaths) if i not in sel_set]
     if not other:
         return dx, dy, []
     xs, ys = [], []
     for si in sel_set:
-        if 0 <= si < len(strokes):
-            bb = stroke_bbox(strokes[si])
+        if 0 <= si < len(brushpaths):
+            bb = brushpath_bbox(brushpaths[si])
             if bb:
                 x1, y1, x2, y2 = bb
                 xs.extend([x1, x2]); ys.extend([y1, y2])
@@ -59,7 +59,7 @@ def snap_move_delta(strokes, sel_indices, dx, dy, sr, stroke_bbox, nearest_snap_
 
     target_bbs = []
     for _, st in other:
-        tbb = stroke_bbox(st)
+        tbb = brushpath_bbox(st)
         if tbb:
             target_bbs.append(tbb)
     best_x = None
@@ -100,12 +100,12 @@ def snap_move_delta(strokes, sel_indices, dx, dy, sr, stroke_bbox, nearest_snap_
         (sx0, scy), (scx, scy), (sx1, scy),
         (sx0, sy1), (scx, sy1), (sx1, sy1),
     ]
-    other_strokes = [s for _, s in other]
+    other_brushpaths = [s for _, s in other]
     best_adj = None
     best_d = sr + 1.0
     for ax, ay in anchors:
         tx, ty = ax + dx, ay + dy
-        sp = nearest_snap_point((tx, ty), other_strokes, sr)
+        sp = nearest_snap_point((tx, ty), other_brushpaths, sr)
         if sp is not None:
             d = math.hypot(sp[0] - tx, sp[1] - ty)
             if d < best_d:

@@ -3,13 +3,13 @@
 > Source of decisions: `docs/UBIQUITOUS_LANGUAGE_INTERVIEW.md` (recorded 2026-11-29).
 > This is a domain vocabulary, not a code-name index. User-facing, paper-drawing language wins over code/math labels.
 > Renames and implementation changes are tracked in `docs/RENAME_BACKLOG.md`; no source code was changed by the interview itself.
-> Implementation status: decided terms were applied; all open terms and B-01–B-13 were formally deferred without guessing meanings (user chose to keep them deferred on 2026-11-30). Phase 10 doc closure recorded in `docs/UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md` and `docs/TEST_STATUS.md`.
+> Implementation status: decided terms were applied; the 2026-11-30 brushpath/stroke correction is applied as well (**stroke** = the colour + thickness a brushpath carries). All other open terms and B-01–B-13 were formally deferred without guessing meanings (user chose to keep them deferred on 2026-11-30). Phase 10 doc closure recorded in `docs/UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md` and `docs/TEST_STATUS.md`.
 
 ## Rules for using this glossary
 
 1. Use one canonical term per concept. A term in **Canonical terms** has one definition only.
 2. Words in **Do not use** are retired for domain, UI, docs and field names. Exceptions are listed explicitly.
-3. Cairo's `stroke()` / outline-style vocabulary is renderer-only. **Brushpath** is the domain noun.
+3. **Brushpath** is the drawn geometry; **stroke** is the colour + thickness a brushpath carries. They are not interchangeable. Cairo's `stroke()` is the same word with the same meaning, so the renderer is not a terminology exception.
 4. Bézier/maths wording is explanatory only. The expert's end-user vocabulary is authoritative.
 5. **Open** items are not glossary decisions yet; do not guess or silently import terms from other vector editors.
 
@@ -19,7 +19,8 @@
 |---|---|---|---|
 | **sketch** | The raw pointer movement tracked before tracing. | `raw stroke`; `current_points` as a domain label; `stroke` for the tracked gesture | Decided. Open: whether Q3's **Brush** also renames this artifact. |
 | **tracing** | The operation that converts a **sketch** into a **brushpath**. | `stroke` for this conversion | Decided as the operation implied by Q1. |
-| **brushpath** | The traced result of a sketch and the base unit of drawing; connected brushpaths compose a **shape**, and a single brushpath is also a shape. | `stroke` (domain/field name); `brushmark`; `raw stroke`; `curve` when it means a whole brushpath | Decided. Art-related, noun-first base unit. |
+| **brushpath** | The traced result of a sketch and the base unit of drawing; connected brushpaths compose a **shape**, and a single brushpath is also a shape. A brushpath carries a **stroke**. | `stroke` for the drawn geometry itself; `brushmark`; `raw stroke`; `curve` when it means a whole brushpath; `brushpath_color` / `brushpath_width` (those belong to the **stroke**) | Decided. Art-related, noun-first base unit. |
+| **stroke** | The **colour and thickness** a brushpath carries. A brushpath *has* a stroke; the stroke is not the brushpath. Fields: `stroke_color`, `stroke_width`. | `stroke` for the geometric object (`strokes`, `selected_strokes`, `active_stroke`, `stroke_mode`); `brushpath_color`; `brushpath_width` | Decided (2026-11-30 correction). A shape's **fill** is separate from the stroke of its brushpaths. |
 | **shape** | An object composed of connected **brushpaths**, including a shape made from only one brushpath. | `fill object`; `filled stroke`; `stroke` when the whole object is meant | Decided. Open: which fill kinds a shape may have. |
 | **bucket fill** | The operation that creates a **shape** for an enclosed region. | using `fill` as the name of the created object; `fill object` | Decided. Keep the operation distinct from the object. |
 | **shape fill** | A **shape** may have a visible fill of kind solid colour, gradient, or pattern. “Has a fill” means any visible fill is present (not none/invisible/transparent). | treating pattern-only as “no fill” by a stale rule; implying only solid fills exist | Decided (B-03, 2026-11-29). |
@@ -46,7 +47,7 @@
 | **joining** | Connecting two brushpaths at an end node while leaving that node open for further joining. | `merge` as the name of this action; `connect` in `snap_kind` as ambiguous | Decided. |
 | **closing** | The action that produces a **closed** shape by ending a node's availability for further joining. | `joining` for this action; vague `close` when the result is meant | Decided. |
 | **snapping** | Positionally aligning the current sketch node to a target node's location; joining may be bundled with it, and the requested snap-without-join option keeps the two separate. | `connect` as a synonym for snapping | Decided. A snap-without-join option is a feature follow-up. |
-| **style scope** | The destination of a style/colour change: the whole **shape** in **transform mode**, or one **brushpath** in **brushpath mode**. | `color_target` as a domain concept; `stroke` for the one-brushpath target | Decided. |
+| **style scope** | The destination of a style/colour change: the whole **shape** in **transform mode**, or one **brushpath** in **brushpath mode**. What it writes is that brushpath's **stroke** colour. | `color_target` as a domain concept; `stroke` for the geometric object | Decided. |
 | **transform mode** | The Edit mode submode where a style change applies to the whole **shape**. | `stroke mode`; vague "selection submode" in user-facing text | Decided. |
 | **brushpath mode** | The Edit mode submode where a style change applies to one **brushpath**. | `stroke mode` | Decided. |
 | **undo step** | One user action boundary: a draw, a drag, or **Bake styles** produces one undo step even if several internal changes are bundled. | `apply` as a user-facing term; `commit`/`finish` as UI names | Decided rule. Internal verb names remain open. |
@@ -82,7 +83,7 @@ The family label for the whole group is still open (do not call the group **Wave
 
 | Candidate / area | Why it is not decided | Blocks |
 |---|---|---|
-| Family label for Wave, Noise, Repeat and Thickness | Q4 gave "stroke styles / effects", but `stroke` is now retired. "Brushpath styles", "Effects" and other labels remain candidates. | UI family label, `wave_*` namespace rename, module wording |
+| Family label for Wave, Noise, Repeat and Thickness | Q4 gave "stroke styles / effects"; with the 2026-11-30 correction `stroke` is a live domain term again (the colour + thickness a brushpath carries), so the family label needs re-confirmation rather than a fresh naming exercise. "Brushpath styles", "Effects" and other labels remain candidates. | UI family label, `wave_*` namespace rename, module wording |
 | `curve` / `component` / selectable sub-piece | Used interchangeably for one cubic piece, a whole brushpath and a selectable sub-piece. | `selected_curve`, `selected_curves`, "Curve mode", "Split curve" |
 | Internal topology junction | Q9 settled the draggable **node**, but the internal graph vertex term is still open. | Internal graph function/field names |
 | Fill kinds and "has a fill" | Decided (B-03): solid/gradient/pattern allowed; “has a fill” = any visible fill present. | `fill_color` / `fill_gradient` / `fill_pattern` invariant and `stroke_has_fill` logic (implement to match) |

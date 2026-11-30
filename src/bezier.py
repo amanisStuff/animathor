@@ -143,11 +143,11 @@ def smooth_points(points, iterations=1):
 
 
 def fit_single_cubic_bezier(points):
-    """Fit one cubic Bezier curve to stroke points.
+    """Fit one cubic Bezier curve to brushpath points.
 
     Returns a list with a single segment [(p0, c1, c2, p3)].
     Uses chord-length parameterization and least-squares fit for the two
-    inner control points (endpoints fixed to first/last stroke points).
+    inner control points (endpoints fixed to first/last brushpath points).
     """
     if len(points) < 2:
         return []
@@ -227,7 +227,7 @@ def enforce_smooth_internal_joins(beziers):
     """Make handles symmetric at internal joints between adjacent segments.
 
     Least-squares fitting per segment can produce mismatched (non-mirrored)
-    handles at shared anchors. Internal joins in a traced stroke should be
+    handles at shared anchors. Internal joins in a traced brushpath should be
     smooth/symmetric, so we average opposing handle vectors around each joint.
     """
     if len(beziers) < 2:
@@ -250,11 +250,11 @@ def enforce_smooth_internal_joins(beziers):
 
 
 def fit_polyline_to_beziers(smoothed, simplified):
-    """Fit cubic Bezier segments to smoothed stroke, one per simplified interval.
+    """Fit cubic Bezier segments to smoothed brushpath, one per simplified interval.
 
     Endpoints of each segment are the simplified anchor points; control points
-    are least-squares fitted to the original/smoothed stroke samples in that
-    interval for a closer reproduction of the drawn stroke.
+    are least-squares fitted to the original/smoothed brushpath samples in that
+    interval for a closer reproduction of the drawn brushpath.
     """
     if len(simplified) < 2:
         return []
@@ -288,15 +288,15 @@ def fit_polyline_to_beziers(smoothed, simplified):
     return enforce_smooth_internal_joins(beziers)
 
 
-def stroke_to_beziers(points, simplify_epsilon=2.0, tension=0.0, max_points=None, mode="poly", algorithm=None):
-    """Convert a raw stroke to cubic Bezier curve(s).
+def brushpath_to_beziers(points, simplify_epsilon=2.0, tension=0.0, max_points=None, mode="poly", algorithm=None):
+    """Convert a raw brushpath to cubic Bezier curve(s).
 
     algorithm (preferred):
       - "fit": (default) simplify to anchor points and least-squares fit control
-        points per segment to best replicate the stroke. Respects max_points.
+        points per segment to best replicate the brushpath. Respects max_points.
       - "catmull-rom": simplify to anchor points and derive control points from
         Catmull-Rom tangents (faster heuristic, may fit less closely).
-      - "single": fit one cubic Bezier curve to the whole stroke.
+      - "single": fit one cubic Bezier curve to the whole brushpath.
 
     mode is kept for backward compatibility ("single" -> single, "poly" -> fit).
     """
@@ -346,7 +346,7 @@ def stroke_to_beziers(points, simplify_epsilon=2.0, tension=0.0, max_points=None
     if algorithm == "catmull-rom":
         return catmull_rom_to_beziers(simplified, tension=tension)
 
-    # Default "fit": fit control points to the stroke for better replication
+    # Default "fit": fit control points to the brushpath for better replication
     return fit_polyline_to_beziers(smoothed, simplified)
 
 

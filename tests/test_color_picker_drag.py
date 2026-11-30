@@ -25,10 +25,10 @@ class TestColorPickerDrag(unittest.TestCase):
         }
         values = dict(
             state=state,
-            selected_strokes={0},
+            selected_brushpaths={0},
             selected_curve=None,
             selection_submode="transform",
-            strokes=[{"fill_color": (0.1, 0.2, 0.3, 1.0)}],
+            brushpaths=[{"fill_color": (0.1, 0.2, 0.3, 1.0)}],
             color_target="fill",
             picker_drag_sv=False,
             picker_drag_hue=False,
@@ -39,7 +39,7 @@ class TestColorPickerDrag(unittest.TestCase):
             redrawing_curve=None,
             marquee_select=None,
             drawing=False,
-            tool_mode="selection",
+            tool_mode="edit",
             guide_drag=None,
             cutting=False,
             pan_drag=None,
@@ -66,7 +66,7 @@ class TestColorPickerDrag(unittest.TestCase):
         self.assertAlmostEqual(ctx.state["picker_s"], 0.5, delta=0.01)
         self.assertAlmostEqual(ctx.state["picker_v"], 0.5, delta=0.01)
         self.assertEqual(ctx.state["picker_h"], 210.0)
-        self.assertNotEqual(tuple(ctx.strokes[0]["fill_color"][:3]),
+        self.assertNotEqual(tuple(ctx.brushpaths[0]["fill_color"][:3]),
                             (0.1, 0.2, 0.3))
 
     def test_hue_drag_keeps_saturation_and_value(self):

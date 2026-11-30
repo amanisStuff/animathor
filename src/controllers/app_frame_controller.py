@@ -111,7 +111,7 @@ def compute_hover_snap(frame_locals=None):
     mouse_pos = loc.get("mouse_pos")
     tool_mode = loc.get("tool_mode")
     redrawing_curve = loc.get("redrawing_curve")
-    strokes = loc.get("strokes")
+    brushpaths = loc.get("brushpaths")
     snap_radius = loc.get("snap_radius")
     draw_tool = loc.get("draw_tool")
     draw_shape = loc.get("draw_shape")
@@ -136,13 +136,13 @@ def compute_hover_snap(frame_locals=None):
             else:
                 extras = [rpts[0]] if rpts else None
                 shift_held = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
-                hover_snap, hover_snap_kind = draw_snap_info(cpos, strokes, snap_radius(), shift_held, extra_points=extras)
+                hover_snap, hover_snap_kind = draw_snap_info(cpos, brushpaths, snap_radius(), shift_held, extra_points=extras)
         elif tool_mode == "draw":
-            if draw_tool == "pen" and draw_shape == "pen" and bezier_pen is not None:
+            if draw_tool == "brush" and draw_shape == "pen" and bezier_pen is not None:
                 if not bezier_pen.get("mouse_down", False):
                     extras = [bezier_pen["anchors"][0]["pt"]] if (bezier_pen.get("anchors") and len(bezier_pen["anchors"]) >= 3) else None
                     shift_held = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
-                    hover_snap, hover_snap_kind = draw_snap_info(cpos, strokes, snap_radius(), shift_held, extra_points=extras)
+                    hover_snap, hover_snap_kind = draw_snap_info(cpos, brushpaths, snap_radius(), shift_held, extra_points=extras)
                 else:
                     hover_snap = None
                     hover_snap_kind = "connect"
@@ -150,9 +150,9 @@ def compute_hover_snap(frame_locals=None):
                 extras = [current_points[0]] if (drawing and current_points) else None
                 if drawing:
                     shift_held = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
-                    hover_snap, hover_snap_kind = draw_snap_info(cpos, strokes, snap_radius(), shift_held, extra_points=extras)
+                    hover_snap, hover_snap_kind = draw_snap_info(cpos, brushpaths, snap_radius(), shift_held, extra_points=extras)
                 else:
-                    hover_snap = nearest_endpoint(cpos, strokes, snap_radius(), extra_points=extras)
+                    hover_snap = nearest_endpoint(cpos, brushpaths, snap_radius(), extra_points=extras)
                     hover_snap_kind = "connect" if hover_snap is not None else "connect"
     loc["hover_snap"] = hover_snap
     loc["hover_snap_kind"] = hover_snap_kind
@@ -182,9 +182,9 @@ def init_ui_caches(frame_locals=None):
         draw_shape_rects_cache={k: R(0,0,0,0) for k, _ in list(DS)+list(BT)},
         panel_toggle_rect_cache=R(0,0,0,0),
         shape_menu_key=None, shape_menu_anchor=R(0,0,0,0), shape_menu_rect=R(0,0,0,0), shape_menu_item_rects={},
-        draw_tool_pen_rect_cache=R(0,0,0,0), draw_tool_eraser_rect_cache=R(0,0,0,0),
+        draw_tool_brush_rect_cache=R(0,0,0,0), draw_tool_eraser_rect_cache=R(0,0,0,0),
         draw_tool_bucket_rect_cache=R(0,0,0,0), draw_tool_cutter_rect_cache=R(0,0,0,0),
-        snap_toggle_rect_cache=R(0,0,0,0),
+        snap_toggle_rect_cache=R(0,0,0,0), join_snap_toggle_rect_cache=R(0,0,0,0),
         nodes_mode_prev_rect_cache=R(0,0,0,0), nodes_mode_next_rect_cache=R(0,0,0,0),
         elev_front_rect_cache=R(0,0,0,0), elev_forward_rect_cache=R(0,0,0,0), elev_backward_rect_cache=R(0,0,0,0), elev_back_rect_cache=R(0,0,0,0),
         bool_union_rect_cache=R(0,0,0,0), bool_intersect_rect_cache=R(0,0,0,0), bool_subtract_rect_cache=R(0,0,0,0), bool_exclude_rect_cache=R(0,0,0,0),
@@ -213,10 +213,10 @@ def init_ui_caches(frame_locals=None):
         align_top_rect_cache=R(0,0,0,0), align_vmiddle_rect_cache=R(0,0,0,0), align_bottom_rect_cache=R(0,0,0,0),
         curve_hide_rect_cache=R(0,0,0,0), curve_redraw_rect_cache=R(0,0,0,0), curve_cut_rect_cache=R(0,0,0,0), curve_join_rect_cache=R(0,0,0,0),
         eyedropper_rect_cache=R(0,0,0,0),
-        wave_toggle_rect_cache=R(0,0,0,0), wave_add_rect_cache=R(0,0,0,0), displacement_add_rect_cache=R(0,0,0,0), repeat_add_rect_cache=R(0,0,0,0), thickness_add_rect_cache=R(0,0,0,0),
+        wave_toggle_rect_cache=R(0,0,0,0), wave_add_rect_cache=R(0,0,0,0), noise_add_rect_cache=R(0,0,0,0), repeat_add_rect_cache=R(0,0,0,0), thickness_add_rect_cache=R(0,0,0,0),
         wave_remove_rect_cache=R(0,0,0,0), wave_bake_rect_cache=R(0,0,0,0),
         wave_shape_prev_rect_cache=R(0,0,0,0), wave_shape_next_rect_cache=R(0,0,0,0),
-        displacement_profile_rects_cache={}, width_profile_prev_rect_cache=R(0,0,0,0), width_profile_next_rect_cache=R(0,0,0,0), displacement_affect_rects_cache={},
+        noise_profile_rects_cache={}, width_profile_prev_rect_cache=R(0,0,0,0), width_profile_next_rect_cache=R(0,0,0,0), noise_affect_rects_cache={},
         wave_formula_rect_cache=R(0,0,0,0), wave_formula_focus=False, wave_custom_draw=False,
         repeat_pick_mode=False, repeat_pick_target=None,
         wave_custom_box_rect_cache=R(0,0,0,0), wave_smooth_rect_cache=R(0,0,0,0), wave_clear_rect_cache=R(0,0,0,0), wave_done_rect_cache=R(0,0,0,0),
@@ -229,7 +229,7 @@ def init_ui_caches(frame_locals=None):
         bucket_picker_drag=None, bucket_sv_rect_cache=R(0,0,0,0), bucket_hue_rect_cache=R(0,0,0,0),
         bucket_swatch_rects_cache=[R(0,0,0,0) for _ in loc.get("BUCKET_SWATCHES", [])],
         reference_image=None, reference_error=None, ref_drag=None, space_panning=False, pan_drag=None,
-        document_path=None, clipboard_strokes=[], artboards=[], active_artboard=-1, symbols={},
+        document_path=None, clipboard_brushpaths=[], artboards=[], active_artboard=-1, symbols={},
     )
     # bucket picker hsv depends on bucket_fill_color
     _rgb2hsv = loc.get("rgb_to_hsv") or frame.f_globals.get("rgb_to_hsv")
@@ -237,7 +237,7 @@ def init_ui_caches(frame_locals=None):
         updates["bucket_picker_h"], updates["bucket_picker_s"], updates["bucket_picker_v"] = _rgb2hsv(*updates["bucket_fill_color"])
     _bs = loc.get("BUCKET_SWATCHES") or frame.f_globals.get("BUCKET_SWATCHES") or []
     updates["bucket_swatch_rects_cache"] = [R(0,0,0,0) for _ in _bs]
-    _ss = loc.get('STROKE_SWATCHES') or frame.f_globals.get('STROKE_SWATCHES') or []
+    _ss = loc.get('COLOR_SWATCHES') or frame.f_globals.get('COLOR_SWATCHES') or []
     updates["swatch_rects_cache"] = {
         "stroke": [R(0,0,0,0) for _ in _ss],
         "fill": [R(0,0,0,0) for _ in _ss],

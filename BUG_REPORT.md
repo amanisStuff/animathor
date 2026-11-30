@@ -1,5 +1,7 @@
 # Bug Report — Animathor UI responsiveness
 
+> **Historical bug record.** Test counts and "current working tree" statements here are superseded by `docs/TEST_STATUS.md`. The Bake styles and Snapping toggle observations remain non-blocking follow-ups from the ubiquitous-language interview.
+
 - **Report date:** 2026-11-26
 - **Baseline investigated:** `0bc4a22` (`shape-library-workspace`)
 - **Overall status:** Nine user-facing regressions were confirmed. All nine are fixed in the current working tree with regression tests; changes still need to be committed.

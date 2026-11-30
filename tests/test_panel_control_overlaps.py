@@ -13,7 +13,7 @@ import models as m  # noqa: E402
 import views.panel as panel_view  # noqa: E402
 from models.appearance import set_appearance  # noqa: E402
 from models.waves import (  # noqa: E402
-    default_displacement_params,
+    default_noise_params,
     default_repeat_params,
     default_thickness_params,
     default_wave_params,
@@ -21,8 +21,8 @@ from models.waves import (  # noqa: E402
 from views.widgets import Button, Slider, make_fonts  # noqa: E402
 
 
-def _stroke():
-    return m.new_stroke([((10, 10), (30, 10), (50, 40), (70, 40))])
+def _brushpath():
+    return m.new_brushpath([((10, 10), (30, 10), (50, 40), (70, 40))])
 
 
 def _base_state(obj=None, submode="transform", curve=None):
@@ -32,7 +32,7 @@ def _base_state(obj=None, submode="transform", curve=None):
     cut_slider = Slider(cfg.PANEL_X + 20, 0, cfg.PANEL_W - 40, 0, 20, 0)
     cut_slider.track.width = 0
     return {
-        "tool_mode": "selection",
+        "tool_mode": "edit",
         "max_points": 4,
         "boost_points": False,
         "NORMAL_MAX_POINTS": 5,
@@ -41,10 +41,10 @@ def _base_state(obj=None, submode="transform", curve=None):
         "width_slider": width_slider,
         "cut_gap_slider": cut_slider,
         "buttons": {"boost": boost, "actions": []},
-        "stroke_count": 1 if obj is not None else 0,
-        "selected_strokes": {0} if obj is not None else set(),
+        "brushpath_count": 1 if obj is not None else 0,
+        "selected_brushpaths": {0} if obj is not None else set(),
         "selected_obj": obj,
-        "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.STROKE_SWATCHES],
+        "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.COLOR_SWATCHES],
         "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.FILL_SWATCHES],
         "color_target": "stroke",
         "picker_h": 10.0,
@@ -59,10 +59,12 @@ def _base_state(obj=None, submode="transform", curve=None):
         "nofill_rect": pygame.Rect(0, 0, 0, 0),
         "selection_submode": submode,
         "nodes_toggle_rect": pygame.Rect(0, 0, 0, 0),
-        "draw_tool": "pen",
-        "draw_shape": "freehand",
+        "draw_tool": "brush",
+        "draw_shape": "brush",
         "trace_algorithm": "fit",
         "snap_enabled": True,
+        "join_on_snap": True,
+        "join_snap_toggle_rect": pygame.Rect(0, 0, 0, 0),
         "reference_image": None,
         "cut_gap": 0,
         "panel_scroll": 0,
@@ -71,12 +73,12 @@ def _base_state(obj=None, submode="transform", curve=None):
     }
 
 
-def _styled_stroke(factory):
-    stroke = _stroke()
-    comps = m.strokes._stroke_components(stroke)
+def _styled_brushpath(factory):
+    brushpath = _brushpath()
+    comps = m.brushpaths._brushpath_components(brushpath)
     comps[0]["styles"] = [factory()]
-    stroke["components"] = comps
-    return stroke
+    brushpath["components"] = comps
+    return brushpath
 
 
 def _render(state):
@@ -101,7 +103,7 @@ def _slider_rects(state):
 
 class TestShadowStepperLayout(unittest.TestCase):
     def test_shadow_blur_stepper_does_not_overlap_color_tabs(self):
-        state = _base_state(obj=set_appearance(_stroke(), shadow={"blur": 8}))
+        state = _base_state(obj=set_appearance(_brushpath(), shadow={"blur": 8}))
         # Appearance is folded by default; expand it so the stepper is drawn.
         state["panel_sections"] = {"selection_appearance": True}
         _render(state)
@@ -125,7 +127,7 @@ class TestShadowStepperLayout(unittest.TestCase):
 
 class TestCurveStyleSliderLayout(unittest.TestCase):
     def _curve_state(self, factory):
-        obj = _styled_stroke(factory)
+        obj = _styled_brushpath(factory)
         return _render(_base_state(obj=obj, submode="curve", curve=(0, 0)))
 
     def test_repeat_sliders_start_below_the_drawing_box(self):
@@ -149,10 +151,10 @@ class TestCurveStyleSliderLayout(unittest.TestCase):
         self.assertGreaterEqual(min(rect.top for rect in sliders.values()), box.bottom)
         self.assertFalse(sliders["amplitude"].colliderect(box))
 
-    def test_displacement_sliders_start_below_the_affect_buttons(self):
-        state = self._curve_state(default_displacement_params)
+    def test_noise_sliders_start_below_the_affect_buttons(self):
+        state = self._curve_state(default_noise_params)
         sliders = _slider_rects(state)
-        affects = [rect for rect in (state.get("displacement_affect_rects") or {}).values()]
+        affects = [rect for rect in (state.get("noise_affect_rects") or {}).values()]
 
         self.assertEqual(
             set(sliders),

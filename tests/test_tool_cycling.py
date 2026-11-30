@@ -25,7 +25,7 @@ class TestToolCycling(unittest.TestCase):
 
     def test_prev_tool_button_cycles_draw_tool(self):
         tools = ToolState()
-        tools.draw_tool = "pen"
+        tools.draw_tool = "brush"
         state = {"draw_tool_prev_rect": types.SimpleNamespace(collidepoint=lambda p: True)}
         result = self._call(tools, state)
         self.assertEqual(result, "continue")
@@ -33,7 +33,7 @@ class TestToolCycling(unittest.TestCase):
 
     def test_next_tool_button_cycles_draw_tool(self):
         tools = ToolState()
-        tools.draw_tool = "pen"
+        tools.draw_tool = "brush"
         state = {"draw_tool_next_rect": types.SimpleNamespace(collidepoint=lambda p: True)}
         result = self._call(tools, state)
         self.assertEqual(result, "continue")

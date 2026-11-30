@@ -19,51 +19,51 @@ def render_scene(ctx):
     canvas_surface = canvas_surface_for_context(ctx)
     ctx.active = ctx.current_points if (ctx.drawing and ctx.tool_mode == "draw") else (ctx.redrawing_curve.get("points") if ctx.redrawing_curve else None)
     # While placing text, render the typed buffer as a live editable outline.
-    render_strokes = ctx.strokes
+    render_brushpaths = ctx.brushpaths
     text_preview_index = None
     if ctx.workspace == "library" and ctx.shape_states:
         # Library workspace: browse the saved shape states as canvas content.
         _lib = []
         for _sid, _sdef in ctx.shape_states.items():
-            if not isinstance(_sdef, dict) or not isinstance(_sdef.get("strokes"), list):
+            if not isinstance(_sdef, dict) or not isinstance(_sdef.get("brushpaths"), list):
                 continue
             _org = _sdef.get("origin") or [0.0, 0.0]
             try:
                 _ox = float(_org[0]); _oy = float(_org[1])
             except Exception:
                 _ox = _oy = 0.0
-            for _st in _sdef["strokes"]:
+            for _st in _sdef["brushpaths"]:
                 if not isinstance(_st, dict):
                     continue
                 ctx._n = copy.deepcopy(_st)
                 ctx._n.pop("shape_state_id", None); ctx._n.pop("shape_state_is_master", None); ctx._n.pop("shape_state_instance_id", None)
                 try:
-                    ctx._n = ctx.translate_stroke(ctx._n, _ox, _oy)
+                    ctx._n = ctx.translate_brushpath(ctx._n, _ox, _oy)
                 except Exception:
                     pass
                 _lib.append(ctx._n)
-        render_strokes = _lib
+        render_brushpaths = _lib
     if ctx.text_entry is not None and str(ctx.text_entry.get("text", "")):
         try:
             _tc = ctx.hsv_to_rgb(ctx.picker_h, ctx.picker_s, ctx.picker_v)
-            _preview = ctx.new_text_stroke(ctx.text_entry["text"], ctx.text_entry["x"],
+            _preview = ctx.new_text_brushpath(ctx.text_entry["text"], ctx.text_entry["x"],
                                        ctx.text_entry["y"], ctx.text_entry["family"],
                                        ctx.text_entry["size"],
                                        color=(_tc[0], _tc[1], _tc[2], 1.0))
-            render_strokes = list(ctx.strokes) + [_preview]
-            text_preview_index = len(render_strokes) - 1
+            render_brushpaths = list(ctx.brushpaths) + [_preview]
+            text_preview_index = len(render_brushpaths) - 1
         except Exception:
-            render_strokes = ctx.strokes
+            render_brushpaths = ctx.brushpaths
     _eff_pivot = None
     _grad_edit_info = None
-    if ctx.tool_mode == "selection" and ctx.selection_submode == "transform" and ctx.selected_strokes:
-        _pobb = combined_obb(ctx.strokes, ctx.selected_strokes)
+    if ctx.tool_mode == "edit" and ctx.selection_submode == "transform" and ctx.selected_brushpaths:
+        _pobb = combined_obb(ctx.brushpaths, ctx.selected_brushpaths)
         if _pobb:
             _eff_pivot = ctx.pivot_pos if ctx.pivot_pos is not None else (_pobb["cx"], _pobb["cy"])
         if ctx.state.get("color_target", ctx.color_target) == "fill":
-            for _gsi in sorted(ctx.selected_strokes):
-                if 0 <= _gsi < len(ctx.strokes):
-                    _gst = ctx.strokes[_gsi]
+            for _gsi in sorted(ctx.selected_brushpaths):
+                if 0 <= _gsi < len(ctx.brushpaths):
+                    _gst = ctx.brushpaths[_gsi]
                     _gfg = _gst.get("fill_gradient") if isinstance(_gst, dict) else None
                     try:
                         _gfg = ctx.get_fill_gradient(_gst) or _gfg
@@ -73,20 +73,20 @@ def render_scene(ctx):
                         try:
                             _grad_edit_info = ctx.gradient_edit_handles(_gst, _gfg)
                             if isinstance(_grad_edit_info, dict):
-                                _grad_edit_info["stroke_i"] = _gsi
+                                _grad_edit_info["brushpath_i"] = _gsi
                         except Exception:
                             _grad_edit_info = None
                         break
     # Set OBB on selection (not at creation).
-    for _si in list(ctx.selected_strokes):
-        if 0 <= _si < len(ctx.strokes):
+    for _si in list(ctx.selected_brushpaths):
+        if 0 <= _si < len(ctx.brushpaths):
             try:
-                ctx.get_stroke_obb(ctx.strokes[_si])
+                ctx.get_brushpath_obb(ctx.brushpaths[_si])
             except Exception:
                 pass
     draw_scene(
-        canvas_surface, render_strokes, ctx.active, snap_point=ctx.hover_snap,
-        selected_indices=ctx.selected_strokes, edit_mode=(ctx.tool_mode == "selection"),
+        canvas_surface, render_brushpaths, ctx.active, snap_point=ctx.hover_snap,
+        selected_indices=ctx.selected_brushpaths, edit_mode=(ctx.tool_mode == "edit"),
         selection_submode=ctx.selection_submode, selected_curve=ctx.selected_curve,
         selected_curves=set(ctx.selected_curves),
         snap_kind=ctx.hover_snap_kind, redrawing_curve=ctx.redrawing_curve,

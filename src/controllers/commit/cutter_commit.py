@@ -5,7 +5,7 @@ compat wrapper for extracted ctx-based callers.
 """
 
 import math
-from models import cut_strokes_with_path  # noqa: F401
+from models import cut_brushpaths_with_path  # noqa: F401
 
 
 def commit_cutter_typed(drag, document, selection, tools, state, event,
@@ -21,19 +21,19 @@ def commit_cutter_typed(drag, document, selection, tools, state, event,
         drag.cut_points.append(cpos)
     if len(drag.cut_points) >= 2:
         only = None
-        if (tools.tool_mode == "selection" and selection.selection_submode == "curve"
-                and selection.selected_strokes):
-            only = set(selection.selected_strokes)
-        new_strokes, cut_idx = cut_strokes_with_path(
-            document.strokes, drag.cut_points, only_indices=only,
+        if (tools.tool_mode == "edit" and selection.selection_submode == "curve"
+                and selection.selected_brushpaths):
+            only = set(selection.selected_brushpaths)
+        new_brushpaths, cut_idx = cut_brushpaths_with_path(
+            document.brushpaths, drag.cut_points, only_indices=only,
             gap=drag.cut_gap / 2.0,
         )
         if cut_idx:
             push_undo()
-            document.strokes[:] = new_strokes
-            if tools.tool_mode == "selection":
-                selection.selected_strokes = {
-                    i for i in cut_idx if 0 <= i < len(document.strokes)
+            document.brushpaths[:] = new_brushpaths
+            if tools.tool_mode == "edit":
+                selection.selected_brushpaths = {
+                    i for i in cut_idx if 0 <= i < len(document.brushpaths)
                 }
                 selection.selected_curve = None
                 selection.selected_curves.clear()

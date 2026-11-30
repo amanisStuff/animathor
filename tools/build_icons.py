@@ -73,7 +73,7 @@ ICONS = {
     'copy': 'copy',
     'move': 'move',
     'text': 'type',
-    'displacement_add': 'move-diagonal',
+    'noise_add': 'move-diagonal',
     'repeat_add': 'repeat-2',
     'thickness_add': 'ruler',
     'flip_h': None,  # custom SVG below (Lucide has no flip icons)

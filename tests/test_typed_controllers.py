@@ -61,8 +61,8 @@ class TestTypedBucketController(unittest.TestCase):
             lambda text, x, y, family, size, color=None: {"text": text},
         )
         self.assertTrue(result)
-        self.assertEqual(len(doc.strokes), 1)
-        self.assertEqual(sel.selected_strokes, {0})
+        self.assertEqual(len(doc.brushpaths), 1)
+        self.assertEqual(sel.selected_brushpaths, {0})
         self.assertIsNone(ui.text_entry)
         self.assertEqual(calls, ["undo"])
 
@@ -77,17 +77,17 @@ class TestTypedBucketController(unittest.TestCase):
         bp.update_drag(tools, (5, 5))
         done = bp.finish(tools, doc, sel, lambda: None,
                          lambda segs, algorithm: {"segs": segs},
-                         lambda s: s, lambda strokes: strokes)
+                         lambda s: s, lambda brushpaths: brushpaths)
         self.assertTrue(done)
-        self.assertEqual(len(doc.strokes), 1)
+        self.assertEqual(len(doc.brushpaths), 1)
         self.assertIsNone(tools.bezier_pen)
 
     def test_xform_value_from_typed_state(self):
         sel = SelectionState()
-        sel.selected_strokes = {0}
+        sel.selected_brushpaths = {0}
         doc = DocumentState()
-        doc.strokes = [{"x": 0}]
-        bbox = lambda strokes, indices: (5.0, 6.0, 15.0, 26.0)
+        doc.brushpaths = [{"x": 0}]
+        bbox = lambda brushpaths, indices: (5.0, 6.0, 15.0, 26.0)
         self.assertEqual(xform.current_value(sel, doc, "x", bbox), 5.0)
         self.assertEqual(xform.current_value(sel, doc, "w", bbox), 10.0)
 
@@ -99,7 +99,7 @@ class TestTypedBucketController(unittest.TestCase):
         result = eyedropper_hit(
             tools, DocumentState(), SelectionState(), state,
             types.SimpleNamespace(pos=(0, 0)),
-            lambda p: p, lambda stroke: [], lambda *a: None, lambda: None,
+            lambda p: p, lambda brushpath: [], lambda *a: None, lambda: None,
         )
         self.assertEqual(result, 'handled')
         self.assertTrue(tools.eyedropper_pick)
@@ -153,7 +153,7 @@ class TestTypedBucketController(unittest.TestCase):
             DragState(), DocumentState(), SelectionState(), ToolState(),
             types.SimpleNamespace(pos=(0, 0)),
             lambda p: p, lambda: 10, lambda: None, lambda *a, **k: {},
-            lambda strokes: strokes, lambda s: s,
+            lambda brushpaths: brushpaths, lambda s: s,
         ))
 
     def test_color_target_typed_noop_without_selection(self):

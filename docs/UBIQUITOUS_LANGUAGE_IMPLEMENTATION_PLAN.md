@@ -15,7 +15,7 @@ Make code, UI text and documentation use the paper-drawing vocabulary agreed in 
 3. **Blocked terms stay blocked.** Do not invent meanings for `curve`/`component`, the effects family label, fill kinds, cut/gap semantics, `merge`, `snap_kind` values, lifecycle verbs, bake semantics, or reuse concepts.
 4. **Rename-only phases are behaviour-neutral.** A phase may change names and labels only; feature work is isolated in its own phase.
 5. **Persistence compatibility is mandatory.** Old documents must keep loading while new keys are introduced. See §5.
-6. **Renderer exception:** Cairo's `stroke()` / outline-style vocabulary may remain only in `src/views/canvas*.py`; `stroke` is not a domain noun.
+6. **Renderer exception:** Cairo's `stroke()` is the same word the domain uses for the colour + thickness a brushpath carries, so no terminology exception is needed. `stroke` as a name for the *geometric object* stays banned outside the renderer/SVG allowlist.
 7. **UI layout is a test gate.** Any label or control change must keep `tests/test_ui_spacing.py` green; independent UI elements must satisfy the spacing rule in `docs/STYLE_GUIDE.md#Mandatory spacing rule`.
 8. **Doc authority split is fixed:** `README.md` = behaviour, `docs/ARCHITECTURE.md` = architecture, `docs/TEST_STATUS.md` = test counts, `SEMANTIC_SPLIT_*` = historical. Do not put counts in `README.md` or architecture claims in the glossary.
 
@@ -28,7 +28,7 @@ Make code, UI text and documentation use the paper-drawing vocabulary agreed in 
 | 2 | Documentation first | Apply D-01–D-06 from the backlog under the approved doc split | Docs use glossary terms; no stale authority remains | **Complete.** D-07 sign-off remains pending domain owners. |
 | 3 | User-facing labels and tips | Apply R-01, R-06–R-09, R-12, R-13 in views/menu/tooltips/README | UI tests, icon-tip tests and spacing tests pass | **Complete.** |
 | 4 | Mode and workspace values | Apply R-01/R-02 internally with aliases where needed | Command dispatch, menu, toolbar and Canvas/Library rendering tests pass | **Complete.** |
-| 5 | Core data vocabulary | Apply R-03–R-05 (`stroke`→`brushpath`, `brushmark`→`brushpath`, `raw stroke`→`sketch`) | Old/new persistence round trips pass; renderer `stroke()` allowlisted | **Complete.** Compatibility shim and migration retained. |
+| 5 | Core data vocabulary | Apply R-03–R-05 (`stroke`→`brushpath` for the geometry, `brushmark`→`brushpath`, `raw stroke`→`sketch`) and R-14 (`brushpath_color`/`brushpath_width`→`stroke_color`/`stroke_width`) | Old/new persistence round trips pass; `stroke` never names the geometry | **Complete.** Compatibility shim and migration retained. |
 | 6 | Geometry and interaction verbs | Apply R-08, R-10, R-11; implement F-01/F-02; verify one undo step | Node-revisit closure, joining/closing and snapping tests pass | **Complete for decided scope.** B-01, B-04, B-09–B-12 deferred. |
 | 7 | Effects family and Noise | Apply R-09 and F-07; family label only after B-02 | `type="noise"` migration and sampled-point-offset tests pass | **Complete for decided scope.** B-02 family label and B-13 Bake semantics deferred. |
 | 8 | Shape fill semantics | After B-03, reconcile shape fill vs fill appearance | Fill invariant and pattern/gradient/colour tests pass | **Complete (2026-11-29): `brushpath_has_fill` now includes pattern; full suite green.** |
@@ -36,6 +36,8 @@ Make code, UI text and documentation use the paper-drawing vocabulary agreed in 
 | 10 | Cleanup and sign-off | Remove temporary aliases; add lint guards; update `docs/TEST_STATUS.md` | Full suite green; glossary/backlog signed off | **Executed with recorded exceptions.** Guard, UI and full-suite gates pass; Ruff is unavailable in this environment; domain sign-off pending. |
 
 Phases 8–9 remain formally deferred; Phase 10 was executed for all decisions available without domain answers. Compatibility aliases are intentionally retained for persistence support and are covered by the vocabulary guard.
+
+**Correction applied 2026-11-30 (domain expert):** *"there is a mistake brush path and stroke are not interchangable, a brushpath can have a stroke (ie a color and thickness)"*. A **brushpath** is the drawn geometry; it carries a **stroke** (colour + thickness). R-14 therefore renames the appearance fields back to `stroke_color` / `stroke_width`, labels the colour tab **"Stroke"**, and keeps `stroke` banned only as a name for the geometry. Recorded in `docs/UBIQUITOUS_LANGUAGE_INTERVIEW.md` §5, `docs/GLOSSARY.md` and `docs/RENAME_BACKLOG.md`.
 
 ## 4. Decision gates
 
@@ -65,7 +67,7 @@ Implemented in `src/models/document.py`:
 
 1. The writer emits `version: 3`; readers accept v2, v3 and unversioned legacy lists, and reject unknown versions with `DocumentFormatError`.
 2. `_KEY_ALIASES` is the single source of truth for canonical and legacy keys. `_normalize_keys()` converts legacy reads recursively, including top-level brushpaths, brushpath fields and `meta.symbols[*]`; `_with_legacy_keys()` writes a legacy shadow key from the same canonical value.
-3. Renamed keys handled there are `strokes`→`brushpaths`, `stroke_color`→`brushpath_color`, `stroke_width`→`brushpath_width`, and `corner_anchors`→`corner_nodes`. `hidden_segs` remains unchanged because the glossary does not retire it. Nested legacy symbol definitions go through the same table.
+3. Renamed keys handled there are `strokes`→`brushpaths`, `corner_anchors`→`corner_nodes`, and the appearance keys `brushpath_color`/`brushpath_width`→`stroke_color`/`stroke_width` (a brushpath carries a **stroke**: its colour and thickness — see the 2026-11-30 correction). The intermediate `brushpath_color`/`brushpath_width` names stay readable and are still shadow-written. `hidden_segs` remains unchanged because the glossary does not retire it. Nested legacy symbol definitions go through the same table.
 4. Style reads accept `type="displacement"` and canonicalize it to `type="noise"`; writes use `type="noise"`.
 5. Brushpaths carry canonical polar `inner_controls` alongside the absolute `segs` compatibility view. Loading treats stored polar controls as authoritative; saving refreshes them from in-memory `segs`. Old geometry with only `segs` is converted on load.
 6. Legacy shadow writes and old-key reads are intentionally retained until a release window permits removing them; the vocabulary guard allowlists only this migration code and the renderer/SVG exceptions. Conversion is covered by v2/v3 JSON and XML fixtures, both-key documents, legacy styles, corrupt/unknown versions, and one-undo tests.
@@ -110,8 +112,8 @@ Runtime-only literals (`tool_mode="selection"`, workspace `"draw"` and freehand 
 
 ### Phase 5 — Core data vocabulary
 
-- Rename domain `stroke` to `brushpath` across models, state, controllers, docs and tests (R-03), plus `brushmark`→`brushpath` (R-04) and `raw stroke`→`sketch` (R-05).
-- Fields: `strokes`, `selected_strokes`, `stroke_color`, `stroke_width`, `active_stroke`, `stroke_mode`. Keep Cairo `stroke()` in renderer files only.
+- Rename domain `stroke` **as the geometric object** to `brushpath` across models, state, controllers, docs and tests (R-03), plus `brushmark`→`brushpath` (R-04) and `raw stroke`→`sketch` (R-05).
+- Fields: `strokes`, `selected_strokes`, `active_stroke`, `stroke_mode`. The appearance fields keep the word **stroke** (R-14): a brushpath carries a stroke, so `stroke_color` / `stroke_width` are canonical and `brushpath_color` / `brushpath_width` are legacy.
 - Do not rename `selected_curve`/`selected_curves`; B-01 is still open.
 - Wire every persisted key through the Phase 1 migration harness in the same commits.
 - Files include `src/models/strokes.py`, `src/bezier.py`, `src/models/document.py`, `src/controllers/app_state.py`, `src/controllers/commands/context.py`, `src/controllers/app_controller.py`, commit handlers, panel controllers, views and tests.
@@ -203,6 +205,7 @@ Final verification was recorded in `docs/TEST_STATUS.md`. The full suite, UI spa
 
 - All canonical glossary terms for decided concepts are used in domain code, UI text and the authoritative docs. Open concepts retain their existing names and are not guessed.
 - Retired aliases are gone from domain code and authoritative docs except the explicit renderer/SVG, historical-doc, quoted-history and migration allowlists; compatibility shims and shadow keys remain for persistence support.
+- **Brushpath and stroke are distinct (2026-11-30):** the geometry is always a **brushpath**; the colour + thickness it carries are its **stroke** (`stroke_color`, `stroke_width`). `stroke` is never used for the geometry, and `brushpath_color`/`brushpath_width` survive only as legacy persisted keys.
 - Every blocked item B-01–B-13 is formally deferred in §4 and `docs/RENAME_BACKLOG.md`; owners and review dates are still TBD because none were supplied.
 - Old and new documents round-trip correctly, including legacy keys, nested symbol definitions, polar inner controls and both style type values.
 - One user action produces one undo step for drawing, dragging and Bake styles; deeper Bake edge-case correctness remains under B-13.

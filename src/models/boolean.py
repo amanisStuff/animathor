@@ -147,7 +147,7 @@ def boolean_loops(shapes, op=UNION, samples=18):
     all_polys = []
     for shape in shapes:
         try:
-            polys = _fill._stroke_boundary_polylines(shape, samples=samples)
+            polys = _fill._brushpath_boundary_polylines(shape, samples=samples)
         except Exception:
             polys = []
         polys = [pl for pl in polys if len(pl) >= 2]
@@ -275,7 +275,7 @@ def _is_symmetric_junction(seg_prev, seg_next, eps=1e-3):
 def _loop_to_components(loop_segs, global_seg_offset=0, forced_corner_points=None):
     """Split a closed fitted loop into connected components at corner junctions.
 
-    Returns (segs, components, corner_anchors) where components are consecutive
+    Returns (segs, components, corner_nodes) where components are consecutive
     curve segments joined by smooth/symmetrical nodes, and boundaries between
     components are non-symmetrical (corner) nodes. Junctions at
     ``forced_corner_points`` (e.g. shape-shape intersections) are always corners.
@@ -324,18 +324,18 @@ def _loop_to_components(loop_segs, global_seg_offset=0, forced_corner_points=Non
 
     components = []
     segs = []
-    corner_anchors = set()
+    corner_nodes = set()
     for k in range(len(boundaries) - 1):
         a, b = boundaries[k], boundaries[k + 1]
         comp_segs = list(rotated[a:b])
         components.append({"segs": list(comp_segs), "raw_points": [], "draw_max_points": 4, "algorithm": "fit"})
         gi = global_seg_offset + a
         # Corner junction at boundary a: start of this component / end of previous.
-        corner_anchors.add((gi, "p0"))
+        corner_nodes.add((gi, "p0"))
         prev_gi = global_seg_offset + (a - 1 if a > 0 else n - 1)
-        corner_anchors.add((prev_gi, "p3"))
+        corner_nodes.add((prev_gi, "p3"))
         segs.extend(comp_segs)
-    return segs, components, corner_anchors
+    return segs, components, corner_nodes
 
 
 def _sharp_corner_indices(loop, angle_thresh_deg=25.0):
@@ -363,7 +363,7 @@ def _sharp_corner_indices(loop, angle_thresh_deg=25.0):
 
 
 def boolean_result(shapes, op=UNION, samples=18, simplify_epsilon=1.5, max_segs=64):
-    """Return (segs, components, corner_anchors) for the boolean result, or None.
+    """Return (segs, components, corner_nodes) for the boolean result, or None.
 
     Result boundaries are split into connected components at non-symmetrical
     (corner) junctions. Geometric intersection/crossing points and sharp

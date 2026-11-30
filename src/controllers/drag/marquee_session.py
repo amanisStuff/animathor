@@ -16,18 +16,18 @@ class MarqueeDragSession(DragSession):
         return True
 
     def end(self, ctx, event):
-        if ctx.marquee_select is None or ctx.tool_mode != "selection":
+        if ctx.marquee_select is None or ctx.tool_mode != "edit":
             return False
         from models import rects_intersect, expand_group_selection
         r = ctx.normalize_rect(ctx.marquee_select["start"], ctx.marquee_select.get("current", ctx.marquee_select["start"]))
         if abs(r[2] - r[0]) >= 3 or abs(r[3] - r[1]) >= 3:
-            picked = {i for i, st in enumerate(ctx.strokes) if rects_intersect(r, ctx.stroke_bbox(st))}
-            picked = expand_group_selection(ctx.strokes, picked)
+            picked = {i for i, st in enumerate(ctx.brushpaths) if rects_intersect(r, ctx.brushpath_bbox(st))}
+            picked = expand_group_selection(ctx.brushpaths, picked)
             if ctx.marquee_select.get("add"):
-                ctx.selected_strokes |= picked
+                ctx.selected_brushpaths |= picked
             else:
-                ctx.selected_strokes = picked
+                ctx.selected_brushpaths = picked
         elif not ctx.marquee_select.get("add"):
-            ctx.selected_strokes.clear()
+            ctx.selected_brushpaths.clear()
         ctx.marquee_select = None
         return True

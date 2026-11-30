@@ -16,13 +16,13 @@ from models.geometry import (
     set_gradient_stop_pos,
 )
 from models.pattern import get_fill_pattern, new_pattern
-from models.strokes import _effective_component_style
+from models.brushpaths import _effective_component_style
 
 
 
 def gradient_picker_typed(ui, state, document, event, comp_target, primary_obj,
                       sel_list, get_fill_gradient, rgb_to_hsv,
-                      set_comp_stroke_color, stroke_swatches,
+                      set_comp_stroke_color, brushpath_swatches,
                       clamp, hsv_to_rgb, globals_map):
     if ui.color_target == "fill" and comp_target is None and any(r.collidepoint(event.pos) for r in (state.get("fill_stop_rects") or {}).values()):
         items = list((state.get("fill_stop_rects") or {}).items())
@@ -47,26 +47,26 @@ def gradient_picker_typed(ui, state, document, event, comp_target, primary_obj,
         col = hsv_to_rgb(ui.picker_h, ui.picker_s, ui.picker_v)
         if comp_target is not None:
             si, ci = comp_target
-            if 0 <= si < len(document.strokes):
-                cur_sc, _ = _effective_component_style(document.strokes[si], ci)
+            if 0 <= si < len(document.brushpaths):
+                cur_sc, _ = _effective_component_style(document.brushpaths[si], ci)
                 alpha = color_alpha(cur_sc, 1.0)
                 set_comp_stroke_color(si, ci, col, alpha)
         else:
             for si in sel_list:
-                if 0 <= si < len(document.strokes):
+                if 0 <= si < len(document.brushpaths):
                     if ui.color_target == "stroke":
-                        alpha = color_alpha(document.strokes[si].get("stroke_color"), 1.0)
-                        document.strokes[si]["stroke_color"] = (col[0], col[1], col[2], alpha)
+                        alpha = color_alpha(document.brushpaths[si].get("stroke_color"), 1.0)
+                        document.brushpaths[si]["stroke_color"] = (col[0], col[1], col[2], alpha)
                     else:
-                        fg = get_fill_gradient(document.strokes[si]) if callable(get_fill_gradient) else None
+                        fg = get_fill_gradient(document.brushpaths[si]) if callable(get_fill_gradient) else None
                         if fg is not None:
                             stop_i = int(state.get("fill_gradient_stop", 0) or 0)
                             alpha = color_alpha(get_gradient_stop_color(fg, stop_i) if 'get_gradient_stop_color' in globals_map else (0,0,0,1), 1.0)
-                            document.strokes[si]["fill_gradient"] = set_gradient_stop_color(fg, stop_i, (col[0], col[1], col[2], alpha)) if 'set_gradient_stop_color' in globals_map else fg
+                            document.brushpaths[si]["fill_gradient"] = set_gradient_stop_color(fg, stop_i, (col[0], col[1], col[2], alpha)) if 'set_gradient_stop_color' in globals_map else fg
                         else:
-                            alpha = color_alpha(document.strokes[si].get("fill_color"), 1.0)
-                            document.strokes[si]["fill_color"] = (col[0], col[1], col[2], alpha)
-                            document.strokes[si]["fill_gradient"] = None
+                            alpha = color_alpha(document.brushpaths[si].get("fill_color"), 1.0)
+                            document.brushpaths[si]["fill_color"] = (col[0], col[1], col[2], alpha)
+                            document.brushpaths[si]["fill_gradient"] = None
         state["picker_drag_sv"] = True
         state["picker_h"] = ui.picker_h; state["picker_s"] = ui.picker_s; state["picker_v"] = ui.picker_v
     elif state["hue_rect"].collidepoint(event.pos):
@@ -76,26 +76,26 @@ def gradient_picker_typed(ui, state, document, event, comp_target, primary_obj,
         col = hsv_to_rgb(ui.picker_h, ui.picker_s, ui.picker_v)
         if comp_target is not None:
             si, ci = comp_target
-            if 0 <= si < len(document.strokes):
-                cur_sc, _ = _effective_component_style(document.strokes[si], ci)
+            if 0 <= si < len(document.brushpaths):
+                cur_sc, _ = _effective_component_style(document.brushpaths[si], ci)
                 alpha = color_alpha(cur_sc, 1.0)
                 set_comp_stroke_color(si, ci, col, alpha)
         else:
             for si in sel_list:
-                if 0 <= si < len(document.strokes):
+                if 0 <= si < len(document.brushpaths):
                     if ui.color_target == "stroke":
-                        alpha = color_alpha(document.strokes[si].get("stroke_color"), 1.0)
-                        document.strokes[si]["stroke_color"] = (col[0], col[1], col[2], alpha)
+                        alpha = color_alpha(document.brushpaths[si].get("stroke_color"), 1.0)
+                        document.brushpaths[si]["stroke_color"] = (col[0], col[1], col[2], alpha)
                     else:
-                        fg = get_fill_gradient(document.strokes[si]) if callable(get_fill_gradient) else None
+                        fg = get_fill_gradient(document.brushpaths[si]) if callable(get_fill_gradient) else None
                         if fg is not None:
                             stop_i = int(state.get("fill_gradient_stop", 0) or 0)
                             alpha = color_alpha(get_gradient_stop_color(fg, stop_i) if 'get_gradient_stop_color' in globals_map else (0,0,0,1), 1.0)
-                            document.strokes[si]["fill_gradient"] = set_gradient_stop_color(fg, stop_i, (col[0], col[1], col[2], alpha)) if 'set_gradient_stop_color' in globals_map else fg
+                            document.brushpaths[si]["fill_gradient"] = set_gradient_stop_color(fg, stop_i, (col[0], col[1], col[2], alpha)) if 'set_gradient_stop_color' in globals_map else fg
                         else:
-                            alpha = color_alpha(document.strokes[si].get("fill_color"), 1.0)
-                            document.strokes[si]["fill_color"] = (col[0], col[1], col[2], alpha)
-                            document.strokes[si]["fill_gradient"] = None
+                            alpha = color_alpha(document.brushpaths[si].get("fill_color"), 1.0)
+                            document.brushpaths[si]["fill_color"] = (col[0], col[1], col[2], alpha)
+                            document.brushpaths[si]["fill_gradient"] = None
         state["picker_drag_hue"] = True
         state["picker_h"] = ui.picker_h; state["picker_s"] = ui.picker_s; state["picker_v"] = ui.picker_v
     elif state.get("alpha_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
@@ -103,12 +103,12 @@ def gradient_picker_typed(ui, state, document, event, comp_target, primary_obj,
         start_alpha = 1.0
         if comp_target is not None:
             si, ci = comp_target
-            if 0 <= si < len(document.strokes):
-                cur_sc, _ = _effective_component_style(document.strokes[si], ci)
+            if 0 <= si < len(document.brushpaths):
+                cur_sc, _ = _effective_component_style(document.brushpaths[si], ci)
                 start_alpha = color_alpha(cur_sc, 1.0)
-        elif sel_list and 0 <= sel_list[0] < len(document.strokes):
+        elif sel_list and 0 <= sel_list[0] < len(document.brushpaths):
             key = "stroke_color" if ui.color_target == "stroke" else "fill_color"
-            start_alpha = color_alpha(document.strokes[sel_list[0]].get(key), 1.0)
+            start_alpha = color_alpha(document.brushpaths[sel_list[0]].get(key), 1.0)
         state["alpha_drag_start"] = (event.pos[0], clamp(start_alpha, 0.0, 1.0))
         ui.picker_drag_alpha = True
         state["picker_drag_alpha"] = True
@@ -116,30 +116,30 @@ def gradient_picker_typed(ui, state, document, event, comp_target, primary_obj,
         # preset swatches (draw_panel populates rects matching active target)
         rects = state["stroke_swatch_rects"] if ui.color_target == "stroke" else state["fill_swatch_rects"]
         for i, r in enumerate(rects):
-            if r.w > 0 and r.collidepoint(event.pos) and i < len(stroke_swatches):
-                col = stroke_swatches[i]
+            if r.w > 0 and r.collidepoint(event.pos) and i < len(brushpath_swatches):
+                col = brushpath_swatches[i]
                 if comp_target is not None:
                     si, ci = comp_target
-                    if 0 <= si < len(document.strokes):
-                        cur_sc, _ = _effective_component_style(document.strokes[si], ci)
+                    if 0 <= si < len(document.brushpaths):
+                        cur_sc, _ = _effective_component_style(document.brushpaths[si], ci)
                         alpha = color_alpha(cur_sc, 1.0)
                         set_comp_stroke_color(si, ci, col, alpha)
                 else:
                     for si in sel_list:
-                        if 0 <= si < len(document.strokes):
+                        if 0 <= si < len(document.brushpaths):
                             if ui.color_target == "stroke":
-                                alpha = color_alpha(document.strokes[si].get("stroke_color"), 1.0)
-                                document.strokes[si]["stroke_color"] = (col[0], col[1], col[2], alpha)
+                                alpha = color_alpha(document.brushpaths[si].get("stroke_color"), 1.0)
+                                document.brushpaths[si]["stroke_color"] = (col[0], col[1], col[2], alpha)
                             else:
-                                fg = get_fill_gradient(document.strokes[si]) if callable(get_fill_gradient) else None
+                                fg = get_fill_gradient(document.brushpaths[si]) if callable(get_fill_gradient) else None
                                 if fg is not None:
                                     stop_i = int(state.get("fill_gradient_stop", 0) or 0)
                                     alpha = color_alpha(get_gradient_stop_color(fg, stop_i) if 'get_gradient_stop_color' in globals_map else (0,0,0,1), 1.0)
-                                    document.strokes[si]["fill_gradient"] = set_gradient_stop_color(fg, stop_i, (col[0], col[1], col[2], alpha)) if 'set_gradient_stop_color' in globals_map else fg
+                                    document.brushpaths[si]["fill_gradient"] = set_gradient_stop_color(fg, stop_i, (col[0], col[1], col[2], alpha)) if 'set_gradient_stop_color' in globals_map else fg
                                 else:
-                                    alpha = color_alpha(document.strokes[si].get("fill_color"), 1.0)
-                                    document.strokes[si]["fill_color"] = (col[0], col[1], col[2], alpha)
-                                    document.strokes[si]["fill_gradient"] = None
+                                    alpha = color_alpha(document.brushpaths[si].get("fill_color"), 1.0)
+                                    document.brushpaths[si]["fill_color"] = (col[0], col[1], col[2], alpha)
+                                    document.brushpaths[si]["fill_gradient"] = None
                 ui.picker_h, ui.picker_s, ui.picker_v = rgb_to_hsv(*col)
                 state["picker_h"] = ui.picker_h; state["picker_s"] = ui.picker_s; state["picker_v"] = ui.picker_v
                 break
@@ -155,9 +155,9 @@ def handle_c_picker(ctx, event):
         s = AppState()
         s.tools.tool_mode = getattr(ctx, 'tool_mode', 'draw')
         s.selection.selection_submode = getattr(ctx, 'selection_submode', 'transform')
-        s.selection.selected_strokes = getattr(ctx, 'selected_strokes', set())
+        s.selection.selected_brushpaths = getattr(ctx, 'selected_brushpaths', set())
         s.selection.selected_curve = getattr(ctx, 'selected_curve', None)
-        s.document.strokes = getattr(ctx, 'strokes', [])
+        s.document.brushpaths = getattr(ctx, 'brushpaths', [])
         s.ui.color_target = getattr(ctx, 'color_target', 'stroke')
         s.ui.picker_h = getattr(ctx, 'picker_h', None)
         s.ui.picker_s = getattr(ctx, 'picker_s', None)
@@ -170,7 +170,7 @@ def handle_c_picker(ctx, event):
         getattr(ctx, 'get_fill_gradient', None),
         getattr(ctx, 'rgb_to_hsv', None),
         getattr(ctx, '_c_set_comp_stroke_color', None),
-        getattr(ctx, 'STROKE_SWATCHES', []),
+        getattr(ctx, 'COLOR_SWATCHES', []),
         getattr(ctx, 'clamp', None),
         getattr(ctx, 'hsv_to_rgb', None),
         globals(),

@@ -18,9 +18,9 @@ def handle_global_shortcuts(ctx, event):
             ctx.marquee_select = None
         elif ctx.drawing:
             ctx.drawing = False; ctx.current_points = []
-        elif ctx.transform_drag is not None or ctx.drag_last is not None or ctx.selected_strokes or ctx.selected_point or ctx.selected_curve:
-            ctx.selected_strokes.clear(); ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
-            ctx.transform_drag = None; ctx.drag_last = None
+        elif ctx.transform_drag is not None or ctx.drag_last is not None or ctx.selected_brushpaths or ctx.selected_point or ctx.selected_curve:
+            ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
+            ctx.transform_drag = None; ctx.drag_last = None; ctx.move_undo_pending = False
         elif ctx.space_panning:
             ctx.space_panning = False; ctx.pan_drag = None
         else:
@@ -83,9 +83,9 @@ def handle_global_shortcuts(ctx, event):
     elif event.key == pygame.K_SPACE:
         ctx.space_panning = True
     # --- Editing ---
-    elif event.key in (pygame.K_DELETE, pygame.K_BACKSPACE) and ctx.tool_mode == "selection":
+    elif event.key in (pygame.K_DELETE, pygame.K_BACKSPACE) and ctx.tool_mode == "edit":
         ctx.run_menu_action(CMD.DELETE)
-    elif event.key == pygame.K_n and ctx.tool_mode == "selection":
+    elif event.key == pygame.K_n and ctx.tool_mode == "edit":
         ctx.run_menu_action(CMD.CYCLE_SUBMODE)
     elif event.key in (pygame.K_LEFTBRACKET, pygame.K_MINUS, pygame.K_KP_MINUS):
         ctx.max_points_per_curve = max(2, ctx.max_points_per_curve - 1); ctx.slider.value = ctx.max_points_per_curve
@@ -94,12 +94,12 @@ def handle_global_shortcuts(ctx, event):
         ctx.max_points_per_curve = min(ctx.limit, ctx.max_points_per_curve + 1); ctx.slider.value = ctx.max_points_per_curve
     elif event.key in (pygame.K_LSHIFT, pygame.K_RSHIFT):
         if ctx.drawing and ctx.tool_mode == "draw" and ctx.current_points:
-            ctx.snap = ctx.nearest_snap_point(ctx.current_points[0], ctx.strokes, ctx.snap_radius())
+            ctx.snap = ctx.nearest_snap_point(ctx.current_points[0], ctx.brushpaths, ctx.snap_radius())
             if ctx.snap is not None:
                 ctx.current_points[0] = ctx.snap
         elif ctx.redrawing_curve is not None and ctx.redrawing_curve.get("started") and ctx.redrawing_curve.get("points"):
             if ctx.redrawing_curve.get("fixed_start") is None:
-                ctx.snap = ctx.nearest_snap_point(ctx.redrawing_curve["points"][0], ctx.strokes, ctx.snap_radius())
+                ctx.snap = ctx.nearest_snap_point(ctx.redrawing_curve["points"][0], ctx.brushpaths, ctx.snap_radius())
                 if ctx.snap is not None:
                     ctx.redrawing_curve["points"][0] = ctx.snap
     return None

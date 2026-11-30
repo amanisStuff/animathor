@@ -1057,7 +1057,7 @@ def expand_brushpath_outline(brushpath, width=None, cap="round", join="miter", m
     """
     if not isinstance(brushpath, dict):
         return None
-    w = float(width if width is not None else brushpath.get("brushpath_width", 0.0) or 0.0)
+    w = float(width if width is not None else brushpath.get("stroke_width", 0.0) or 0.0)
     if w <= 0.0:
         return None
     half = w / 2.0
@@ -1094,13 +1094,13 @@ def expand_brushpath_outline(brushpath, width=None, cap="round", join="miter", m
             segs.append(_line_bezier(pts[-1], pts[0]))
     color = brushpath.get("fill_color")
     if color is None:
-        sc = brushpath.get("brushpath_color")
+        sc = brushpath.get("stroke_color")
         if isinstance(sc, (list, tuple)) and len(sc) >= 3:
             color = (float(sc[0]), float(sc[1]), float(sc[2]),
                      float(sc[3]) if len(sc) > 3 else 1.0)
         else:
             color = (0.1, 0.1, 0.15, 1.0)
-    return {"segs": segs, "brushpath_color": None, "brushpath_width": 0.0,
+    return {"segs": segs, "stroke_color": None, "stroke_width": 0.0,
             "fill_color": color, "corner_nodes": set(), "hidden_segs": set(),
             "algorithm": "expand", "line_cap": "round", "line_join": "round",
             "miter_limit": ml, "dash": None}

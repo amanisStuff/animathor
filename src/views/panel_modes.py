@@ -4,13 +4,13 @@ import pygame
 import config as cfg
 from config import *
 import models as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
     globals().setdefault(_n, getattr(_dep, _n))
 import views.canvas as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'icons', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'icons', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
@@ -99,8 +99,8 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
     state["eyedropper_rect"] = pygame.Rect(0, 0, 0, 0)
 
     # Tools first: the active tool decides which options are shown below.
-    draw_tool = state.get("draw_tool", "pen")
-    tool_items = [("pen", "Pen"), ("eraser", "Eraser"), ("bucket", "Fill"), ("cutter", "Split curve")]
+    draw_tool = state.get("draw_tool", "brush")
+    tool_items = [("brush", "Brush"), ("eraser", "Eraser"), ("bucket", "Fill"), ("cutter", "Split curve")]
     tool_labels = {k: lbl for k, lbl in tool_items}
     screen.blit(font_small.render("Tool", True, MUTED_COLOR), (x, y + 5))
     btn_w = 28
@@ -111,38 +111,38 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
     nr = pygame.Rect(vr.right + 4, y, btn_w, 28)
     state["draw_tool_prev_rect"] = pr
     state["draw_tool_next_rect"] = nr
-    for _k in ("draw_tool_pen_rect", "draw_tool_eraser_rect", "draw_tool_bucket_rect", "draw_tool_cutter_rect"):
+    for _k in ("draw_tool_brush_rect", "draw_tool_eraser_rect", "draw_tool_bucket_rect", "draw_tool_cutter_rect"):
         state[_k] = pygame.Rect(0, 0, 0, 0)
     _button(pr, "<", font_=font_small)
     _button(vr, tool_labels.get(draw_tool, str(draw_tool).title()), icon=draw_tool if draw_tool in tool_labels else None)
     _button(nr, ">", font_=font_small)
     y += 34
 
-    if draw_tool != "pen":
-        # Pen-only controls aren't drawn; move their hit areas out of the way.
+    if draw_tool != "brush":
+        # Non-Brush tool controls aren't drawn; move Brush hit areas out of the way.
         state["trace_algo_rects"] = {}
         state["slider"].track.width = 0
         state["buttons"]["boost"].rect = pygame.Rect(0, 0, 0, 0)
 
-    if draw_tool == "pen":
-        draw_shape = state.get("draw_shape", "freehand")
+    if draw_tool == "brush":
+        draw_shape = state.get("draw_shape", "brush")
         if draw_shape == "pen":
-            # Bezier pen: click-place anchors and drag handles (not freehand fitting).
+            # Pen: click-place nodes and drag inner controls (not sketch fitting).
             state["trace_algo_rects"] = {}
             state["slider"].track.width = 0
             state["buttons"]["boost"].rect = pygame.Rect(0, 0, 0, 0)
-            screen.blit(font.render("Bezier Pen", True, TEXT_COLOR), (x, y)); y += 24
+            screen.blit(font.render("Pen", True, TEXT_COLOR), (x, y)); y += 24
             for msg in (
-                "Click to place anchor points.",
-                "Click-drag to pull curve handles.",
-                "Click first anchor to close path.",
+                "Click to place nodes.",
+                "Click-drag to pull inner controls.",
+                "Click first node to close the shape.",
                 "Enter: finish open path.",
                 "Esc: cancel path. Backspace: undo point.",
             ):
                 screen.blit(font_small.render(msg, True, MUTED_COLOR), (x, y)); y += 18
             y += 8
         else:
-            # Points control (freehand fitting)
+            # Points control (sketch fitting)
             screen.blit(font.render("Points / curve", True, TEXT_COLOR), (x, y)); y += 24
             limit = state["BOOST_MAX_POINTS"] if state["boost_points"] else state["NORMAL_MAX_POINTS"]
             hint = font_small.render(f"(2 - {limit})", True, MUTED_COLOR)
@@ -164,7 +164,7 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
                       color=ACCENT if state["boost_points"] else TEXT_COLOR, size=20)
             _queue_tip(b.rect, "boost"); y += 44
 
-            # Tracing algorithm (per new stroke)
+            # Tracing algorithm (per new brushpath)
             algo = state.get("trace_algorithm", "fit")
             algo_labels = {k: lbl for k, lbl in TRACE_ALGORITHMS}
             screen.blit(font.render("Tracing", True, TEXT_COLOR), (x, y))
@@ -188,7 +188,7 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
         screen.blit(font_small.render("Drag across curves to split them.", True, MUTED_COLOR), (x, y)); y += 22
         screen.blit(font_small.render("Each crossing adds a node; each half is a curve.", True, MUTED_COLOR), (x, y)); y += 22
 
-        # Optional gap: 0 keeps the stroke connected at the new node.
+        # Optional gap: 0 keeps the brushpath connected at the new node.
         screen.blit(font.render("Gap", True, TEXT_COLOR), (x, y)); y += 24
         gap_val = int(state.get("cut_gap", 0) or 0)
         hint = font_small.render("(0 = stays connected)", True, MUTED_COLOR)
@@ -286,6 +286,15 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
     _queue_tip(snap_r, "snap")
     y += 36
 
+    # Joining is separate from snapping: a node may land on another node
+    # without connecting the two brushpaths.
+    join_on_snap = bool(state.get("join_on_snap", True))
+    join_snap_r = pygame.Rect(x, y, PANEL_W - 40, 28)
+    state["join_snap_toggle_rect"] = join_snap_r
+    _button(join_snap_r, "Joining on snap: ON" if join_on_snap else "Joining on snap: OFF",
+            active=join_on_snap)
+    y += 36
+
     # Shape tools live in the bottom toolbar (drawn by the controller).
 
     # Reference image (folded by default; one click to reveal).
@@ -341,13 +350,13 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
 
     y += 4
 
-    stats = font_small.render(f"Strokes: {state['stroke_count']} | Backend: {CAIRO_BACKEND}", True, MUTED_COLOR)
+    stats = font_small.render(f"Brushpaths: {state['brushpath_count']} | Backend: {CAIRO_BACKEND}", True, MUTED_COLOR)
     screen.blit(stats, (x, y)); y += 24
-    _dt = state.get("draw_tool", "pen")
+    _dt = state.get("draw_tool", "brush")
     if _dt == "eraser":
         help_lines = [
             "Eraser: click curve/edge to remove.",
-            "Switch to Pen/Fill to draw.",
+            "Switch to Brush/Fill to draw.",
             "Shortcuts: Ctrl+Z/Ctrl+Y, C, Esc",
         ]
     elif _dt == "cutter":
@@ -358,13 +367,13 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
         ]
     elif _dt == "bucket":
         help_lines = [
-            "Fill: click an enclosed area to create a filled shape (no stroke).",
+            "Fill: click an enclosed area to create a filled shape (no brushpath).",
             "Works on visible boundaries like a paint bucket.",
             "Shortcuts: Ctrl+Z/Ctrl+Y, C, Esc",
         ]
     else:
         help_lines = [
-            "Pen: drag on canvas to draw.",
+            "Brush: drag on canvas to draw a sketch.",
             "Pick a Shape to create standard shapes.",
             "Snapping joins nearby endpoints (S to toggle).",
             "Shortcuts: Ctrl+Z/Ctrl+Y, C, Esc",

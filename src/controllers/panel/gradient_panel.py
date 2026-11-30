@@ -6,9 +6,9 @@ is a compat wrapper for the extracted ctx-based caller.
 
 
 def gradient_panel_hit(tools, selection, document, ui, state, event, ctx,
-                       stroke_components, handlers):
-    """Dispatch gradient/fill handlers for an active stroke selection."""
-    if tools.tool_mode == "selection" and not selection.selected_strokes:
+                       brushpath_components, handlers):
+    """Dispatch gradient/fill handlers for an active brushpath selection."""
+    if tools.tool_mode == "edit" and not selection.selected_brushpaths:
         # The empty-selection view still publishes a Fill tab. Keep it usable
         # so switching the target does not require selecting a shape first.
         fill_tab = state.get("tab_fill_rect")
@@ -18,26 +18,26 @@ def gradient_panel_hit(tools, selection, document, ui, state, event, ctx,
             state["color_target"] = "fill"
             ctx.color_target = "fill"
             return None
-    if (tools.tool_mode == "selection" and selection.selected_strokes
+    if (tools.tool_mode == "edit" and selection.selected_brushpaths
             and selection.selection_submode == "transform"):
         comp_target = None
         if (selection.selection_submode == "curve" and selection.selected_curve
-                and len(selection.selected_strokes) == 1
-                and selection.selected_curve[0] in selection.selected_strokes):
+                and len(selection.selected_brushpaths) == 1
+                and selection.selected_curve[0] in selection.selected_brushpaths):
             comp_target = selection.selected_curve
         if comp_target is not None:
             ui.color_target = "stroke"
             state["color_target"] = "stroke"
         if not (selection.selection_submode == "curve" and comp_target is None):
-            sel_list = sorted(selection.selected_strokes)
+            sel_list = sorted(selection.selected_brushpaths)
             primary_i = sel_list[0]
-            primary_obj = document.strokes[primary_i] if 0 <= primary_i < len(document.strokes) else None
+            primary_obj = document.brushpaths[primary_i] if 0 <= primary_i < len(document.brushpaths) else None
 
             def set_comp_stroke_color(si, ci, rgb, alpha):
-                comps = stroke_components(document.strokes[si])
+                comps = brushpath_components(document.brushpaths[si])
                 if 0 <= ci < len(comps):
                     comps[ci]["stroke_color"] = (rgb[0], rgb[1], rgb[2], alpha)
-                    document.strokes[si]["components"] = comps
+                    document.brushpaths[si]["components"] = comps
 
             ctx._c_comp_style_target = comp_target
             ctx._c_sel_list = sel_list
@@ -62,9 +62,9 @@ def _handle_panel_click_c(ctx, event):
         app_state = AppState()
         app_state.tools.tool_mode = getattr(ctx, "tool_mode", "draw")
         app_state.selection.selection_submode = getattr(ctx, "selection_submode", "transform")
-        app_state.selection.selected_strokes = getattr(ctx, "selected_strokes", set())
+        app_state.selection.selected_brushpaths = getattr(ctx, "selected_brushpaths", set())
         app_state.selection.selected_curve = getattr(ctx, "selected_curve", None)
-        app_state.document.strokes = getattr(ctx, "strokes", [])
+        app_state.document.brushpaths = getattr(ctx, "brushpaths", [])
         app_state.ui.color_target = getattr(ctx, "color_target", "stroke")
     from controllers.panel.gradient_stops import (
         handle_fill_tabs_and_type, handle_gradient_stops, handle_fill_picker,
@@ -75,6 +75,6 @@ def _handle_panel_click_c(ctx, event):
     # that step and made fill/swatch clicks no-ops.
     gradient_panel_hit(
         app_state.tools, app_state.selection, app_state.document, app_state.ui,
-        ctx.state, event, ctx, getattr(ctx, "_stroke_components", None),
+        ctx.state, event, ctx, getattr(ctx, "_brushpath_components", None),
         (handle_fill_tabs_and_type, handle_gradient_stops, handle_fill_picker),
     )

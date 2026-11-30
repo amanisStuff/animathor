@@ -15,7 +15,7 @@ class TestSubmodeCycling(unittest.TestCase):
 
     def test_nodes_mode_prev_button_cycles_submode(self):
         tools = ToolState()
-        tools.tool_mode = "selection"
+        tools.tool_mode = "edit"
         sel = SelectionState()
         sel.selection_submode = "transform"
         ui = UiCacheState()
@@ -30,7 +30,7 @@ class TestSubmodeCycling(unittest.TestCase):
 
     def test_nodes_mode_next_button_cycles_submode(self):
         tools = ToolState()
-        tools.tool_mode = "selection"
+        tools.tool_mode = "edit"
         sel = SelectionState()
         sel.selection_submode = "transform"
         ui = UiCacheState()

@@ -17,7 +17,7 @@ from models.geometry import (
     set_gradient_stop_pos,
 )
 from models.pattern import cycle_pattern_type, get_fill_pattern, new_pattern
-from models.strokes import _effective_component_style
+from models.brushpaths import _effective_component_style
 
 
 def fill_picker_part1_typed(ui, state, document, event, comp_target,
@@ -47,9 +47,9 @@ def fill_picker_part1_typed(ui, state, document, event, comp_target,
         state["picker_h"] = ui.picker_h; state["picker_s"] = ui.picker_s; state["picker_v"] = ui.picker_v
     elif primary_obj is not None and rects.get("nofill_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) and ui.color_target == "fill" and comp_target is None:
         for si in sel_list:
-            if 0 <= si < len(document.strokes):
-                document.strokes[si]["fill_color"] = None
-                document.strokes[si]["fill_gradient"] = None
+            if 0 <= si < len(document.brushpaths):
+                document.brushpaths[si]["fill_color"] = None
+                document.brushpaths[si]["fill_gradient"] = None
     elif primary_obj is not None and ui.color_target == "fill" and comp_target is None and any(
         state.get(k, pygame.Rect(0, 0, 0, 0)).collidepoint(event.pos)
         for k in ("fill_type_prev_rect", "fill_type_next_rect")
@@ -73,8 +73,8 @@ def fill_picker_part1_typed(ui, state, document, event, comp_target,
             cur_stop_i = int(state.get("fill_gradient_stop", 0) or 0)
             grad_types = ("linear", "radial", "conic", "spiral", "diamond", "square", "mesh")
             for si in sel_list:
-                if 0 <= si < len(document.strokes):
-                    st = document.strokes[si]
+                if 0 <= si < len(document.brushpaths):
+                    st = document.brushpaths[si]
                     fg = get_fill_gradient(st) if callable(get_fill_gradient) else (st.get("fill_gradient") if isinstance(st.get("fill_gradient"), dict) else None)
                     if ftype == "solid":
                         if fg is not None:

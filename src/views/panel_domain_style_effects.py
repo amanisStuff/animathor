@@ -82,15 +82,15 @@ def _local_style_slider(screen, font_small, state, x, y_holder):
     return slider
 
 
-def render_displacement_section(screen, font_small, state, x, y, _button, _style_slider, active_style):
-    """Explicit-contract render for displacement style section."""
-    publish_rect(state, "displacement_profile_rects", {})
+def render_noise_section(screen, font_small, state, x, y, _button, _style_slider, active_style):
+    """Explicit-contract render for noise style section."""
+    publish_rect(state, "noise_profile_rects", {})
     publish_rect(state, "wave_custom_box_rect", pygame.Rect(0, 0, 0, 0))
     state["wave_custom_draw"] = False
     publish_rect(state, "wave_smooth_rect", pygame.Rect(0, 0, 0, 0))
     publish_rect(state, "wave_reverse_rect", pygame.Rect(0, 0, 0, 0))
     publish_rect(state, "wave_clamp_rect", pygame.Rect(0, 0, 0, 0))
-    screen.blit(font_small.render("Point displacement (along path)", True, TEXT_COLOR), (x, y)); y += 20
+    screen.blit(font_small.render("Noise (sampled points)", True, TEXT_COLOR), (x, y)); y += 20
     screen.blit(font_small.render("Apply to", True, TEXT_COLOR), (x, y)); y += 20
     affect_rects = {}
     affect_items = [("affect_x", "X"), ("affect_y", "Y"), ("affect_rotate", "Rotate"), ("affect_length", "Length")]
@@ -104,7 +104,7 @@ def render_displacement_section(screen, font_small, state, x, y, _button, _style
         affect_rects[akey] = r
         on = bool(active_style.get(akey, True))
         _button(r, alabel, active=on)
-    publish_rect(state, "displacement_affect_rects", affect_rects)
+    publish_rect(state, "noise_affect_rects", affect_rects)
     y += ((len(affect_items) + cols - 1) // cols) * row_pitch + MIN_ELEMENT_SPACING
     screen.blit(font_small.render("Parameters", True, TEXT_COLOR), (x, y)); y += 20
     loc_v = float(active_style.get("location", 0.0) or 0.0)
@@ -115,26 +115,26 @@ def render_displacement_section(screen, font_small, state, x, y, _button, _style
     _yh = {"y": y}
     _slider = _local_style_slider(screen, font_small, state, x, _yh)
     _slider("Location", "location", loc_v, 0.0, 100.0, fmt=lambda v: str(int(round(v))))
-    _slider("Handle rotate", "handle_rotate", rot_v, -180.0, 180.0, fmt=lambda v: str(int(round(v))))
-    _slider("Handle length", "handle_length", len_v, -100.0, 100.0, fmt=lambda v: str(int(round(v))))
+    _slider("Rotate (legacy)", "handle_rotate", rot_v, -180.0, 180.0, fmt=lambda v: str(int(round(v))))
+    _slider("Length (legacy)", "handle_length", len_v, -100.0, 100.0, fmt=lambda v: str(int(round(v))))
     _slider("Noise scale", "noise_scale", nsc_v, 0.1, 20.0, fmt=lambda v: f"{v:.1f}")
     _slider("Seed", "seed", seed_v, 0.0, 999.0, fmt=lambda v: str(int(round(v))))
     y = _yh["y"]
-    screen.blit(font_small.render("Affects selected axes/properties on unbaked nodes (edges fixed).", True, MUTED_COLOR), (x, y)); y += 18
+    screen.blit(font_small.render("Offsets sampled points; nodes/handles unchanged.", True, MUTED_COLOR), (x, y)); y += 18
     y += MIN_ELEMENT_SPACING
     return y
 
 
 def _b2b_disp(c):
-    """Compat ctx-bag wrapper; core logic lives in render_displacement_section."""
-    if getattr(c, 'style_type', None) == "displacement":
-        c.y = render_displacement_section(
+    """Compat ctx-bag wrapper; core logic lives in render_noise_section."""
+    if getattr(c, 'style_type', None) == "noise":
+        c.y = render_noise_section(
             c.screen, c.fonts[1], c.state, c.x, c.y, c._button, c._style_slider, c.active_style,
         )
 
 def render_repeat_section(screen, font_small, state, x, y, _button, _style_slider, active_style):
     """Explicit-contract render for repeat style section."""
-    publish_rect(state, "displacement_affect_rects", {})
+    publish_rect(state, "noise_affect_rects", {})
     publish_rect(state, "wave_shape_prev_rect", pygame.Rect(0,0,0,0))
     publish_rect(state, "wave_shape_next_rect", pygame.Rect(0,0,0,0))
     publish_rect(state, "wave_shape_rects", {})
@@ -144,7 +144,7 @@ def render_repeat_section(screen, font_small, state, x, y, _button, _style_slide
     publish_rect(state, "wave_clear_rect", pygame.Rect(0,0,0,0))
     publish_rect(state, "wave_done_rect", pygame.Rect(0,0,0,0))
     publish_rect(state, "repeat_pick_curve_rect", pygame.Rect(0,0,0,0))
-    publish_rect(state, "displacement_profile_rects", {})
+    publish_rect(state, "noise_profile_rects", {})
     screen.blit(font_small.render("Repeat curve (drawn pattern)", True, TEXT_COLOR), (x, y)); y += 20
     BOX_W = 180; BOX_H = 80
     bx = x + 8; by = y + 8
@@ -209,13 +209,13 @@ def _b2b_rep(c):
 
 def render_thickness_section(screen, font_small, state, x, y, _button, _style_slider, active_style):
     """Explicit-contract render for thickness style section."""
-    publish_rect(state, "displacement_affect_rects", {})
+    publish_rect(state, "noise_affect_rects", {})
     publish_rect(state, "wave_shape_prev_rect", pygame.Rect(0,0,0,0))
     publish_rect(state, "wave_shape_next_rect", pygame.Rect(0,0,0,0))
     publish_rect(state, "wave_shape_rects", {})
     publish_rect(state, "wave_formula_rect", pygame.Rect(0,0,0,0))
     state["wave_formula_focus"] = False
-    publish_rect(state, "displacement_profile_rects", {})
+    publish_rect(state, "noise_profile_rects", {})
     screen.blit(font_small.render("Thickness profile (no repetition)", True, TEXT_COLOR), (x, y)); y += 20
     BOX_W = 180; BOX_H = 80
     bx = x + 8; by = y + 8
@@ -280,7 +280,7 @@ def render_wave_section(screen, fonts, state, x, y, _button, _queue_tip, _style_
     """Explicit-contract render for wave style section."""
     font, font_small, font_title = fonts
     wave = active_style
-    publish_rect(state, "displacement_affect_rects", {})
+    publish_rect(state, "noise_affect_rects", {})
     # Wave style UI (existing behavior)
     wave = active_style
     # ---- shape selector ----

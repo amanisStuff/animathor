@@ -15,7 +15,7 @@ from models.geometry import (  # noqa: E402
     clamp, color_alpha, get_fill_gradient, get_gradient_stop_color,
     get_gradient_stops, hsv_to_rgb, rgb_to_hsv, set_gradient_stop_color,
 )
-from models.strokes import _stroke_components  # noqa: E402
+from models.brushpaths import _brushpath_components  # noqa: E402
 
 FIRST = (0.1, 0.2, 0.3, 1.0)
 SECOND = (0.4, 0.5, 0.6, 1.0)
@@ -37,17 +37,17 @@ def _gradient():
 class TestGradientStopPreservation(unittest.TestCase):
     def _make_panel_ctx(self):
         app_state = AppState()
-        app_state.tools.tool_mode = "selection"
+        app_state.tools.tool_mode = "edit"
         app_state.selection.selection_submode = "transform"
-        app_state.selection.selected_strokes = {0}
+        app_state.selection.selected_brushpaths = {0}
         app_state.ui.color_target = "fill"
-        stroke = {
+        brushpath = {
             "fill_color": None,
             "fill_gradient": _gradient(),
             "stroke_color": (0.1, 0.1, 0.15, 1.0),
             "components": [{"stroke_color": (0.1, 0.1, 0.15, 1.0)}],
         }
-        app_state.document.strokes = [stroke]
+        app_state.document.brushpaths = [brushpath]
         state = {
             "tab_stroke_rect": EMPTY,
             "tab_fill_rect": EMPTY,
@@ -68,18 +68,18 @@ class TestGradientStopPreservation(unittest.TestCase):
         fields = {
             "app_state": app_state,
             "state": state,
-            "tool_mode": "selection",
+            "tool_mode": "edit",
             "selection_submode": "transform",
-            "selected_strokes": {0},
+            "selected_brushpaths": {0},
             "selected_curve": None,
-            "strokes": app_state.document.strokes,
+            "brushpaths": app_state.document.brushpaths,
             "color_target": "fill",
-            "_stroke_components": _stroke_components,
+            "_brushpath_components": _brushpath_components,
             "clamp": clamp,
             "get_fill_gradient": get_fill_gradient,
             "rgb_to_hsv": rgb_to_hsv,
             "hsv_to_rgb": hsv_to_rgb,
-            "STROKE_SWATCHES": [SWATCH],
+            "COLOR_SWATCHES": [SWATCH],
         }
         return DispatchContext(app_state, fields), app_state, state
 
@@ -88,9 +88,9 @@ class TestGradientStopPreservation(unittest.TestCase):
 
         _handle_panel_click_c(ctx, types.SimpleNamespace(pos=(105, 105)))
 
-        stroke = app_state.document.strokes[0]
-        self.assertIsNone(stroke["fill_color"])
-        gradient = get_fill_gradient(stroke)
+        brushpath = app_state.document.brushpaths[0]
+        self.assertIsNone(brushpath["fill_color"])
+        gradient = get_fill_gradient(brushpath)
         self.assertIsNotNone(gradient)
         stops = get_gradient_stops(gradient)
         self.assertEqual(len(stops), 2)
@@ -104,14 +104,14 @@ class TestGradientStopPreservation(unittest.TestCase):
 
         _handle_panel_click_c(ctx, types.SimpleNamespace(pos=(245, 105)))
 
-        stroke = app_state.document.strokes[0]
-        gradient = get_fill_gradient(stroke)
+        brushpath = app_state.document.brushpaths[0]
+        gradient = get_fill_gradient(brushpath)
         self.assertEqual(gradient["type"], "radial")
         stops = get_gradient_stops(gradient)
         self.assertEqual(tuple(stops[1]["color"][:3]), SWATCH[:3])
 
     def test_hue_drag_updates_second_stop_without_collapsing_gradient(self):
-        stroke = {
+        brushpath = {
             "fill_color": None,
             "fill_gradient": _gradient(),
             "stroke_color": (0.1, 0.1, 0.15, 1.0),
@@ -129,10 +129,10 @@ class TestGradientStopPreservation(unittest.TestCase):
             picker_drag_sv=False,
             picker_drag_hue=True,
             picker_drag_alpha=False,
-            selected_strokes={0},
+            selected_brushpaths={0},
             selected_curve=None,
             selection_submode="transform",
-            strokes=[stroke],
+            brushpaths=[brushpath],
             color_target="fill",
             picker_h=210.0,
             picker_s=0.5,
@@ -147,8 +147,8 @@ class TestGradientStopPreservation(unittest.TestCase):
 
         color_picker_drag_move(ctx, types.SimpleNamespace(pos=(280, 230)))
 
-        self.assertIsNone(stroke["fill_color"])
-        gradient = get_fill_gradient(stroke)
+        self.assertIsNone(brushpath["fill_color"])
+        gradient = get_fill_gradient(brushpath)
         self.assertIsNotNone(gradient)
         stops = get_gradient_stops(gradient)
         self.assertEqual(len(stops), 2)

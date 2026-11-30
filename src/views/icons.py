@@ -21,14 +21,14 @@ _tint_cache = {}
 BUTTON_TIPS = {
     "undo": "Undo (Ctrl+Z)",
     "redo": "Redo (Ctrl+Y / Ctrl+Shift+Z)",
-    "pen": "Draw / Pen (B)",
-    "select": "Select / Move (V)",
+    "pen": "Brush (B)",
+    "select": "Edit mode (V)",
     "eraser": "Eraser (E)",
     "cutter": "Split Curve (C)",
     "bucket": "Bucket Fill (F)",
     "snap": "Toggle Snapping (S)",
     "boost": "Boost Point Limit",
-    "shape_free": "Freehand",
+    "shape_free": "Brush",
     "shape_line": "Line",
     "shape_rect": "Rectangle",
     "shape_square": "Square",
@@ -61,8 +61,8 @@ BUTTON_TIPS = {
     "import": "Import SVG (Ctrl+I)",
     "wave_add": "Add Wave",
     "wave_remove": "Remove Wave",
-    "wave_apply": "Bake styles into the curve",
-    "displacement_add": "Add Displacement",
+    "wave_apply": "Bake styles",
+    "noise_add": "Add Noise",
     "repeat_add": "Add Repeat",
     "thickness_add": "Add Variable Thickness",
     "wave_toggle": "Enable / Disable Wave",
@@ -81,16 +81,28 @@ BUTTON_TIPS = {
 
 
 def load_icon(name, size=20):
-    """Load (and cache) a bundled icon, or None if it is missing."""
+    """Load (and cache) a bundled icon, or None if it is missing.
+
+    ``convert_alpha`` needs a live display surface, but icon surfaces can be
+    loaded and blitted without it. Keep the unoptimized surface in that case;
+    a failed optimization must not poison the cache with ``None`` for later
+    UI renders or tests.
+    """
     key = (name, size)
     if key not in _img_cache:
         path = os.path.join(_ICON_DIR, f"{name}_{size}.png")
-        if os.path.exists(path):
-            try:
-                _img_cache[key] = pygame.image.load(path).convert_alpha()
-            except Exception:
-                _img_cache[key] = None
-        else:
+        if not os.path.exists(path):
+            _img_cache[key] = None
+            return None
+        try:
+            img = pygame.image.load(path)
+            if pygame.display.get_init() and pygame.display.get_surface() is not None:
+                try:
+                    img = img.convert_alpha()
+                except Exception:
+                    pass
+            _img_cache[key] = img
+        except Exception:
             _img_cache[key] = None
     return _img_cache[key]
 

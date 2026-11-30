@@ -7,13 +7,13 @@ from views.widgets import drag_modifiers
 
 def wave_custom_drag_move(ctx, event):
 
-    if ctx.wave_custom_drag is not None and pygame.mouse.get_pressed()[0] and ctx.selected_curve and ctx.selected_curve[0] in ctx.selected_strokes:
+    if ctx.wave_custom_drag is not None and pygame.mouse.get_pressed()[0] and ctx.selected_curve and ctx.selected_curve[0] in ctx.selected_brushpaths:
         # hold-drag painting inside the custom wave/profile box
         box = ctx.state.get("wave_custom_box_rect", pygame.Rect(0, 0, 0, 0))
         if box.w > 0 and box.h > 0:
             si, comp_i = ctx.selected_curve
-            if 0 <= si < len(ctx.strokes):
-                comps = ctx._stroke_components(ctx.strokes[si])
+            if 0 <= si < len(ctx.brushpaths):
+                comps = ctx._brushpath_components(ctx.brushpaths[si])
                 if 0 <= comp_i < len(comps):
                     comps[comp_i] = dict(comps[comp_i])
                     wi = int(ctx.state.get("wave_active_index", 0) or 0)
@@ -21,21 +21,21 @@ def wave_custom_drag_move(ctx, event):
                     ctx.wave_custom_drag = ctx._custom_wave_paint(w, box, event.pos, ctx.wave_custom_drag)
                     ctx.state["ctx.wave_custom_drag"] = ctx.wave_custom_drag
                     ctx._set_distortion_style(comps[comp_i], w, wi)
-                    ctx.strokes[si]["components"] = comps
+                    ctx.brushpaths[si]["components"] = comps
 
 
 
 def wave_slider_drag_move(ctx, event):
 
-    if ctx.wave_slider_drag is not None and pygame.mouse.get_pressed()[0] and ctx.selected_curve and ctx.selected_curve[0] in ctx.selected_strokes:
+    if ctx.wave_slider_drag is not None and pygame.mouse.get_pressed()[0] and ctx.selected_curve and ctx.selected_curve[0] in ctx.selected_brushpaths:
         d = ctx.wave_slider_drag
         si, comp_i = d.get("si"), d.get("comp_i")
         key = d.get("key")
         r = d.get("rect")
         lo, hi = d.get("lo", 0.0), d.get("hi", 1.0)
         wi = int(d.get("wi", 0) or 0)
-        if 0 <= si < len(ctx.strokes) and 0 <= comp_i < len(ctx._stroke_components(ctx.strokes[si])):
-            comps = ctx._stroke_components(ctx.strokes[si])
+        if 0 <= si < len(ctx.brushpaths) and 0 <= comp_i < len(ctx._brushpath_components(ctx.brushpaths[si])):
+            comps = ctx._brushpath_components(ctx.brushpaths[si])
             comps[comp_i] = dict(comps[comp_i])
             w = ctx._get_distortion_style(comps[comp_i], wi)
             start_x = d.get("start_x", r.x)
@@ -47,7 +47,7 @@ def wave_slider_drag_move(ctx, event):
                               step=1.0 if integer else None, fine=fine, coarse=coarse)
             w[key] = val
             ctx._set_distortion_style(comps[comp_i], w, wi)
-            ctx.strokes[si]["components"] = comps
+            ctx.brushpaths[si]["components"] = comps
 
 
 
@@ -72,20 +72,20 @@ def _write_picker_hsv(ctx, picker_h, picker_s, picker_v):
 
 def color_picker_drag_move(ctx, event):
 
-    if (ctx.picker_drag_sv or ctx.picker_drag_hue or ctx.picker_drag_alpha) and ctx.selected_strokes and (ctx.selection_submode == "transform" or (ctx.selection_submode == "curve" and ctx.selected_curve)):
+    if (ctx.picker_drag_sv or ctx.picker_drag_hue or ctx.picker_drag_alpha) and ctx.selected_brushpaths and (ctx.selection_submode == "transform" or (ctx.selection_submode == "curve" and ctx.selected_curve)):
         picker_h, picker_s, picker_v = _read_picker_hsv(ctx)
         color_target = ctx.state.get("color_target", getattr(ctx, "color_target", "stroke"))
-        sel_list = sorted(ctx.selected_strokes)
+        sel_list = sorted(ctx.selected_brushpaths)
         comp_style_target = None
-        if ctx.selection_submode == "curve" and ctx.selected_curve and len(ctx.selected_strokes) == 1 and ctx.selected_curve[0] in ctx.selected_strokes:
+        if ctx.selection_submode == "curve" and ctx.selected_curve and len(ctx.selected_brushpaths) == 1 and ctx.selected_curve[0] in ctx.selected_brushpaths:
             comp_style_target = ctx.selected_curve
             color_target = "stroke"
             ctx.state["color_target"] = "stroke"
         def _apply_comp_stroke_color_drag(si, ci, rgb, alpha):
-            comps = ctx._stroke_components(ctx.strokes[si])
+            comps = ctx._brushpath_components(ctx.brushpaths[si])
             if 0 <= ci < len(comps):
                 comps[ci]["stroke_color"] = (rgb[0], rgb[1], rgb[2], alpha)
-                ctx.strokes[si]["components"] = comps
+                ctx.brushpaths[si]["components"] = comps
         if ctx.picker_drag_sv:
             sv = ctx.state["sv_rect"]
             picker_s = ctx.clamp((event.pos[0] - sv.x) / max(1, sv.w - 1), 0.0, 1.0)
@@ -93,26 +93,26 @@ def color_picker_drag_move(ctx, event):
             col = ctx.hsv_to_rgb(picker_h, picker_s, picker_v)
             if comp_style_target is not None:
                 si, ci = comp_style_target
-                if 0 <= si < len(ctx.strokes):
-                    cur_sc, _ = ctx._effective_component_style(ctx.strokes[si], ci)
+                if 0 <= si < len(ctx.brushpaths):
+                    cur_sc, _ = ctx._effective_component_style(ctx.brushpaths[si], ci)
                     alpha = ctx.color_alpha(cur_sc, 1.0)
                     _apply_comp_stroke_color_drag(si, ci, col, alpha)
             else:
                 for si in sel_list:
-                    if 0 <= si < len(ctx.strokes):
+                    if 0 <= si < len(ctx.brushpaths):
                         if color_target == "stroke":
-                            alpha = ctx.color_alpha(ctx.strokes[si].get("stroke_color"), 1.0)
-                            ctx.strokes[si]["stroke_color"] = (col[0], col[1], col[2], alpha)
+                            alpha = ctx.color_alpha(ctx.brushpaths[si].get("stroke_color"), 1.0)
+                            ctx.brushpaths[si]["stroke_color"] = (col[0], col[1], col[2], alpha)
                         else:
-                            fg = ctx.get_fill_gradient(ctx.strokes[si]) if callable(getattr(ctx, 'get_fill_gradient', None)) else None
+                            fg = ctx.get_fill_gradient(ctx.brushpaths[si]) if callable(getattr(ctx, 'get_fill_gradient', None)) else None
                             if fg is not None:
                                 stop_i = int(ctx.state.get("fill_gradient_stop", 0) or 0)
                                 alpha = ctx.color_alpha(ctx.get_gradient_stop_color(fg, stop_i) if callable(getattr(ctx, 'get_gradient_stop_color', None)) else (0,0,0,1), 1.0)
-                                ctx.strokes[si]["fill_gradient"] = ctx.set_gradient_stop_color(fg, stop_i, (col[0], col[1], col[2], alpha)) if callable(getattr(ctx, 'set_gradient_stop_color', None)) else fg
+                                ctx.brushpaths[si]["fill_gradient"] = ctx.set_gradient_stop_color(fg, stop_i, (col[0], col[1], col[2], alpha)) if callable(getattr(ctx, 'set_gradient_stop_color', None)) else fg
                             else:
-                                alpha = ctx.color_alpha(ctx.strokes[si].get("fill_color"), 1.0)
-                                ctx.strokes[si]["fill_color"] = (col[0], col[1], col[2], alpha)
-                                ctx.strokes[si]["fill_gradient"] = None
+                                alpha = ctx.color_alpha(ctx.brushpaths[si].get("fill_color"), 1.0)
+                                ctx.brushpaths[si]["fill_color"] = (col[0], col[1], col[2], alpha)
+                                ctx.brushpaths[si]["fill_gradient"] = None
             _write_picker_hsv(ctx, picker_h, picker_s, picker_v)
         elif ctx.picker_drag_hue:
             hr = ctx.state["hue_rect"]
@@ -120,26 +120,26 @@ def color_picker_drag_move(ctx, event):
             col = ctx.hsv_to_rgb(picker_h, picker_s, picker_v)
             if comp_style_target is not None:
                 si, ci = comp_style_target
-                if 0 <= si < len(ctx.strokes):
-                    cur_sc, _ = ctx._effective_component_style(ctx.strokes[si], ci)
+                if 0 <= si < len(ctx.brushpaths):
+                    cur_sc, _ = ctx._effective_component_style(ctx.brushpaths[si], ci)
                     alpha = ctx.color_alpha(cur_sc, 1.0)
                     _apply_comp_stroke_color_drag(si, ci, col, alpha)
             else:
                 for si in sel_list:
-                    if 0 <= si < len(ctx.strokes):
+                    if 0 <= si < len(ctx.brushpaths):
                         if color_target == "stroke":
-                            alpha = ctx.color_alpha(ctx.strokes[si].get("stroke_color"), 1.0)
-                            ctx.strokes[si]["stroke_color"] = (col[0], col[1], col[2], alpha)
+                            alpha = ctx.color_alpha(ctx.brushpaths[si].get("stroke_color"), 1.0)
+                            ctx.brushpaths[si]["stroke_color"] = (col[0], col[1], col[2], alpha)
                         else:
-                            fg = ctx.get_fill_gradient(ctx.strokes[si]) if callable(getattr(ctx, 'get_fill_gradient', None)) else None
+                            fg = ctx.get_fill_gradient(ctx.brushpaths[si]) if callable(getattr(ctx, 'get_fill_gradient', None)) else None
                             if fg is not None:
                                 stop_i = int(ctx.state.get("fill_gradient_stop", 0) or 0)
                                 alpha = ctx.color_alpha(ctx.get_gradient_stop_color(fg, stop_i) if callable(getattr(ctx, 'get_gradient_stop_color', None)) else (0,0,0,1), 1.0)
-                                ctx.strokes[si]["fill_gradient"] = ctx.set_gradient_stop_color(fg, stop_i, (col[0], col[1], col[2], alpha)) if callable(getattr(ctx, 'set_gradient_stop_color', None)) else fg
+                                ctx.brushpaths[si]["fill_gradient"] = ctx.set_gradient_stop_color(fg, stop_i, (col[0], col[1], col[2], alpha)) if callable(getattr(ctx, 'set_gradient_stop_color', None)) else fg
                             else:
-                                alpha = ctx.color_alpha(ctx.strokes[si].get("fill_color"), 1.0)
-                                ctx.strokes[si]["fill_color"] = (col[0], col[1], col[2], alpha)
-                                ctx.strokes[si]["fill_gradient"] = None
+                                alpha = ctx.color_alpha(ctx.brushpaths[si].get("fill_color"), 1.0)
+                                ctx.brushpaths[si]["fill_color"] = (col[0], col[1], col[2], alpha)
+                                ctx.brushpaths[si]["fill_gradient"] = None
             _write_picker_hsv(ctx, picker_h, picker_s, picker_v)
         elif ctx.picker_drag_alpha:
             ar = ctx.state.get("alpha_rect", pygame.Rect(0,0,0,0))
@@ -154,30 +154,30 @@ def color_picker_drag_move(ctx, event):
                 new_alpha = ctx.clamp((event.pos[0] - ar.x) / max(1, ar.w - 1), 0.0, 1.0)
             if comp_style_target is not None:
                 si, ci = comp_style_target
-                if 0 <= si < len(ctx.strokes):
-                    cur_sc, _ = ctx._effective_component_style(ctx.strokes[si], ci)
+                if 0 <= si < len(ctx.brushpaths):
+                    cur_sc, _ = ctx._effective_component_style(ctx.brushpaths[si], ci)
                     base = ctx.color_rgb(cur_sc, (0.1,0.1,0.15))
                     _apply_comp_stroke_color_drag(si, ci, base, new_alpha)
             else:
                 for si in sel_list:
-                    if 0 <= si < len(ctx.strokes):
+                    if 0 <= si < len(ctx.brushpaths):
                         if color_target == "stroke":
-                            ctx.strokes[si]["stroke_color"] = ctx.set_color_alpha(ctx.strokes[si].get("stroke_color", (0.1,0.1,0.15,1.0)), new_alpha)
+                            ctx.brushpaths[si]["stroke_color"] = ctx.set_color_alpha(ctx.brushpaths[si].get("stroke_color", (0.1,0.1,0.15,1.0)), new_alpha)
                         else:
-                            fg = ctx.get_fill_gradient(ctx.strokes[si]) if callable(getattr(ctx, 'get_fill_gradient', None)) else None
+                            fg = ctx.get_fill_gradient(ctx.brushpaths[si]) if callable(getattr(ctx, 'get_fill_gradient', None)) else None
                             if fg is not None:
                                 stop_i = int(ctx.state.get("fill_gradient_stop", 0) or 0)
                                 cstop = ctx.get_gradient_stop_color(fg, stop_i) if callable(getattr(ctx, 'get_gradient_stop_color', None)) else (0,0,0,1)
-                                ctx.strokes[si]["fill_gradient"] = ctx.set_gradient_stop_color(fg, stop_i, (cstop[0], cstop[1], cstop[2], new_alpha)) if callable(getattr(ctx, 'set_gradient_stop_color', None)) else fg
-                            elif ctx.strokes[si].get("fill_color") is not None:
-                                ctx.strokes[si]["fill_color"] = ctx.set_color_alpha(ctx.strokes[si].get("fill_color"), new_alpha)
+                                ctx.brushpaths[si]["fill_gradient"] = ctx.set_gradient_stop_color(fg, stop_i, (cstop[0], cstop[1], cstop[2], new_alpha)) if callable(getattr(ctx, 'set_gradient_stop_color', None)) else fg
+                            elif ctx.brushpaths[si].get("fill_color") is not None:
+                                ctx.brushpaths[si]["fill_color"] = ctx.set_color_alpha(ctx.brushpaths[si].get("fill_color"), new_alpha)
 
 
 
 def gradient_stop_drag_move(ctx, event):
 
     color_target = ctx.state.get("color_target", getattr(ctx, "color_target", "stroke"))
-    if ctx.fill_stop_pos_drag and ctx.selected_strokes and (ctx.selection_submode == "transform" or (ctx.selection_submode == "curve" and ctx.selected_curve and color_target == "fill")):
+    if ctx.fill_stop_pos_drag and ctx.selected_brushpaths and (ctx.selection_submode == "transform" or (ctx.selection_submode == "curve" and ctx.selected_curve and color_target == "fill")):
         pr = ctx.state.get("fill_stop_pos_rect", pygame.Rect(0, 0, 0, 0))
         if pr.w > 1:
             rel = (event.pos[0] - pr.x) / max(1, pr.w - 1)
@@ -185,18 +185,18 @@ def gradient_stop_drag_move(ctx, event):
             rel = 0.0
         rel = ctx.clamp(rel, 0.0, 1.0)
         cur_stop_i = int(ctx.state.get("fill_gradient_stop", 0) or 0)
-        sel_list = sorted(set(int(x) for x in (ctx.selected_strokes or [])))
+        sel_list = sorted(set(int(x) for x in (ctx.selected_brushpaths or [])))
         primary_si = sel_list[0] if sel_list else -1
-        primary_obj = ctx.strokes[primary_si] if (0 <= primary_si < len(ctx.strokes)) else None
+        primary_obj = ctx.brushpaths[primary_si] if (0 <= primary_si < len(ctx.brushpaths)) else None
         if primary_obj is not None and callable(getattr(ctx, 'set_gradient_stop_pos', None)):
             for si in sel_list:
-                if 0 <= si < len(ctx.strokes):
-                    sfg = ctx.get_fill_gradient(ctx.strokes[si]) if callable(getattr(ctx, 'get_fill_gradient', None)) else None
+                if 0 <= si < len(ctx.brushpaths):
+                    sfg = ctx.get_fill_gradient(ctx.brushpaths[si]) if callable(getattr(ctx, 'get_fill_gradient', None)) else None
                     if sfg is not None:
                         sidx = ctx.clamp_gradient_stop_index(sfg, cur_stop_i) if callable(getattr(ctx, 'clamp_gradient_stop_index', None)) else cur_stop_i
                         ng, _ni = ctx.set_gradient_stop_pos(sfg, sidx, rel)
-                        ctx.strokes[si]["fill_gradient"] = ng
-                        ctx.strokes[si]["fill_color"] = None
+                        ctx.brushpaths[si]["fill_gradient"] = ng
+                        ctx.brushpaths[si]["fill_color"] = None
             pfg2 = ctx.get_fill_gradient(primary_obj) if callable(getattr(ctx, 'get_fill_gradient', None)) else None
             if pfg2 is not None:
                 sidx = ctx.clamp_gradient_stop_index(pfg2, cur_stop_i) if callable(getattr(ctx, 'clamp_gradient_stop_index', None)) else cur_stop_i
@@ -220,21 +220,21 @@ def curve_redraw_drag_move(ctx, event):
         keys = pygame.key.get_pressed()
         straight_line = bool(keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]) if keys else False
         shift_held = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
-        pts = ctx.advance_drawing_points(pts, cpos, ctx.strokes, ctx.snap_radius(), shift_held, straight_line, fixed_end=fixed_end)
+        pts = ctx.advance_drawing_points(pts, cpos, ctx.brushpaths, ctx.snap_radius(), shift_held, straight_line, fixed_end=fixed_end)
         ctx.redrawing_curve["points"] = pts
 
 
 
 def marquee_drag_move(ctx, event):
 
-    if ctx.marquee_select is not None and ctx.tool_mode == "selection" and pygame.mouse.get_pressed()[0]:
+    if ctx.marquee_select is not None and ctx.tool_mode == "edit" and pygame.mouse.get_pressed()[0]:
         ctx.marquee_select["current"] = ctx.clamp_to_canvas(event.pos)
 
 
 
 def bezier_preview_drag_move(ctx, event):
 
-    if ctx.tool_mode == "draw" and ctx.draw_tool == "pen" and ctx.draw_shape == "pen" and ctx.bezier_pen is not None:
+    if ctx.tool_mode == "draw" and ctx.draw_tool == "brush" and ctx.draw_shape == "pen" and ctx.bezier_pen is not None:
         cpos = ctx.clamp_to_canvas(event.pos)
         shift_held = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
         if ctx.bezier_pen.get("mouse_down") and ctx.bezier_pen.get("dragging"):
@@ -243,7 +243,7 @@ def bezier_preview_drag_move(ctx, event):
             ctx._bezier_pen_update_drag(cpos)
         else:
             # Preview next anchor position with object snap.
-            sp = ctx.draw_snap_point(cpos, ctx.strokes, ctx.snap_radius(), shift_held)
+            sp = ctx.draw_snap_point(cpos, ctx.brushpaths, ctx.snap_radius(), shift_held)
             pos = ctx.snap_world(sp if sp is not None else cpos)
             ctx.bezier_pen["preview_pt"] = pos
 
@@ -251,13 +251,13 @@ def bezier_preview_drag_move(ctx, event):
 
 def freehand_draw_drag_move(ctx, event):
 
-    if ctx.drawing and ctx.tool_mode == "draw" and ctx.draw_tool == "pen":
+    if ctx.drawing and ctx.tool_mode == "draw" and ctx.draw_tool == "brush":
         cpos = ctx.clamp_to_canvas(event.pos)
         cpos = ctx.snap_world(cpos)
         shift_held = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
         keys = pygame.key.get_pressed()
         straight_line = bool(keys[pygame.K_LSHIFT] or keys[pygame.K_RSHIFT]) if keys else False
-        ctx.current_points = ctx.advance_drawing_points(ctx.current_points, cpos, ctx.strokes, ctx.snap_radius(), shift_held, straight_line)
+        ctx.current_points = ctx.advance_drawing_points(ctx.current_points, cpos, ctx.brushpaths, ctx.snap_radius(), shift_held, straight_line)
 
 
 

@@ -12,7 +12,7 @@ class BezierPenSession(DragSession):
     def applies(ctx):
         """Whether the active tool/interaction is a Bezier pen path."""
         return (getattr(ctx, "tool_mode", None) == "draw"
-                and getattr(ctx, "draw_tool", None) == "pen"
+                and getattr(ctx, "draw_tool", None) == "brush"
                 and getattr(ctx, "draw_shape", None) == "pen"
                 and getattr(ctx, "bezier_pen", None) is not None)
 
@@ -21,7 +21,7 @@ class BezierPenSession(DragSession):
         anchor placement or handle-drag setup (moved from tools/draw_mode)."""
         cpos = ctx.clamp_to_canvas(event.pos)
         shift_held = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
-        pos = ctx.draw_snap_point(cpos, ctx.strokes, ctx.snap_radius(), shift_held)
+        pos = ctx.draw_snap_point(cpos, ctx.brushpaths, ctx.snap_radius(), shift_held)
         if pos is None:
             pos = ctx.snap_world(cpos)
         else:
@@ -62,7 +62,7 @@ class BezierPenSession(DragSession):
             cpos = ctx.snap_world(cpos)
             ctx._bezier_pen_update_drag(cpos)
         else:
-            sp = ctx.draw_snap_point(cpos, ctx.strokes, ctx.snap_radius(), shift_held)
+            sp = ctx.draw_snap_point(cpos, ctx.brushpaths, ctx.snap_radius(), shift_held)
             pos = ctx.snap_world(sp if sp is not None else cpos)
             ctx.bezier_pen["preview_pt"] = pos
         return True

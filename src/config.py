@@ -32,7 +32,7 @@ __all__ = [
     "PANEL_BG",
     "PANEL_BORDER",
     "PANEL_W",
-    "STROKE_SWATCHES",
+    "COLOR_SWATCHES",
     "TEXT_COLOR",
     "TOOLBAR_BG",
     "TOP_BAR_H",
@@ -236,7 +236,7 @@ PRIMARY_SOFT = (220, 232, 248)
 DANGER = (205, 115, 115)
 DISABLED = (180, 186, 198)
 
-# Small preview plots (wave/displacement editors).
+# Small preview plots (wave/noise editors).
 PLOT_BG = (245, 247, 250)
 PLOT_BG_DISABLED = (238, 240, 244)
 PLOT_GRID = (205, 212, 224)
@@ -336,7 +336,7 @@ TOOL_ACTIVE = ACTIVE_BG
 # Option tables
 # ---------------------------------------------------------------------------
 
-STROKE_SWATCHES = [
+COLOR_SWATCHES = [
     (0.1, 0.1, 0.15),
     (0.9, 0.2, 0.2),
     (0.15, 0.55, 0.2),
@@ -376,7 +376,7 @@ TRACE_ALGORITHMS = [
 ]
 
 DRAW_SHAPES = [
-    ("freehand", "Free"),
+    ("brush", "Brush"),
     ("pen", "Pen"),
     ("line", "Line"),
     ("rect", "Rect"),

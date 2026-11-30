@@ -1,5 +1,7 @@
 # Semantic Split Analysis: Quantitative-Split God Functions
 
+> **Historical development guide.** This document records a previous extraction step, not current behaviour, architecture or test truth. See `docs/GLOSSARY.md#Doc authority` and `docs/TEST_STATUS.md`.
+
 ## Scope
 
 This document analyzes the controller/view "god functions" that were previously split **quantitatively** (by line ranges / chunk size) and proposes a **semantic** split by responsibility. It is grounded in the current codebase, especially:

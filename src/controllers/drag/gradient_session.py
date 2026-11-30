@@ -12,16 +12,16 @@ class GradientDragSession(DragSession):
         pass
 
     def move(self, ctx, event):
-        if not (ctx.tool_mode == "selection" and ctx.gradient_drag is not None and ctx.selected_strokes and pygame.mouse.get_pressed()[0]):
+        if not (ctx.tool_mode == "edit" and ctx.gradient_drag is not None and ctx.selected_brushpaths and pygame.mouse.get_pressed()[0]):
             return False
         cpos = ctx.clamp_to_canvas(event.pos)
         gd = ctx.gradient_drag
         ghandle = gd.get("handle")
         gtype = gd.get("grad_type")
-        for si in list(gd.get("stroke_is") or []):
-            if not (0 <= si < len(ctx.strokes)):
+        for si in list(gd.get("brushpath_is") or []):
+            if not (0 <= si < len(ctx.brushpaths)):
                 continue
-            st = ctx.strokes[si]
+            st = ctx.brushpaths[si]
             fg = st.get("fill_gradient") if isinstance(st, dict) else None
             try:
                 fg = ctx.get_fill_gradient(st) or fg

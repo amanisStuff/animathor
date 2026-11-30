@@ -4,13 +4,13 @@ import pygame
 import config as cfg
 from config import *
 import models as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
     globals().setdefault(_n, getattr(_dep, _n))
 import views.canvas as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'icons', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'icons', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
@@ -91,10 +91,10 @@ def _draw_panel_select_mode(screen, fonts, mouse_pos, state, x, y, _button, _que
     c = types.SimpleNamespace(
         screen=screen, fonts=fonts, mouse_pos=mouse_pos, state=state, x=x, y=y,
         _button=_button, _queue_tip=_queue_tip, help_lines=[],
-        sel_strokes=state.get("selected_strokes", set()),
-        sel_count=len(state.get("selected_strokes", set())),
+        sel_brushpaths=state.get("selected_brushpaths", set()),
+        sel_count=len(state.get("selected_brushpaths", set())),
         submode=state.get("selection_submode", "transform"),
-        sel_stroke=state.get("selected_obj"),
+        sel_brushpath=state.get("selected_obj"),
     )
     from views.panel_select_parts import _part_a, _part_b
     from views.panel_select_parts_c import _part_c, _part_d

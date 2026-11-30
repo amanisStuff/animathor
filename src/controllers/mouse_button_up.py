@@ -9,7 +9,7 @@ from controllers.commit.draw_commit import commit_draw
 
 
 def _cleanup_mouseup(ctx):
-    ctx.drag_last = None; ctx.selected_point = None; ctx.transform_drag = None; ctx.gradient_drag = None; ctx.pivot_drag = None
+    ctx.drag_last = None; ctx.move_undo_pending = False; ctx.selected_point = None; ctx.transform_drag = None; ctx.gradient_drag = None; ctx.pivot_drag = None
     # UI drag flags are owned by UiDragSession (single cleanup path).
     from controllers.drag.ui_session import UiDragSession
     UiDragSession().end(ctx, None)

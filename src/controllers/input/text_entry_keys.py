@@ -6,7 +6,7 @@ import pygame
 def handle_text_entry_keys(ctx, event):
     if ctx.text_entry is None:
         return None
-    # Text insertion mode: capture keystrokes into the buffer so
+    # Text insertion mode: capture keybrushpaths into the buffer so
     # single-letter tool shortcuts never fire while typing.
     if event.key == pygame.K_ESCAPE:
         ctx.text_entry = None

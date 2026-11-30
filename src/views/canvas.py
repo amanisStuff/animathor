@@ -14,10 +14,10 @@ import pygame
 
 import config as cfg
 from config import *
-from bezier import stroke_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
+from bezier import brushpath_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
 
 import models as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
@@ -29,7 +29,8 @@ def make_cairo_surface(width, height):
     return surface
 
 
-# Stroke styling. Defaults deliberately match the app's historical round cap,
+# Stroke styling (the colour and thickness a brushpath carries).  Defaults
+# deliberately match the app's historical round cap,
 # round join and solid line so existing documents look identical.
 LINE_CAPS = {
     "butt": cairo.LINE_CAP_BUTT,
@@ -79,14 +80,14 @@ def blend_operator(mode):
     return BLEND_OPERATORS.get(str(mode or "normal").lower(), cairo.OPERATOR_OVER)
 
 
-def draw_drop_shadow(ctx, stroke, shadow, stroke_color, stroke_width, fill_spec):
-    """Paint an approximate drop shadow for ``stroke`` in the current context.
+def draw_drop_shadow(ctx, brushpath, shadow, stroke_color, stroke_width, fill_spec):
+    """Paint an approximate drop shadow for ``brushpath`` in the current context.
 
     The shadow is a blurred-looking, offset, translucent copy of the shape's
-    art (fill and/or stroke). Cairo has no native blur, so a small deterministic
+    art (fill and/or brushpath). Cairo has no native blur, so a small deterministic
     ring of samples around the offset approximates it without extra surfaces.
     """
-    segs = segs_of(stroke)
+    segs = segs_of(brushpath)
     if not segs or not isinstance(shadow, dict):
         return
     r, g, b, a = shadow.get("color", (0.0, 0.0, 0.0, 1.0))
@@ -105,21 +106,21 @@ def draw_drop_shadow(ctx, stroke, shadow, stroke_color, stroke_width, fill_spec)
                    (-d, -d), (d, -d), (-d, d), (d, d)]
     weight = base_alpha / len(offsets)
     has_fill = fill_spec is not None
-    has_stroke = (stroke_width is not None and float(stroke_width) > 0.0
+    has_brushpath = (stroke_width is not None and float(stroke_width) > 0.0
                   and color_alpha(stroke_color, 1.0) > 0.0)
     ctx.save()
     try:
         for ox, oy in offsets:
             ctx.save()
             ctx.translate(dx + ox, dy + oy)
-            if draw_stroke_path(ctx, stroke):
+            if draw_brushpath_path(ctx, brushpath):
                 if has_fill:
                     ctx.set_source_rgba(r, g, b, weight)
                     ctx.fill()
-                if has_stroke:
+                if has_brushpath:
                     ctx.set_source_rgba(r, g, b, weight)
                     ctx.set_line_width(float(stroke_width))
-                    apply_stroke_style(ctx, stroke, float(stroke_width))
+                    apply_brushpath_style(ctx, brushpath, float(stroke_width))
                     ctx.stroke()
             ctx.restore()
     finally:
@@ -127,7 +128,7 @@ def draw_drop_shadow(ctx, stroke, shadow, stroke_color, stroke_width, fill_spec)
 
 
 def normalize_dash(dash):
-    """Return a Cairo dash array, or None for a solid stroke."""
+    """Return a Cairo dash array, or None for a solid brushpath."""
     if dash is None:
         return None
     if isinstance(dash, str):
@@ -139,19 +140,19 @@ def normalize_dash(dash):
     return None
 
 
-def apply_stroke_style(ctx, stroke, width=3.0):
-    """Apply cap/join/miter/dash from a stroke dict to a Cairo context."""
-    if not isinstance(stroke, dict):
+def apply_brushpath_style(ctx, brushpath, width=3.0):
+    """Apply cap/join/miter/dash from a brushpath dict to a Cairo context."""
+    if not isinstance(brushpath, dict):
         return
-    ctx.set_line_cap(LINE_CAPS.get(str(stroke.get("line_cap", "round")).lower(),
+    ctx.set_line_cap(LINE_CAPS.get(str(brushpath.get("line_cap", "round")).lower(),
                                    cairo.LINE_CAP_ROUND))
-    ctx.set_line_join(LINE_JOINS.get(str(stroke.get("line_join", "round")).lower(),
+    ctx.set_line_join(LINE_JOINS.get(str(brushpath.get("line_join", "round")).lower(),
                                      cairo.LINE_JOIN_ROUND))
     try:
-        ctx.set_miter_limit(max(1.0, float(stroke.get("miter_limit", 10.0))))
+        ctx.set_miter_limit(max(1.0, float(brushpath.get("miter_limit", 10.0))))
     except Exception:
         pass
-    dash = normalize_dash(stroke.get("dash"))
+    dash = normalize_dash(brushpath.get("dash"))
     if dash:
         # Dash lengths are expressed in multiples of the stroke width, which
         # keeps the pattern visually consistent when the weight changes.
@@ -161,9 +162,9 @@ def apply_stroke_style(ctx, stroke, width=3.0):
         ctx.set_dash([])
 
 
-def _draw_variable_width_segments(ctx, stroke, seg_indices, base_color=None):
+def _draw_variable_width_segments(ctx, brushpath, seg_indices, base_color=None):
     """Draw selected segments with variable width (e.g. per-point endpoint widths)."""
-    segs = segs_of(stroke)
+    segs = segs_of(brushpath)
     if not seg_indices:
         return
     ordered = [i for i in sorted(seg_indices) if 0 <= i < len(segs)]
@@ -173,9 +174,9 @@ def _draw_variable_width_segments(ctx, stroke, seg_indices, base_color=None):
     w_start = []
     w_end = []
     for i in ordered:
-        ci = _component_index_for_seg(stroke, i)
-        sc, _sw = _effective_component_style(stroke, ci)
-        ws, we = _segment_endpoint_widths(stroke, i)
+        ci = _component_index_for_seg(brushpath, i)
+        sc, _sw = _effective_component_style(brushpath, ci)
+        ws, we = _segment_endpoint_widths(brushpath, i)
         seg_cs.append(sc if base_color is None else base_color)
         w_start.append(max(0.5, float(ws)))
         w_end.append(max(0.5, float(we)))
@@ -211,15 +212,15 @@ def _draw_variable_width_segments(ctx, stroke, seg_indices, base_color=None):
         ctx.new_path(); ctx.arc(x1, y1, we * 0.5, 0, 2 * math.pi); ctx.fill()
     ctx.restore()
 
-def draw_stroke_path(ctx, stroke):
-    if _stroke_has_wave(stroke):
-        return draw_stroke_path_distorted(ctx, stroke)
-    segs = segs_of(stroke)
+def draw_brushpath_path(ctx, brushpath):
+    if _brushpath_has_wave(brushpath):
+        return draw_brushpath_path_distorted(ctx, brushpath)
+    segs = segs_of(brushpath)
     if not segs:
         return False
     hidden = set()
-    if isinstance(stroke, dict):
-        hidden = set(stroke.get("hidden_segs", set()) or set())
+    if isinstance(brushpath, dict):
+        hidden = set(brushpath.get("hidden_segs", set()) or set())
     visible = [i for i in range(len(segs)) if i not in hidden]
     if not visible:
         return False
@@ -238,25 +239,25 @@ def draw_stroke_path(ctx, stroke):
         ctx.close_path()
     return True
 
-def draw_stroke_path_distorted(ctx, stroke):
-    segs = segs_of(stroke)
+def draw_brushpath_path_distorted(ctx, brushpath):
+    segs = segs_of(brushpath)
     if not segs:
         return False
     hidden = set()
-    if isinstance(stroke, dict):
-        hidden = set(stroke.get("hidden_segs", set()) or set())
+    if isinstance(brushpath, dict):
+        hidden = set(brushpath.get("hidden_segs", set()) or set())
     visible = [i for i in range(len(segs)) if i not in hidden]
     if not visible:
         return False
-    comps = _stroke_components(stroke)
-    ranges = _component_ranges(stroke)
+    comps = _brushpath_components(brushpath)
+    ranges = _component_ranges(brushpath)
     ctx.new_path()
     drew_any = False
     for ci, (s0, s1) in enumerate(ranges):
         comp_visible = [i for i in range(s0, min(s1, len(segs))) if i not in hidden]
         if not comp_visible:
             continue
-        poly = _component_distorted_polyline(stroke, ci)
+        poly = _component_distorted_polyline(brushpath, ci)
         if poly and len(poly) >= 2 and _component_wave_enabled(comps[ci] if ci < len(comps) else {}):
             # draw distorted polyline for whole component if fully/mostly visible; if partial hidden, fall back per-seg
             if len(comp_visible) == (min(s1, len(segs)) - s0):
@@ -308,7 +309,7 @@ def _is_fill_pattern(fill):
     return isinstance(fill, dict) and fill.get("type") in _PATTERN_TYPES
 
 
-def _make_pattern_pattern(stroke, pat):
+def _make_pattern_pattern(brushpath, pat):
     """Build a repeating Cairo surface pattern for a ``fill_pattern`` dict.
 
     The tile is drawn in device-independent pixels and anchored to the shape's
@@ -318,7 +319,7 @@ def _make_pattern_pattern(stroke, pat):
         return None
     try:
         import cairo as _c
-        bbox = _gradient_bbox(stroke)
+        bbox = _gradient_bbox(brushpath)
         x0, y0 = (bbox[0], bbox[1]) if bbox else (0.0, 0.0)
         size = max(2.0, float(pat.get("size", 14.0) or 14.0))
         w = h = int(round(size))
@@ -377,10 +378,10 @@ def _make_pattern_pattern(stroke, pat):
         return None
 
 
-def _gradient_bbox(stroke):
+def _gradient_bbox(brushpath):
     try:
         pts = []
-        for seg in (stroke.get("segs") or []):
+        for seg in (brushpath.get("segs") or []):
             if not seg or len(seg) < 4:
                 continue
             p0, p1, p2, p3 = seg[0], seg[1], seg[2], seg[3]
@@ -468,12 +469,12 @@ def _sample_gradient_stops_array(t, norm_stops):
     return out  # (H,W,4) floats 0..1
 
 
-def _make_shaped_gradient_pattern(stroke, grad, gtype, norm_stops):
+def _make_shaped_gradient_pattern(brushpath, grad, gtype, norm_stops):
     try:
         import numpy as np
     except Exception:
         return None
-    x0, y0, x1, y1 = _gradient_bbox(stroke)
+    x0, y0, x1, y1 = _gradient_bbox(brushpath)
     w = max(1e-3, x1 - x0)
     h = max(1e-3, y1 - y0)
     # raster size: reasonable cap for performance
@@ -577,11 +578,11 @@ def _make_shaped_gradient_pattern(stroke, grad, gtype, norm_stops):
     return pat
 
 
-def _make_gradient_pattern(stroke, grad):
+def _make_gradient_pattern(brushpath, grad):
     if not isinstance(grad, dict):
         return None
     gtype = str(grad.get("type", "linear"))
-    x0, y0, x1, y1 = _gradient_bbox(stroke)
+    x0, y0, x1, y1 = _gradient_bbox(brushpath)
     cx = (x0 + x1) * 0.5
     cy = (y0 + y1) * 0.5
     w = max(1e-3, x1 - x0)
@@ -677,7 +678,7 @@ def _make_gradient_pattern(stroke, grad):
                     pat.add_color_stop_rgba(pos, *rgba)
             return pat
         elif gtype in ("conic", "spiral", "diamond", "square"):
-            return _make_shaped_gradient_pattern(stroke, grad, gtype, norm_stops)
+            return _make_shaped_gradient_pattern(brushpath, grad, gtype, norm_stops)
         else:
             # unknown -> try linear fallback
             angle = float(grad.get("angle", 0.0) or 0.0) * math.pi / 180.0
@@ -691,11 +692,11 @@ def _make_gradient_pattern(stroke, grad):
         return None
 
 
-def _apply_fill_source(ctx, stroke, fill):
+def _apply_fill_source(ctx, brushpath, fill):
     if fill is None:
         return False
     if _is_fill_pattern(fill):
-        pat = _make_pattern_pattern(stroke, fill)
+        pat = _make_pattern_pattern(brushpath, fill)
         if pat is None:
             return False
         try:
@@ -704,7 +705,7 @@ def _apply_fill_source(ctx, stroke, fill):
         except Exception:
             return False
     if _is_fill_gradient(fill):
-        pat = _make_gradient_pattern(stroke, fill)
+        pat = _make_gradient_pattern(brushpath, fill)
         if pat is None:
             return False
         try:
@@ -719,7 +720,7 @@ def _apply_fill_source(ctx, stroke, fill):
         return False
 
 
-def _draw_hidden_segments(ctx, stroke, segs, hidden_set, stroke_width):
+def _draw_hidden_segments(ctx, brushpath, segs, hidden_set, stroke_width):
 
     if not hidden_set:
 
@@ -957,21 +958,21 @@ def _draw_marker(ctx, mtype, point, ux, uy, color, width):
 
 
 
-def _draw_markers(ctx, stroke, color, width):
+def _draw_markers(ctx, brushpath, color, width):
 
-    """Draw all configured start/end markers for ``stroke``."""
+    """Draw all configured start/end markers for ``brushpath``."""
 
-    if not isinstance(stroke, dict):
+    if not isinstance(brushpath, dict):
 
         return
 
-    markers = get_markers(stroke) if 'get_markers' in globals() else {"start": "none", "end": "none"}
+    markers = get_markers(brushpath) if 'get_markers' in globals() else {"start": "none", "end": "none"}
 
     if markers.get("start", "none") == "none" and markers.get("end", "none") == "none":
 
         return
 
-    anchors = marker_anchors(stroke) if 'marker_anchors' in globals() else []
+    anchors = marker_anchors(brushpath) if 'marker_anchors' in globals() else []
 
     for which, point, ux, uy in anchors:
 

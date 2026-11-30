@@ -1,14 +1,16 @@
-# Cairo Vector Drawing (Strokes to Bézier Curves)
+# Animathor — brushpaths, shapes and Bézier curves
 
-A small vector drawing program that captures freehand mouse strokes and converts them into cubic Bézier curves rendered with [Cairo 2D](https://www.cairographics.org/).
+A small vector drawing program that captures a freehand **sketch** and converts it into a **brushpath** made of cubic Bézier segments. Drawing is modelled as paper-and-brush movement, not generic vector-editor objects.
 
 ## How it works
 
-1. **Capture**: While you drag the left mouse button, the app samples points along your stroke.
-2. **Snap & merge**: Hover near either endpoint of an existing (open) stroke to see a circle indicator. Starting or ending a stroke on that indicator snaps it to the endpoint; connected strokes are automatically **merged into a continuous path** (edges merged). You can also snap a stroke's end to its own start to close a shape; once a shape is closed, its endpoints are no longer offered as snap targets so no more lines can be added to it.
-3. **Simplify**: On release, the stroke is simplified with the Ramer–Douglas–Peucker algorithm to remove redundant points while preserving shape.
-4. **Fit to Bézier**: The simplified polyline is converted into a sequence of cubic Bézier segments (Catmull–Rom to Bézier conversion).
-5. **Render**: All fitted curves are drawn with Cairo (`cairo.Context.curve_to`). Control points/handles are shown lightly so you can see the resulting Bézier structure.
+1. **Capture:** while you drag the left mouse button, the app samples your pointer movement as a **sketch**.
+2. **Tracing:** on release, the sketch is simplified with the Ramer–Douglas–Peucker algorithm and converted into a sequence of cubic Bézier segments. The traced result is a **brushpath**.
+3. **Snapping and joining:** hovering near a **node** shows a circle indicator. Starting or ending a sketch there performs **snapping**; **joining** connects the brushpaths and leaves the node available for further joining. Snapping a brushpath's end to its own start performs **closing**; a closed node is no longer offered for joining.
+4. **Shape:** connected brushpaths compose a **shape**. A shape made from one brushpath is still a shape. Bucket fill creates a shape for an enclosed region.
+5. **Render:** the app draws the fitted paths with Cairo (`cairo.Context.curve_to`). Inner controls are shown lightly so you can see the Bézier structure.
+
+> Terminology note: the current UI still contains older labels such as "anchor", "Selection" and "Split curve". Their canonical terms are **node**, **Edit mode** and the still-open cut/razor name. **Brushpath** is the drawn geometry and every brushpath carries a **stroke** — its colour and thickness — so the "Stroke" panel tab is the canonical name, not an older one. See `docs/GLOSSARY.md` and `docs/RENAME_BACKLOG.md`.
 
 ## Requirements
 
@@ -32,45 +34,51 @@ python app.py
 
 ## Controls
 
-- **Top bar**: **File** menu on the left.
-- **Left toolbar**: simple icon tools to switch between **Draw** and **Edit** modes.
-- **Canvas**: middle area where you draw and edit (Cairo 2D rendering).
-- **Bottom toolbar**: shape tools — freehand/curve, line, rectangle, square, ellipse, circle, triangle — followed, after a divider, by **Eraser**, **Split Curve**, and **Fill (bucket)**. Picking any of them switches to Draw mode. Shapes are fitted to your sketch: trace a rough (even tilted) outline and you get a **perfect** rect/square/ellipse/triangle in that orientation and size (sketches within ~3° of an axis stay axis-aligned). **Right-click any button** to open that tool's options in a popup above the button (Freehand: fitting Fit/C-R/Single, points/curve, boost; Line: 45° constrain, arrowhead; Rect/Square: corner radius; Ellipse/Circle: segments; Triangle: isosceles/right/equilateral; Fill: fill color swatches; Split: gap stepper; Eraser/Fill: snapping; plus a shared Snapping toggle).
-- **Right panel**: the **Pen / Eraser / Fill / Split curve** tool buttons sit at the top in a 2×2 grid under a **Tool options** heading; the options below are context-sensitive to the active tool (Pen: points/curve, boost limit, tracing algorithm; Fill: fill color — preview + hex, HSV square and hue bar, preset swatches; Eraser: a short usage hint; Split curve: a split hint plus a **Gap** slider), followed by the snapping toggle and reference-image controls. Click the small chevron tab on the panel's left edge to **collapse the sidebar**; the canvas then grows to the window edge, and clicking the tab again (now at the window's right edge) restores it.
+- **Top bar:** **File** menu on the left.
+- **Workspace:** the **Canvas workspace** has a **Draw** subsection for making sketches and an **Edit mode** subsection for editing them. **Library** is a separate store of shapes for reuse in other workspaces.
+- **Left toolbar:** switches between the Canvas subsections Draw and Edit.
+- **Canvas:** middle area where you draw and edit (Cairo 2D rendering).
+- **Bottom toolbar:** shape tools — Brush, line, rectangle, square, ellipse, circle, triangle — followed, after a divider, by **Eraser**, **Split curve** (current label; rename pending), and **Fill (bucket)**. Picking any of them switches to Draw. Shapes are fitted to your sketch: trace a rough (even tilted) outline and you get a clean rect/square/ellipse/triangle in that orientation and size (sketches within ~3° of an axis stay axis-aligned). **Right-click any button** to open that tool's options in a popup above the button.
+- **Right panel:** the **Pen / Eraser / Fill / Split curve** tool buttons sit at the top in a 2×2 grid under **Tool options**; the options below are context-sensitive to the active tool. Click the small chevron tab on the panel's left edge to collapse the sidebar; the canvas then grows to the window edge, and clicking the tab again (now at the window's right edge) restores it.
 
-### Draw mode
-- **Left mouse drag (canvas)**: draw a stroke
-- **Shape tools (Rect/Square/Ellipse/Triangle)**: sketch the shape's outline; it snaps to a perfect shape that keeps your sketch's rotation and size (e.g. sketch a tilted rectangle and you get a clean tilted rectangle). Straight corner-to-corner drags still produce axis-aligned boxes.
-- **Hover endpoints**: circle indicator shows snap targets; start/end can snap to open endpoints (and a stroke can snap its end to its own start to close)
-- **Connected strokes auto-merge** into continuous paths; once a shape is closed, no more lines can be added/snapped to it. Razor-split pieces that were separated by a **Gap** are exempt: they stay separate.
-- **Panel**: **Points / curve** slider (**2–5** default, 4), **Boost limit** to allow above 5 (up to 100), Undo/Clear
-- **Fill (bucket)**: click inside an enclosed region to create an opaque vector fill. Pick its color in the panel's **Fill color** section (preview + hex, HSV square and hue bar, preset swatches) or from the right-click Fill popup swatches.
-- **Split Curve (razor)**: pick it on the bottom bar (or press `C`) and **drag across curves**. Every curve the drag crosses gets a **node** at the crossing and becomes **two separate curves** (components of the same stroke). The halves **stay connected** — they share the node, and if the stroke was joined to other curves they stay joined — but each half can be picked individually in **Curve** mode. Use the **Gap** slider in the panel (or the gap stepper in the split tool's right-click popup) to trim a visible gap (0–20 px) when you want the pieces fully separated; separated pieces never auto-merge back. Works on open curves and closed shapes; undo restores the original stroke.
-- **Curve-mode split**: in Edit mode's **Curve** submode, select a curve and use **Split curve** beside **Redraw** to split just that curve into two selectable halves; the toggle turns off after one swipe so you can click a half right away. The same **Gap** slider appears while it is active.
+### Draw subsection
+
+- **Left mouse drag (canvas):** draw a sketch; the traced result is a brushpath.
+- **Shape tools (Rect/Square/Ellipse/Triangle):** sketch the outline; it fits to a clean shape that keeps your sketch's rotation and size. Corner-to-corner drags still produce axis-aligned boxes.
+- **Hover nodes:** the circle indicator shows snapping targets. A snap may be bundled with joining; closing ends further joining.
+- **Connected brushpaths** are joined into one shape. **Closing** ends a node's availability for further joining. Razor-separated pieces with a non-zero **Gap** stay separate.
+- **Panel:** **Points / curve** slider (**2–5** default, 4), **Boost limit** to allow above 5 (up to 100), Undo/Clear.
+- **Fill (bucket):** click inside an enclosed region to create a **shape**. Pick its colour in the panel's **Fill colour** section or from the right-click Fill popup swatches.
+- **Split Curve (razor):** pick it on the bottom bar (or press `C`) and drag across brushpaths. Each crossing gets an **end node** and starts a new brushpath. With **Gap 0** the pieces stay connected as one shape; a positive gap can break the shape. "Split" and "razor" are still open terms — see `docs/RENAME_BACKLOG.md#B-04`.
+- **Curve submode split:** in Edit mode's current **Curve** submode, select a brushpath and use **Split curve** beside **Redraw** to split just that brushpath. The current submode label is pending the `curve`/`component` decision.
 
 ### Edit mode
-- **Click stroke**: select it (highlighted) and reveal editable Bézier anchors/handles (pen-tool-style)
-- **Drag anchors (circles)**: move curve endpoints/join points; handles attached to the anchor move with it, and joined segments stay connected
-- **Drag handles (squares)**: adjust curve shape. Handles mirror at **smooth/symmetric** joins inside a stroke; joins where two drawn strokes were **merged/closed** are **corners** with independent handles
-- **Drag path (not on a point)**: move the whole selected stroke
-- **Click empty canvas**: deselect
-- **Delete / Backspace**: remove selected stroke
-- **Panel**: **Fill** and **Stroke** options for the selected stroke (stroke color, stroke width, fill color/none), plus Undo/Clear
-- Drawing and snapping are disabled in Edit mode
 
-- **Keyboard shortcuts**: `V` select, `B` pen, `E` eraser, `F` fill (bucket), `C` split curve (razor), `S` toggle snapping, `[` / `-` and `]` / `+` adjust points per curve, **Ctrl+Z** undo, **Esc** quit
+- **Click brushpath:** select it and reveal its editable **nodes** and inner controls.
+- **Drag nodes (circles):** move on-curve points. Controls attached to the node move with it and joined brushpaths stay connected.
+- **Drag inner controls (squares):** adjust curvature. Controls mirror at smooth/symmetric joins inside a brushpath; a join between two brushpaths is a **corner** with independent controls.
+- **Drag path (not on a node):** move the whole selected shape or brushpath.
+- **Click empty canvas:** deselect.
+- **Delete / Backspace:** remove the selection.
+- **Panel:** fill and **stroke** options (tabs "Fill" and "Stroke"). The stroke is the colour and thickness a brushpath carries. The style target is the whole **shape** in transform mode and one **brushpath** in brushpath mode.
+- Drawing and snapping are disabled in Edit mode.
 
-The **points per curve** setting limits how many simplified points from each stroke are used when fitting Bézier segments (lower = simpler curves, higher = more detail).
+- **Keyboard shortcuts:** `V` edit mode, `B` Brush, `E` Eraser, `F` bucket fill, `C` current Split curve/razor label, `S` toggle snapping, `[` / `-` and `]` / `+` adjust points per curve, **Ctrl+Z** undo, **Esc** quit.
+
+The **points per curve** setting limits how many simplified points from each sketch are used when fitting Bézier segments (lower = simpler curves, higher = more detail).
 
 ## Files
+
 - `app.py` — root launcher/shim (loads the core app from `src/`)
 - `src/` — core application (MVC)
   - `app.py` — facade/entry point (re-exports all names for compatibility)
-  - `bezier.py` — stroke simplification (RDP) and conversion to cubic Bézier segments
+  - `bezier.py` — sketch simplification (RDP) and conversion to cubic Bézier segments
   - `config.py` — layout and theme constants
-  - `models/` — `geometry.py`, `strokes.py`, `waves.py`, `interaction.py` (data & pure computation)
-  - `views/` — `canvas.py`, `panel.py`, `toolbar.py`, `widgets.py`, `dialogs.py` (rendering/UI)
-  - `controllers/` — `app_controller.py`, `coordinates.py` (event loop & app state)
+  - `models/` — geometry, brushpath model, effects, interaction (data & pure computation)
+  - `views/` — canvas, panels, toolbar, widgets, dialogs (rendering/UI)
+  - `controllers/` — event loop, app state, commands, selection, drag sessions and commit handlers
 - `tests/` — unit and end-to-end tests
-- `docs/` — `ARCHITECTURE.md` (MVC structure overview), `STYLE_GUIDE.md` (UI spacing and layout rules)
+- `docs/` — `ARCHITECTURE.md` (structure), `GLOSSARY.md` (canonical terms), `RENAME_BACKLOG.md`, `UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md`, `TEST_STATUS.md`
 - `requirements.txt` — Python dependencies
+
+Doc authority: `README.md` describes behaviour, `docs/ARCHITECTURE.md` describes structure, and `docs/TEST_STATUS.md` holds test counts. `docs/SEMANTIC_SPLIT_*` files are historical development guides.

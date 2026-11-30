@@ -1,6 +1,6 @@
 """Regression tests for the vector-editor capability gaps.
 
-Covers boolean completeness, native-document fidelity, path editing, stroke
+Covers boolean completeness, native-document fidelity, path editing, brushpath
 styling, distribution and export format dispatch.
 """
 
@@ -14,14 +14,14 @@ sys.path.insert(0, os.path.join(_ROOT, "src"))
 
 from models import boolean  # noqa: E402
 from models import document  # noqa: E402
-from models import strokes as strokes_model  # noqa: E402
+from models import brushpaths as brushpaths_model  # noqa: E402
 
 
-def rect_stroke(x, y, w, h):
+def rect_brushpath(x, y, w, h):
     corners = [(x, y), (x + w, y), (x + w, y + h), (x, y + h)]
     segs = [(corners[i], corners[i], corners[(i + 1) % 4], corners[(i + 1) % 4])
             for i in range(4)]
-    return strokes_model.new_stroke(segs, fill_color=(0.5, 0.5, 0.5, 1.0),
+    return brushpaths_model.new_brushpath(segs, fill_color=(0.5, 0.5, 0.5, 1.0),
                                     stroke_width=0.0)
 
 
@@ -32,27 +32,27 @@ class TestBooleanCompleteness(unittest.TestCase):
         self.assertEqual(boolean.SUBTRACT, boolean.DIFFERENCE)
 
     def test_exclude_is_xor(self):
-        a = rect_stroke(0, 0, 10, 10)
-        b = rect_stroke(5, 5, 10, 10)
+        a = rect_brushpath(0, 0, 10, 10)
+        b = rect_brushpath(5, 5, 10, 10)
         loops, _ = boolean.boolean_loops([a, b], op=boolean.EXCLUDE)
         # Two disjoint lobes: A-only and B-only (the overlap cancels out).
         self.assertEqual(len(loops), 2)
 
     def test_exclude_of_identical_shapes_is_empty(self):
-        a = rect_stroke(0, 0, 10, 10)
-        b = rect_stroke(0, 0, 10, 10)
+        a = rect_brushpath(0, 0, 10, 10)
+        b = rect_brushpath(0, 0, 10, 10)
         loops, _ = boolean.boolean_loops([a, b], op=boolean.EXCLUDE)
         self.assertEqual(loops, [])
 
     def test_subtract_and_difference_agree(self):
-        a = rect_stroke(0, 0, 10, 10)
-        b = rect_stroke(5, 5, 10, 10)
+        a = rect_brushpath(0, 0, 10, 10)
+        b = rect_brushpath(5, 5, 10, 10)
         self.assertEqual(boolean.boolean_loops([a, b], op=boolean.SUBTRACT),
                          boolean.boolean_loops([a, b], op=boolean.DIFFERENCE))
 
     def test_boolean_result_returns_components(self):
-        a = rect_stroke(0, 0, 10, 10)
-        b = rect_stroke(5, 5, 10, 10)
+        a = rect_brushpath(0, 0, 10, 10)
+        b = rect_brushpath(5, 5, 10, 10)
         result = boolean.boolean_result([a, b], op=boolean.EXCLUDE)
         self.assertIsNotNone(result)
         segs, comps, corners = result
@@ -63,9 +63,9 @@ class TestBooleanCompleteness(unittest.TestCase):
 
 class TestDocumentFidelity(unittest.TestCase):
     def test_set_fields_and_meta_roundtrip(self):
-        st = strokes_model.new_stroke(
+        st = brushpaths_model.new_brushpath(
             [((0, 0), (1, 1), (2, 2), (3, 3))],
-            corner_anchors={(0, "p0"), (3, "p3")},
+            corner_nodes={(0, "p0"), (3, "p3")},
         )
         st["hidden_segs"] = {5}
         meta = {"view": {"zoom": 2.5, "pan": [10.0, -4.0]}}
@@ -74,61 +74,61 @@ class TestDocumentFidelity(unittest.TestCase):
                 path = os.path.join(tmp, "doc" + ext)
                 document.save_document(path, [st], meta)
                 loaded, loaded_meta = document.load_document_with_meta(path)
-                self.assertEqual(loaded[0]["corner_anchors"], st["corner_anchors"])
+                self.assertEqual(loaded[0]["corner_nodes"], st["corner_nodes"])
                 self.assertEqual(loaded[0]["hidden_segs"], {5})
                 self.assertEqual(loaded_meta, meta)
 
     def test_legacy_string_sets_are_recovered(self):
         payload = {
-            "strokes": [{
+            "brushpaths": [{
                 "segs": [[[0, 0], [1, 1], [2, 2], [3, 3]]],
-                "corner_anchors": "{(0, 'p0')}",
+                "corner_nodes": "{(0, 'p0')}",
             }],
             "meta": {},
         }
         import json
-        strokes, _ = document.deserialize_document_with_meta(json.dumps(payload))
-        self.assertIn((0, "p0"), strokes[0]["corner_anchors"])
+        brushpaths, _ = document.deserialize_document_with_meta(json.dumps(payload))
+        self.assertIn((0, "p0"), brushpaths[0]["corner_nodes"])
 
 
 class TestPathEditing(unittest.TestCase):
     def test_close_open_roundtrip(self):
-        # An open three-sided polyline (rect_stroke is already closed).
+        # An open three-sided polyline (rect_brushpath is already closed).
         pts = [(0, 0), (10, 0), (10, 10)]
-        st = strokes_model.new_stroke([(pts[i], pts[i], pts[i + 1], pts[i + 1])
+        st = brushpaths_model.new_brushpath([(pts[i], pts[i], pts[i + 1], pts[i + 1])
                                        for i in range(len(pts) - 1)])
-        self.assertFalse(strokes_model._is_closed_segs(strokes_model.segs_of(st)))
-        closed = strokes_model.set_path_closed(st, True)
-        self.assertTrue(strokes_model._is_closed_segs(strokes_model.segs_of(closed)))
-        self.assertIn((0, "p0"), closed["corner_anchors"])
-        opened = strokes_model.set_path_closed(closed, False)
-        self.assertFalse(strokes_model._is_closed_segs(strokes_model.segs_of(opened)))
-        self.assertEqual(len(strokes_model.segs_of(opened)), 2)
+        self.assertFalse(brushpaths_model._is_closed_segs(brushpaths_model.segs_of(st)))
+        closed = brushpaths_model.set_path_closed(st, True)
+        self.assertTrue(brushpaths_model._is_closed_segs(brushpaths_model.segs_of(closed)))
+        self.assertIn((0, "p0"), closed["corner_nodes"])
+        opened = brushpaths_model.set_path_closed(closed, False)
+        self.assertFalse(brushpaths_model._is_closed_segs(brushpaths_model.segs_of(opened)))
+        self.assertEqual(len(brushpaths_model.segs_of(opened)), 2)
 
     def test_add_and_delete_anchor(self):
-        st = strokes_model.new_stroke([((0, 0), (0, 10), (10, 10), (10, 0))])
-        added = strokes_model.add_anchor_at(st, 0, 0.5)
-        self.assertEqual(len(strokes_model.segs_of(added)), 2)
-        deleted = strokes_model.delete_anchor(added, 0, "p0")
-        self.assertEqual(len(strokes_model.segs_of(deleted)), 1)
+        st = brushpaths_model.new_brushpath([((0, 0), (0, 10), (10, 10), (10, 0))])
+        added = brushpaths_model.add_anchor_at(st, 0, 0.5)
+        self.assertEqual(len(brushpaths_model.segs_of(added)), 2)
+        deleted = brushpaths_model.delete_anchor(added, 0, "p0")
+        self.assertEqual(len(brushpaths_model.segs_of(deleted)), 1)
 
     def test_smooth_corner_conversion(self):
-        st = strokes_model.new_stroke([((0, 0), (0, 10), (10, 10), (10, 0))])
-        corner = strokes_model.set_anchor_smooth(st, 0, "p0", smooth=False)
-        self.assertTrue(strokes_model.is_corner_anchor(corner, 0, "p0"))
-        smooth = strokes_model.set_anchor_smooth(corner, 0, "p0", smooth=True)
-        self.assertFalse(strokes_model.is_corner_anchor(smooth, 0, "p0"))
+        st = brushpaths_model.new_brushpath([((0, 0), (0, 10), (10, 10), (10, 0))])
+        corner = brushpaths_model.set_node_smooth(st, 0, "p0", smooth=False)
+        self.assertTrue(brushpaths_model.is_corner_node(corner, 0, "p0"))
+        smooth = brushpaths_model.set_node_smooth(corner, 0, "p0", smooth=True)
+        self.assertFalse(brushpaths_model.is_corner_node(smooth, 0, "p0"))
 
     def test_reverse_preserves_geometry(self):
-        st = rect_stroke(0, 0, 10, 10)
-        rev = strokes_model.reverse_stroke(st)
-        self.assertEqual(strokes_model.stroke_start(rev), strokes_model.stroke_end(st))
-        self.assertEqual(strokes_model.stroke_end(rev), strokes_model.stroke_start(st))
+        st = rect_brushpath(0, 0, 10, 10)
+        rev = brushpaths_model.reverse_brushpath(st)
+        self.assertEqual(brushpaths_model.brushpath_start(rev), brushpaths_model.brushpath_end(st))
+        self.assertEqual(brushpaths_model.brushpath_end(rev), brushpaths_model.brushpath_start(st))
 
 
-class TestStrokeStyling(unittest.TestCase):
+class TestBrushpathStyling(unittest.TestCase):
     def test_defaults_preserve_round_solid_appearance(self):
-        st = strokes_model.new_stroke([])
+        st = brushpaths_model.new_brushpath([])
         self.assertEqual(st["line_cap"], "round")
         self.assertEqual(st["line_join"], "round")
         self.assertEqual(st["miter_limit"], 10.0)
@@ -142,8 +142,8 @@ class TestStrokeStyling(unittest.TestCase):
         self.assertEqual(normalize_dash([3, 2, 1]), [3.0, 2.0, 1.0])
         self.assertIsNone(normalize_dash([0, 0]))
 
-    def test_apply_stroke_style_sets_all_fields(self):
-        from views.canvas import apply_stroke_style
+    def test_apply_brushpath_style_sets_all_fields(self):
+        from views.canvas import apply_brushpath_style
 
         class Recorder:
             def __init__(self):
@@ -155,7 +155,7 @@ class TestStrokeStyling(unittest.TestCase):
                 return record
 
         ctx = Recorder()
-        apply_stroke_style(ctx, {"line_cap": "butt", "line_join": "bevel",
+        apply_brushpath_style(ctx, {"line_cap": "butt", "line_join": "bevel",
                                  "miter_limit": 4.0, "dash": "dashed"}, 6.0)
         names = [c[0] for c in ctx.calls]
         self.assertIn("set_line_cap", names)
@@ -218,7 +218,7 @@ class TestExportFormats(unittest.TestCase):
         self.assertEqual(normalize_export_scale(99), 10.0)
 
     def _scene(self):
-        return [rect_stroke(2, 2, 40, 30)]
+        return [rect_brushpath(2, 2, 40, 30)]
 
     def test_png_2x_dimensions(self):
         from views.canvas import export_scene_image
@@ -290,34 +290,34 @@ class TestShapePrimitives(unittest.TestCase):
         self.assertIn("star", keys)
 
 
-class TestExpandStroke(unittest.TestCase):
+class TestExpandBrushpath(unittest.TestCase):
     def test_open_line_expands_to_weighted_outline(self):
-        from models.geometry import expand_stroke_outline
+        from models.geometry import expand_brushpath_outline
         st = {"segs": [((0, 0), (33, 0), (66, 0), (100, 0))],
               "stroke_width": 10.0, "fill_color": None,
               "stroke_color": (0.1, 0.2, 0.3, 1.0)}
-        out = expand_stroke_outline(st)
+        out = expand_brushpath_outline(st)
         self.assertIsNotNone(out)
         self.assertEqual(out["stroke_width"], 0.0)
         self.assertGreater(len(out["segs"]), 2)
         ys = [s[0][1] for s in out["segs"]] + [s[3][1] for s in out["segs"]]
         self.assertAlmostEqual(min(ys), -5.0, places=1)
         self.assertAlmostEqual(max(ys), 5.0, places=1)
-        # Stroke color carried over as fill.
+        # Brushpath color carried over as fill.
         self.assertEqual(tuple(round(v, 2) for v in out["fill_color"][:3]),
                          (0.1, 0.2, 0.3))
 
     def test_zero_width_returns_none(self):
-        from models.geometry import expand_stroke_outline
+        from models.geometry import expand_brushpath_outline
         st = {"segs": [((0, 0), (1, 0), (2, 0), (3, 0))], "stroke_width": 0.0}
-        self.assertIsNone(expand_stroke_outline(st))
+        self.assertIsNone(expand_brushpath_outline(st))
 
     def test_closed_path_makes_ring(self):
-        from models.geometry import expand_stroke_outline
-        segs = rect_stroke(0, 0, 40, 40)["segs"]
+        from models.geometry import expand_brushpath_outline
+        segs = rect_brushpath(0, 0, 40, 40)["segs"]
         st = {"segs": segs, "stroke_width": 8.0,
               "fill_color": None, "stroke_color": (0, 0, 0, 1)}
-        out = expand_stroke_outline(st)
+        out = expand_brushpath_outline(st)
         self.assertIsNotNone(out)
         # Closed shape => outer + inner contours, so plenty of segments.
         self.assertGreater(len(out["segs"]), 16)
@@ -378,13 +378,13 @@ class TestSvgImport(unittest.TestCase):
             '<circle cx="50" cy="50" r="10" fill="none" stroke="blue" stroke-width="2"/>'
             "</svg>"
         )
-        strokes = import_svg_text(svg)
-        self.assertEqual(len(strokes), 2)
-        self.assertEqual(strokes[0]["fill_color"], (1.0, 0.0, 0.0, 1.0))
-        self.assertIsNone(strokes[0]["stroke_color"])
-        self.assertIsNone(strokes[1]["fill_color"])
-        self.assertEqual(strokes[1]["stroke_color"], (0.0, 0.0, 1.0, 1.0))
-        self.assertEqual(strokes[1]["stroke_width"], 2.0)
+        brushpaths = import_svg_text(svg)
+        self.assertEqual(len(brushpaths), 2)
+        self.assertEqual(brushpaths[0]["fill_color"], (1.0, 0.0, 0.0, 1.0))
+        self.assertIsNone(brushpaths[0]["stroke_color"])
+        self.assertIsNone(brushpaths[1]["fill_color"])
+        self.assertEqual(brushpaths[1]["stroke_color"], (0.0, 0.0, 1.0, 1.0))
+        self.assertEqual(brushpaths[1]["stroke_width"], 2.0)
 
     def test_import_file(self):
         from models.svg import import_svg
@@ -392,19 +392,19 @@ class TestSvgImport(unittest.TestCase):
             path = os.path.join(tmp, "art.svg")
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write('<svg xmlns="http://www.w3.org/2000/svg"><path d="M0,0 L10,0 L10,10 Z"/></svg>')
-            strokes = import_svg(path)
-            self.assertEqual(len(strokes), 1)
-            self.assertEqual(len(strokes[0]["segs"]), 2)
+            brushpaths = import_svg(path)
+            self.assertEqual(len(brushpaths), 1)
+            self.assertEqual(len(brushpaths[0]["segs"]), 2)
 
     def test_viewbox_scaling(self):
         from models.svg import import_svg_text, _viewbox_transform
         m = _viewbox_transform(_ET_root('<svg width="200" height="200" viewBox="0 0 100 100"/>'))
         self.assertAlmostEqual(m[0], 2.0)
-        strokes = import_svg_text(
+        brushpaths = import_svg_text(
             '<svg width="200" height="200" viewBox="0 0 100 100">'
             '<path d="M0,0 L10,0" stroke="black" fill="none"/></svg>')
-        self.assertEqual(len(strokes), 1)
-        self.assertAlmostEqual(strokes[0]["segs"][0][3][0], 20.0)
+        self.assertEqual(len(brushpaths), 1)
+        self.assertAlmostEqual(brushpaths[0]["segs"][0][3][0], 20.0)
 
 
 class TestAppearance(unittest.TestCase):
@@ -438,14 +438,14 @@ class TestAppearance(unittest.TestCase):
         from models.appearance import get_appearance, DEFAULT_APPEARANCE
         self.assertEqual(get_appearance({}), DEFAULT_APPEARANCE)
         self.assertEqual(get_appearance(None)["opacity"], 1.0)
-        self.assertFalse(__import__("models").stroke_has_appearance({}))
+        self.assertFalse(__import__("models").brushpath_has_appearance({}))
 
-    def test_stroke_has_appearance(self):
-        from models import stroke_has_appearance
-        self.assertFalse(stroke_has_appearance({"opacity": 1.0}))
-        self.assertTrue(stroke_has_appearance({"opacity": 0.5}))
-        self.assertTrue(stroke_has_appearance({"blend_mode": "multiply"}))
-        self.assertTrue(stroke_has_appearance({"shadow": {"dx": 2, "dy": 2}}))
+    def test_brushpath_has_appearance(self):
+        from models import brushpath_has_appearance
+        self.assertFalse(brushpath_has_appearance({"opacity": 1.0}))
+        self.assertTrue(brushpath_has_appearance({"opacity": 0.5}))
+        self.assertTrue(brushpath_has_appearance({"blend_mode": "multiply"}))
+        self.assertTrue(brushpath_has_appearance({"shadow": {"dx": 2, "dy": 2}}))
 
     def test_set_appearance_is_copy_and_normalizes(self):
         from models import set_appearance
@@ -465,7 +465,7 @@ class TestAppearance(unittest.TestCase):
 
     def test_document_roundtrip(self):
         from models import document, set_appearance
-        st = rect_stroke(0, 0, 10, 10)
+        st = rect_brushpath(0, 0, 10, 10)
         st = set_appearance(st, opacity=0.4, blend_mode="multiply",
                             shadow={"dx": 3, "dy": 3, "blur": 5, "opacity": 0.3})
         with tempfile.TemporaryDirectory() as tmp:
@@ -479,8 +479,8 @@ class TestAppearance(unittest.TestCase):
         self.assertEqual(app["blend_mode"], "multiply")
         self.assertIsNotNone(app["shadow"])
 
-    def test_new_stroke_has_defaults(self):
-        st = strokes_model.new_stroke([(0, 0, 0, 0, 1, 1, 2, 2)])
+    def test_new_brushpath_has_defaults(self):
+        st = brushpaths_model.new_brushpath([(0, 0, 0, 0, 1, 1, 2, 2)])
         self.assertEqual(st["opacity"], 1.0)
         self.assertEqual(st["blend_mode"], "normal")
         self.assertIsNone(st["shadow"])
@@ -488,7 +488,7 @@ class TestAppearance(unittest.TestCase):
 
 class TestOrganization(unittest.TestCase):
     def test_hide_lock_defaults(self):
-        st = strokes_model.new_stroke([(0, 0, 0, 0, 1, 1, 2, 2)])
+        st = brushpaths_model.new_brushpath([(0, 0, 0, 0, 1, 1, 2, 2)])
         from models import is_hidden, is_locked, is_selectable
         self.assertFalse(is_hidden(st))
         self.assertFalse(is_locked(st))
@@ -496,7 +496,7 @@ class TestOrganization(unittest.TestCase):
 
     def test_toggle_helpers_are_copies(self):
         from models import toggle_hidden, toggle_locked, is_hidden, is_locked
-        st = strokes_model.new_stroke([(0, 0, 0, 0, 1, 1, 2, 2)])
+        st = brushpaths_model.new_brushpath([(0, 0, 0, 0, 1, 1, 2, 2)])
         hidden = toggle_hidden(st)
         self.assertIsNot(hidden, st)
         self.assertTrue(is_hidden(hidden))
@@ -507,26 +507,26 @@ class TestOrganization(unittest.TestCase):
 
     def test_selectable_filter(self):
         from models import set_hidden, set_locked, filter_selectable, is_selectable
-        strokes = [strokes_model.new_stroke([(0, 0, 0, 0, 1, 1, 2, 2)]) for _ in range(3)]
-        strokes[1] = set_hidden(strokes[1], True)
-        strokes[2] = set_locked(strokes[2], True)
-        self.assertFalse(is_selectable(strokes[1]))
-        self.assertFalse(is_selectable(strokes[2]))
-        self.assertEqual(filter_selectable(strokes, [0, 1, 2]), [0])
+        brushpaths = [brushpaths_model.new_brushpath([(0, 0, 0, 0, 1, 1, 2, 2)]) for _ in range(3)]
+        brushpaths[1] = set_hidden(brushpaths[1], True)
+        brushpaths[2] = set_locked(brushpaths[2], True)
+        self.assertFalse(is_selectable(brushpaths[1]))
+        self.assertFalse(is_selectable(brushpaths[2]))
+        self.assertEqual(filter_selectable(brushpaths, [0, 1, 2]), [0])
 
     def test_hit_test_skips_hidden_locked(self):
         from models import set_hidden, set_locked
-        from models.interaction import hit_test_stroke
+        from models.interaction import hit_test_brushpath
         # Two overlapping rects; topmost is hidden, so lower one should be hit.
-        bottom = rect_stroke(0, 0, 20, 20)
-        top = set_hidden(rect_stroke(0, 0, 20, 20), True)
-        self.assertEqual(hit_test_stroke((10, 10), [bottom, top]), 0)
-        locked_top = set_locked(rect_stroke(0, 0, 20, 20), True)
-        self.assertEqual(hit_test_stroke((10, 10), [bottom, locked_top]), 0)
+        bottom = rect_brushpath(0, 0, 20, 20)
+        top = set_hidden(rect_brushpath(0, 0, 20, 20), True)
+        self.assertEqual(hit_test_brushpath((10, 10), [bottom, top]), 0)
+        locked_top = set_locked(rect_brushpath(0, 0, 20, 20), True)
+        self.assertEqual(hit_test_brushpath((10, 10), [bottom, locked_top]), 0)
 
     def test_document_roundtrip(self):
         from models import document, set_hidden, set_locked, is_hidden, is_locked
-        st = rect_stroke(0, 0, 10, 10)
+        st = rect_brushpath(0, 0, 10, 10)
         st = set_hidden(set_locked(st, True), True)
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "org.json")
@@ -542,8 +542,8 @@ class TestGroups(unittest.TestCase):
         from models import (new_group_id, assign_group, clear_group,
                             group_id_of, is_grouped, group_members)
         gid = new_group_id()
-        a = assign_group(rect_stroke(0, 0, 10, 10), gid)
-        b = assign_group(rect_stroke(20, 0, 30, 10), gid)
+        a = assign_group(rect_brushpath(0, 0, 10, 10), gid)
+        b = assign_group(rect_brushpath(20, 0, 30, 10), gid)
         self.assertTrue(is_grouped(a))
         self.assertEqual(group_id_of(a), gid)
         self.assertEqual(group_members([a, b], gid), [0, 1])
@@ -557,34 +557,34 @@ class TestGroups(unittest.TestCase):
 
     def test_expand_group_selection(self):
         from models import assign_group, expand_group_selection
-        a = assign_group(rect_stroke(0, 0, 10, 10), "g1")
-        b = assign_group(rect_stroke(20, 0, 30, 10), "g1")
-        c = rect_stroke(40, 0, 50, 10)
+        a = assign_group(rect_brushpath(0, 0, 10, 10), "g1")
+        b = assign_group(rect_brushpath(20, 0, 30, 10), "g1")
+        c = rect_brushpath(40, 0, 50, 10)
         self.assertEqual(expand_group_selection([a, b, c], {1}), {0, 1})
         self.assertEqual(expand_group_selection([a, b, c], {2}), {2})
         self.assertEqual(expand_group_selection([a, b, c], {0, 2}), {0, 1, 2})
 
     def test_group_selection_requires_two(self):
         from models import group_selection, is_grouped
-        a = rect_stroke(0, 0, 10, 10)
+        a = rect_brushpath(0, 0, 10, 10)
         out, gid = group_selection([a], {0})
         self.assertIsNone(gid)
         self.assertFalse(is_grouped(out[0]))
-        out, gid = group_selection([a, rect_stroke(20, 0, 30, 10)], {0, 1})
+        out, gid = group_selection([a, rect_brushpath(20, 0, 30, 10)], {0, 1})
         self.assertIsNotNone(gid)
         self.assertTrue(all(is_grouped(s) for s in out))
 
     def test_ungroup_selection(self):
         from models import (assign_group, ungroup_selection, is_grouped)
-        a = assign_group(rect_stroke(0, 0, 10, 10), "g1")
-        b = assign_group(rect_stroke(20, 0, 30, 10), "g1")
+        a = assign_group(rect_brushpath(0, 0, 10, 10), "g1")
+        b = assign_group(rect_brushpath(20, 0, 30, 10), "g1")
         out = ungroup_selection([a, b], {0})
         self.assertFalse(is_grouped(out[0]))
         self.assertTrue(is_grouped(out[1]))
 
     def test_document_roundtrip_preserves_groups(self):
         from models import document, assign_group, group_id_of
-        st = assign_group(rect_stroke(0, 0, 10, 10), "grp-99")
+        st = assign_group(rect_brushpath(0, 0, 10, 10), "grp-99")
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "grp.json")
             document.save_document(path, [st], {})
@@ -846,10 +846,10 @@ class TestTextOutlines(unittest.TestCase):
         two = text_to_segs("A\nB", 0, 0, "Sans", 20)
         self.assertGreater(len(two), len(one))
 
-    def test_new_text_stroke_metadata(self):
-        from models import new_text_stroke, is_text_stroke
-        st = new_text_stroke("Hello", 20, 80, "Sans", 36)
-        self.assertTrue(is_text_stroke(st))
+    def test_new_text_brushpath_metadata(self):
+        from models import new_text_brushpath, is_text_brushpath
+        st = new_text_brushpath("Hello", 20, 80, "Sans", 36)
+        self.assertTrue(is_text_brushpath(st))
         self.assertEqual(st["text_content"], "Hello")
         self.assertEqual(st["font_family"], "Sans")
         self.assertEqual(st["font_size"], 36.0)
@@ -858,10 +858,10 @@ class TestTextOutlines(unittest.TestCase):
         self.assertEqual(st["stroke_width"], 0.0)
         self.assertGreater(len(st["segs"]), 0)
 
-    def test_update_text_stroke_is_copy(self):
-        from models import new_text_stroke, update_text_stroke
-        st = new_text_stroke("Hello", 0, 0, "Sans", 36)
-        out = update_text_stroke(st, text_content="World", font_size=48)
+    def test_update_text_brushpath_is_copy(self):
+        from models import new_text_brushpath, update_text_brushpath
+        st = new_text_brushpath("Hello", 0, 0, "Sans", 36)
+        out = update_text_brushpath(st, text_content="World", font_size=48)
         self.assertIsNot(out, st)
         self.assertEqual(out["text_content"], "World")
         self.assertEqual(out["font_size"], 48.0)
@@ -869,14 +869,14 @@ class TestTextOutlines(unittest.TestCase):
         self.assertNotEqual(len(out["segs"]), 0)
 
     def test_update_bad_font_falls_back(self):
-        from models import new_text_stroke, update_text_stroke
-        st = new_text_stroke("Hi", 0, 0, "Sans", 36)
-        out = update_text_stroke(st, font_family="Nope")
+        from models import new_text_brushpath, update_text_brushpath
+        st = new_text_brushpath("Hi", 0, 0, "Sans", 36)
+        out = update_text_brushpath(st, font_family="Nope")
         self.assertEqual(out["font_family"], "Sans")
 
     def test_document_roundtrip(self):
-        from models import document, new_text_stroke
-        st = new_text_stroke("Roundtrip", 5, 6, "Sans", 24)
+        from models import document, new_text_brushpath
+        st = new_text_brushpath("Roundtrip", 5, 6, "Sans", 24)
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "text.json")
             document.save_document(path, [st], {})
@@ -887,14 +887,14 @@ class TestTextOutlines(unittest.TestCase):
         self.assertEqual(loaded[0].get("font_size"), 24.0)
 
     def test_hit_test_text_outlines(self):
-        from models import new_text_stroke
-        from models.interaction import hit_test_stroke
+        from models import new_text_brushpath
+        from models.interaction import hit_test_brushpath
         # Click inside a thick glyph region of a large letter.
-        st = new_text_stroke("H", 0, 100, "Sans", 120)
+        st = new_text_brushpath("H", 0, 100, "Sans", 120)
         hit = None
         for xx in range(0, 120, 4):
             for yy in range(0, 100, 4):
-                r = hit_test_stroke((xx, yy), [st], threshold=2.0)
+                r = hit_test_brushpath((xx, yy), [st], threshold=2.0)
                 if r is not None:
                     hit = r
                     break
@@ -903,12 +903,12 @@ class TestTextOutlines(unittest.TestCase):
         self.assertEqual(hit, 0)
 
     def test_render_changes_pixels(self):
-        from models import new_text_stroke
+        from models import new_text_brushpath
         import app as _app
         surf1 = _app.make_cairo_surface(200, 200)
         surf2 = _app.make_cairo_surface(200, 200)
         _app.draw_scene(surf1, [])
-        st = new_text_stroke("A", 20, 160, "Sans", 100)
+        st = new_text_brushpath("A", 20, 160, "Sans", 100)
         _app.draw_scene(surf2, [st])
         img1 = bytes(_app.surface_to_pygame(surf1).get_buffer())
         img2 = bytes(_app.surface_to_pygame(surf2).get_buffer())

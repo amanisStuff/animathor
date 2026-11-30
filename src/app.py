@@ -1,6 +1,6 @@
 """Animathor entry point (MVC facade).
 
-models/       Model: geometry, strokes, waves, interaction (pure computation)
+models/       Model: geometry, brushpaths, waves, interaction (pure computation)
 views/        View: canvas, panel, toolbar, widgets, dialogs (all rendering)
 controllers/  Controller: app_controller (event loop/state), coordinates
 config.py     Layout + theme constants
@@ -16,7 +16,7 @@ import views as _views
 import controllers as _controllers
 
 _PLUMBING = {"_mod", "_name", "_m", "_n", "cfg", "config", "models", "views",
-             "controllers", "geometry", "strokes", "waves", "interaction",
+             "controllers", "geometry", "brushpaths", "waves", "interaction",
              "canvas", "panel", "toolbar", "widgets", "dialogs",
              "app_controller", "coordinates", "math", "copy", "pygame",
              "cairo", "_config", "_models", "_views", "_controllers"}

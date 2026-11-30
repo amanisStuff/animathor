@@ -42,12 +42,12 @@ class TestDragSessions(unittest.TestCase):
             self.assertFalse(ctx.state[k])
 
     def test_bezier_applies_encapsulates_tool_condition(self):
-        ctx = types.SimpleNamespace(tool_mode="draw", draw_tool="pen",
+        ctx = types.SimpleNamespace(tool_mode="draw", draw_tool="brush",
                                     draw_shape="pen", bezier_pen={})
         self.assertTrue(BezierPenSession.applies(ctx))
         ctx.draw_tool = "eraser"
         self.assertFalse(BezierPenSession.applies(ctx))
-        ctx.draw_tool, ctx.bezier_pen = "pen", None
+        ctx.draw_tool, ctx.bezier_pen = "brush", None
         self.assertFalse(BezierPenSession.applies(ctx))
 
     def test_bezier_begin_places_anchor(self):
@@ -57,7 +57,7 @@ class TestDragSessions(unittest.TestCase):
             draw_snap_point=lambda c, s, r, sh: None,
             snap_world=lambda p: p,
             snap_radius=lambda: 10,
-            strokes=[],
+            brushpaths=[],
             bezier_pen=None,
             drawing=True,
             current_points=[(1, 1)],
@@ -76,8 +76,8 @@ class TestDragSessions(unittest.TestCase):
     def test_transform_end_owns_toggle(self):
         ctx = types.SimpleNamespace(
             pan_drag=None, pivot_drag="P", pending_transform_toggle={"moved": False},
-            tool_mode="selection", selection_submode="transform",
-            selected_strokes={1}, transform_handle_mode="scale",
+            tool_mode="edit", selection_submode="transform",
+            selected_brushpaths={1}, transform_handle_mode="scale",
             transform_drag="T", gradient_drag="G",
         )
         from controllers.drag.transform_session import TransformDragSession

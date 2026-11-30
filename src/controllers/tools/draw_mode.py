@@ -2,7 +2,7 @@
 
 import math
 import pygame
-from models import draw_snap_point, erase_curve_at, hit_test_stroke  # noqa: F401
+from models import draw_snap_point, erase_curve_at, hit_test_brushpath  # noqa: F401
 
 
 def handle_draw_mode(ctx, event):
@@ -20,38 +20,38 @@ def handle_draw_mode(ctx, event):
         return 'handled'
 
     if ctx.draw_tool == "eraser":
-        hit_e = hit_test_stroke(ctx.cpos, ctx.strokes)
+        hit_e = hit_test_brushpath(ctx.cpos, ctx.brushpaths)
         if hit_e is not None:
             ctx.push_undo()
-            ctx.strokes, _ = erase_curve_at(ctx.strokes, ctx.cpos)
+            ctx.brushpaths, _ = erase_curve_at(ctx.brushpaths, ctx.cpos)
         ctx.drawing = False
         ctx.current_points = []
-        ctx.selected_strokes.clear(); ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
+        ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
         return 'handled'
 
     if ctx.draw_tool == "bucket":
         # Geometric bucket fill (ray-casting/planar-face inspired): create a filled
-        # vector shape for the enclosed region under the click, without a stroke.
+        # vector shape for the enclosed region under the click, without a brushpath.
         try:
             from models.fill import bucket_fill_to_beziers
-            segs_fill = bucket_fill_to_beziers(ctx.strokes, ctx.cpos, simplify_epsilon=1.5, max_points=100)
+            segs_fill = bucket_fill_to_beziers(ctx.brushpaths, ctx.cpos, simplify_epsilon=1.5, max_points=100)
             if segs_fill:
                 ctx.push_undo()
                 ctx.fill_color = (ctx.bucket_fill_color[0], ctx.bucket_fill_color[1],
                               ctx.bucket_fill_color[2], 1.0)
-                new_st = ctx.new_stroke(
+                new_st = ctx.new_brushpath(
                     segs_fill,
                     stroke_color=(0.0, 0.0, 0.0, 0.0),
                     stroke_width=0.0,
                     fill_color=ctx.fill_color,
                     algorithm="fit",
                 )
-                ctx.strokes.append(new_st)
+                ctx.brushpaths.append(new_st)
         except Exception:
             pass
         ctx.drawing = False
         ctx.current_points = []
-        ctx.selected_strokes.clear(); ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
+        ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
         return 'handled'
 
     if ctx.draw_tool == "cutter":
@@ -74,11 +74,11 @@ def handle_draw_mode(ctx, event):
                       "family": ctx.text_family, "size": ctx.text_size}
         ctx.drawing = False
         ctx.current_points = []
-        ctx.selected_strokes.clear(); ctx.selected_point = None
+        ctx.selected_brushpaths.clear(); ctx.selected_point = None
         ctx.selected_curve = None; ctx.selected_curves.clear()
         return 'handled'
 
-    if ctx.draw_tool == "pen" and ctx.draw_shape == "pen":
+    if ctx.draw_tool == "brush" and ctx.draw_shape == "pen":
         # Bezier pen pointer-down is owned by BezierPenSession (Phase 4).
         from controllers.drag.bezier_session import BezierPenSession
         session = BezierPenSession()
@@ -98,7 +98,7 @@ def handle_draw_mode(ctx, event):
         from controllers.drag.draw_session import DrawDragSession
         dm.begin(DrawDragSession(), ctx, event)
     ctx.shift_held = bool(ctx.mods & pygame.KMOD_SHIFT)
-    start_pos = draw_snap_point(ctx.cpos, ctx.strokes, ctx.snap_radius(), ctx.shift_held)
+    start_pos = draw_snap_point(ctx.cpos, ctx.brushpaths, ctx.snap_radius(), ctx.shift_held)
     if start_pos is None:
         start_pos = ctx.snap_world(ctx.cpos)
     ctx.current_points = [start_pos]

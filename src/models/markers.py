@@ -1,6 +1,6 @@
-"""Model: stroke end markers (arrowheads and decorative caps).
+"""Model: brushpath end markers (arrowheads and decorative caps).
 
-Markers are stored on a stroke as ``start_marker`` / ``end_marker`` strings.
+Markers are stored on a brushpath as ``start_marker`` / ``end_marker`` strings.
 Defaults are ``"none"`` so existing artwork renders byte-for-byte identically.
 The legacy ``arrow_end`` boolean (used by the line primitive) is still honoured
 and reported as an ``"arrow"`` end marker.
@@ -33,41 +33,41 @@ def normalize_marker(value):
     return v if v in MARKER_TYPES else "none"
 
 
-def get_markers(stroke):
-    """Return ``{"start": type, "end": type}`` for ``stroke``."""
-    if not isinstance(stroke, dict):
+def get_markers(brushpath):
+    """Return ``{"start": type, "end": type}`` for ``brushpath``."""
+    if not isinstance(brushpath, dict):
         return {"start": "none", "end": "none"}
-    start = normalize_marker(stroke.get("start_marker"))
-    end = normalize_marker(stroke.get("end_marker"))
-    if end == "none" and stroke.get("arrow_end"):
+    start = normalize_marker(brushpath.get("start_marker"))
+    end = normalize_marker(brushpath.get("end_marker"))
+    if end == "none" and brushpath.get("arrow_end"):
         end = "arrow"
     return {"start": start, "end": end}
 
 
-def set_marker(stroke, end, marker_type):
-    """Set the ``"start"`` or ``"end"`` marker on ``stroke`` (mutates+returns)."""
-    if not isinstance(stroke, dict):
-        return stroke
+def set_marker(brushpath, end, marker_type):
+    """Set the ``"start"`` or ``"end"`` marker on ``brushpath`` (mutates+returns)."""
+    if not isinstance(brushpath, dict):
+        return brushpath
     key = "start_marker" if end == "start" else "end_marker"
     mt = normalize_marker(marker_type)
     if mt == "none":
-        stroke.pop(key, None)
+        brushpath.pop(key, None)
     else:
-        stroke[key] = mt
+        brushpath[key] = mt
     # Keep the legacy line-arrow flag in sync so old consumers agree.
     if end == "end":
-        stroke["arrow_end"] = (mt != "none")
-    return stroke
+        brushpath["arrow_end"] = (mt != "none")
+    return brushpath
 
 
-def cycle_marker(stroke, end, step=1):
+def cycle_marker(brushpath, end, step=1):
     """Advance the marker on ``end`` by ``step`` types (mutates+returns)."""
-    if not isinstance(stroke, dict):
-        return stroke
-    cur = get_markers(stroke)[end]
+    if not isinstance(brushpath, dict):
+        return brushpath
+    cur = get_markers(brushpath)[end]
     idx = MARKER_TYPES.index(cur)
     nxt = MARKER_TYPES[(idx + step) % len(MARKER_TYPES)]
-    return set_marker(stroke, end, nxt)
+    return set_marker(brushpath, end, nxt)
 
 
 def _pts_close(a, b, eps=_EPS):
@@ -77,9 +77,9 @@ def _pts_close(a, b, eps=_EPS):
         return False
 
 
-def stroke_is_closed(stroke):
-    """True when the stroke's first and last anchors coincide."""
-    segs = stroke.get("segs") if isinstance(stroke, dict) else None
+def brushpath_is_closed(brushpath):
+    """True when the brushpath's first and last anchors coincide."""
+    segs = brushpath.get("segs") if isinstance(brushpath, dict) else None
     if not segs:
         return False
     try:
@@ -96,16 +96,16 @@ def _vec(a, b):
     return dx / length, dy / length
 
 
-def marker_anchors(stroke):
+def marker_anchors(brushpath):
     """Return ``[(end, point, ux, uy), ...]`` for open-path ends.
 
     ``ux, uy`` is the outward unit direction the marker should point along
     (away from the path) at that endpoint. Closed paths return ``[]``.
     """
-    if not isinstance(stroke, dict):
+    if not isinstance(brushpath, dict):
         return []
-    segs = stroke.get("segs") or []
-    if not segs or stroke_is_closed(stroke):
+    segs = brushpath.get("segs") or []
+    if not segs or brushpath_is_closed(brushpath):
         return []
     out = []
     # End: outward tangent is from the last control handle to the final point.
@@ -129,10 +129,10 @@ def marker_anchors(stroke):
     return out
 
 
-def marker_size(stroke, width=None):
-    """Marker length in world units, scaled with the stroke weight."""
+def marker_size(brushpath, width=None):
+    """Marker length in world units, scaled with the brushpath weight."""
     if width is None:
-        width = stroke.get("stroke_width", 3.0) if isinstance(stroke, dict) else 3.0
+        width = brushpath.get("stroke_width", 3.0) if isinstance(brushpath, dict) else 3.0
     try:
         return max(9.0, float(width or 3.0) * 3.5)
     except (TypeError, ValueError):

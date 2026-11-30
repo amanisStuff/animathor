@@ -52,7 +52,7 @@ def render_ui_frame(ctx):
     ctx.shape_menu_anchor = ctx.state.get("shape_menu_anchor", ctx.shape_menu_anchor)
     ctx.shape_menu_rect = ctx.state.get("shape_menu_rect", ctx.shape_menu_rect)
     ctx.shape_menu_item_rects = ctx.state.get("shape_menu_item_rects", ctx.shape_menu_item_rects)
-    ctx.draw_tool_pen_rect_cache = ctx.state.get("draw_tool_pen_rect", ctx.draw_tool_pen_rect_cache)
+    ctx.draw_tool_brush_rect_cache = ctx.state.get("draw_tool_brush_rect", ctx.draw_tool_brush_rect_cache)
     ctx.draw_tool_eraser_rect_cache = ctx.state.get("draw_tool_eraser_rect", ctx.draw_tool_eraser_rect_cache)
     ctx.draw_tool_bucket_rect_cache = ctx.state.get("draw_tool_bucket_rect", ctx.draw_tool_bucket_rect_cache)
     ctx.draw_tool_cutter_rect_cache = ctx.state.get("draw_tool_cutter_rect", ctx.draw_tool_cutter_rect_cache)
@@ -63,6 +63,7 @@ def render_ui_frame(ctx):
     ctx.bucket_hue_rect_cache = ctx.state.get("bucket_hue_rect", ctx.bucket_hue_rect_cache)
     ctx.bucket_swatch_rects_cache = ctx.state.get("bucket_swatch_rects", ctx.bucket_swatch_rects_cache)
     ctx.snap_toggle_rect_cache = ctx.state.get("snap_toggle_rect", ctx.snap_toggle_rect_cache)
+    ctx.join_snap_toggle_rect_cache = ctx.state.get("join_snap_toggle_rect", ctx.join_snap_toggle_rect_cache)
     ctx.nodes_mode_prev_rect_cache = ctx.state.get("nodes_mode_prev_rect", ctx.nodes_mode_prev_rect_cache)
     ctx.nodes_mode_next_rect_cache = ctx.state.get("nodes_mode_next_rect", ctx.nodes_mode_next_rect_cache)
     ctx.elev_front_rect_cache = ctx.state.get("elev_front_rect", ctx.elev_front_rect_cache)
@@ -139,15 +140,15 @@ def render_ui_frame(ctx):
     ctx.eyedropper_rect_cache = ctx.state.get("eyedropper_rect", ctx.eyedropper_rect_cache)
     ctx.wave_toggle_rect_cache = ctx.state.get("wave_toggle_rect", ctx.wave_toggle_rect_cache)
     ctx.wave_add_rect_cache = ctx.state.get("wave_add_rect", ctx.wave_add_rect_cache)
-    ctx.displacement_add_rect_cache = ctx.state.get("displacement_add_rect", ctx.displacement_add_rect_cache)
+    ctx.noise_add_rect_cache = ctx.state.get("noise_add_rect", ctx.noise_add_rect_cache)
     ctx.repeat_add_rect_cache = ctx.state.get("repeat_add_rect", ctx.repeat_add_rect_cache)
     ctx.thickness_add_rect_cache = ctx.state.get("thickness_add_rect", ctx.thickness_add_rect_cache)
     ctx.wave_remove_rect_cache = ctx.state.get("wave_remove_rect", ctx.wave_remove_rect_cache)
     ctx.wave_bake_rect_cache = ctx.state.get("wave_bake_rect", ctx.wave_bake_rect_cache)
     ctx.wave_shape_prev_rect_cache = ctx.state.get("wave_shape_prev_rect", ctx.wave_shape_prev_rect_cache)
     ctx.wave_shape_next_rect_cache = ctx.state.get("wave_shape_next_rect", ctx.wave_shape_next_rect_cache)
-    ctx.displacement_profile_rects_cache = ctx.state.get("displacement_profile_rects", ctx.displacement_profile_rects_cache)
-    ctx.displacement_affect_rects_cache = ctx.state.get("displacement_affect_rects", ctx.displacement_affect_rects_cache)
+    ctx.noise_profile_rects_cache = ctx.state.get("noise_profile_rects", ctx.noise_profile_rects_cache)
+    ctx.noise_affect_rects_cache = ctx.state.get("noise_affect_rects", ctx.noise_affect_rects_cache)
     ctx.wave_formula_rect_cache = ctx.state.get("wave_formula_rect", ctx.wave_formula_rect_cache)
     ctx.wave_formula_focus = ctx.state.get("wave_formula_focus", ctx.wave_formula_focus)
     ctx.wave_custom_draw = ctx.state.get("wave_custom_draw", ctx.wave_custom_draw)
@@ -179,10 +180,10 @@ def render_ui_frame(ctx):
     ctx.swatch_rects_cache["fill"] = list(ctx.state.get("fill_swatch_rects", ctx.swatch_rects_cache["fill"]))
 
     # sync width slider to selected on selection changes shown next frame (simple keep)
-    if ctx.tool_mode == "selection" and ctx.selected_strokes and not ctx.width_slider.dragging:
-        ctx.primary_i = sorted(ctx.selected_strokes)[0]
-        if 0 <= ctx.primary_i < len(ctx.strokes):
-            ctx.width_slider.value = int(round(ctx.strokes[ctx.primary_i].get("stroke_width", 3)))
+    if ctx.tool_mode == "edit" and ctx.selected_brushpaths and not ctx.width_slider.dragging:
+        ctx.primary_i = sorted(ctx.selected_brushpaths)[0]
+        if 0 <= ctx.primary_i < len(ctx.brushpaths):
+            ctx.width_slider.value = int(round(ctx.brushpaths[ctx.primary_i].get("stroke_width", 3)))
 
     # Top menu bar -- one data-driven source for all menus and dropdowns.
     ctx.menu_bar_rects, ctx.menu_item_rects = draw_menu_bar(

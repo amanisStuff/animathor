@@ -74,8 +74,8 @@ class _FieldHarness(unittest.TestCase):
                 rect=pygame.Rect(0, 0, 0, 0), value=3, min_v=1, max_v=20,
                 enabled=False),
             max_points_per_curve=4, cut_gap=0, tool_mode="draw",
-            selected_strokes=set(), selected_curve=None, selected_point=None,
-            selection_submode="transform", strokes=[], reference_image=None,
+            selected_brushpaths=set(), selected_curve=None, selected_point=None,
+            selection_submode="transform", brushpaths=[], reference_image=None,
             drag_field_edit=None, drag_field_last_click=None,
             wave_slider_drag=None, wave_custom_drag=None,
             picker_drag_alpha=False, obj_opacity_drag=False,
@@ -213,11 +213,11 @@ class TestNumericEntry(_FieldHarness):
         self.assertEqual(self.state["cut_gap"], 7)
         self.assertEqual(gap.value, 7)
 
-    def test_stroke_width_commit_updates_the_selected_stroke(self):
-        stroke = {"stroke_width": 3.0}
-        self.ctx.strokes = [stroke]
-        self.ctx.selected_strokes = {0}
-        self.ctx.tool_mode = "selection"
+    def test_stroke_width_commit_updates_the_selected_brushpath(self):
+        brushpath = {"stroke_width": 3.0}
+        self.ctx.brushpaths = [brushpath]
+        self.ctx.selected_brushpaths = {0}
+        self.ctx.tool_mode = "edit"
         width = types.SimpleNamespace(
             rect=pygame.Rect(200, 200, 200, cfg.DRAG_FIELD_H),
             value=3, min_v=1, max_v=20, enabled=True, dragging=False,
@@ -230,12 +230,12 @@ class TestNumericEntry(_FieldHarness):
         for ev in _typed("12"):
             handle_drag_field_keys(self.ctx, ev)
         handle_drag_field_keys(self.ctx, _key(pygame.K_RETURN))
-        self.assertAlmostEqual(self.ctx.strokes[0]["stroke_width"], 12.0)
+        self.assertAlmostEqual(self.ctx.brushpaths[0]["stroke_width"], 12.0)
 
     def test_opacity_fields_interpret_typed_numbers_as_percent(self):
-        stroke = {"stroke_width": 3.0}
-        self.ctx.strokes = [stroke]
-        self.ctx.selected_strokes = {0}
+        brushpath = {"stroke_width": 3.0}
+        self.ctx.brushpaths = [brushpath]
+        self.ctx.selected_brushpaths = {0}
         self.state["obj_opacity_rect"] = pygame.Rect(
             400, 400, 200, cfg.DRAG_FIELD_H)
         self.ctx.slider.rect = pygame.Rect(0, 0, 0, 0)
@@ -248,17 +248,17 @@ class TestNumericEntry(_FieldHarness):
             handle_drag_field_keys(self.ctx, ev)
         handle_drag_field_keys(self.ctx, _key(pygame.K_RETURN))
 
-        self.assertAlmostEqual(get_appearance(self.ctx.strokes[0])["opacity"], 0.35)
+        self.assertAlmostEqual(get_appearance(self.ctx.brushpaths[0])["opacity"], 0.35)
 
     def test_wave_field_commit_updates_the_active_style(self):
-        stroke = {"components": [default_wave_params()]}
-        self.ctx.strokes = [stroke]
-        self.ctx.selected_strokes = {0}
+        brushpath = {"components": [default_wave_params()]}
+        self.ctx.brushpaths = [brushpath]
+        self.ctx.selected_brushpaths = {0}
         self.ctx.selected_curve = (0, 0)
         self.ctx.state["wave_slider_rects"]["frequency"] = (
             pygame.Rect(500, 500, 200, cfg.DRAG_FIELD_H), 0.01, 1.0)
         self.ctx.slider.rect = pygame.Rect(0, 0, 0, 0)
-        self.ctx._stroke_components = lambda s: s["components"]
+        self.ctx._brushpath_components = lambda s: s["components"]
         self.ctx._get_distortion_style = _get_distortion_style
         self.ctx._set_distortion_style = lambda comp, style, wi: comp.update(
             {"styles": [style]})
@@ -269,7 +269,7 @@ class TestNumericEntry(_FieldHarness):
             handle_drag_field_keys(self.ctx, ev)
         handle_drag_field_keys(self.ctx, _key(pygame.K_RETURN))
 
-        wave = _get_distortion_style(self.ctx.strokes[0]["components"][0], 0)
+        wave = _get_distortion_style(self.ctx.brushpaths[0]["components"][0], 0)
         self.assertAlmostEqual(wave["frequency"], 0.5)
 
     def test_reference_opacity_commit(self):

@@ -25,7 +25,7 @@ DEFAULT_OPEN = {
     "selection_arrange": False,
     "selection_transform": True,
     "selection_text": True,
-    "selection_stroke": False,
+    "selection_brushpath": False,
     "selection_appearance": False,
     "selection_color": True,
     "curve_color": False,
@@ -60,7 +60,7 @@ SECTION_RECT_KEYS = {
         "path_delete_rect", "path_smooth_rect", "path_corner_rect",
         "path_expand_rect",
     ),
-    "selection_stroke": (
+    "selection_brushpath": (
         "width_profile_prev_rect", "width_profile_next_rect",
         "cap_prev_rect", "cap_next_rect",
         "join_prev_rect", "join_next_rect",
@@ -86,13 +86,13 @@ SECTION_RECT_KEYS = {
     ),
     "curve_styles": (
         "wave_list_header_rect", "wave_toggle_rect", "wave_add_rect",
-        "displacement_add_rect", "repeat_add_rect", "thickness_add_rect",
+        "noise_add_rect", "repeat_add_rect", "thickness_add_rect",
         "wave_remove_rect", "wave_bake_rect", "wave_formula_rect",
         "wave_custom_box_rect", "wave_smooth_rect", "wave_clear_rect",
         "wave_done_rect", "repeat_pick_curve_rect",
         "wave_reverse_rect", "wave_clamp_rect",
         "wave_row_rects", "wave_slider_rects", "wave_shape_rects",
-        "displacement_profile_rects",
+        "noise_profile_rects",
     ),
     "draw_reference": (
         "ref_load_rect", "ref_vis_rect", "ref_clear_rect", "ref_opacity_rect",

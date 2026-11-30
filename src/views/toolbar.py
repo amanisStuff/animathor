@@ -18,14 +18,14 @@ _ICON_FOR = {
     "undo": "undo",
     "redo": "redo",
     "draw": "pen",
-    "selection": "select",
+    "edit": "select",
 }
 
 TOOL_TIPS = {
     "undo": BUTTON_TIPS["undo"],
     "redo": BUTTON_TIPS["redo"],
     "draw": BUTTON_TIPS["pen"],
-    "selection": BUTTON_TIPS["select"],
+    "edit": BUTTON_TIPS["select"],
 }
 
 
@@ -42,7 +42,7 @@ def draw_left_toolbar(screen, mouse_pos, tool_mode, btn_draw, btn_select, btn_un
         items.append(("redo", btn_redo, False, can_redo))
     items.extend((
         ("draw", btn_draw, tool_mode == "draw", True),
-        ("selection", btn_select, tool_mode == "selection", True),
+        ("edit", btn_select, tool_mode == "edit", True),
     ))
 
     tip = None
@@ -59,7 +59,7 @@ def draw_left_toolbar(screen, mouse_pos, tool_mode, btn_draw, btn_select, btn_un
 
 # Shape key -> bundled icon name (mirrors the old sidebar Shape palette).
 _SHAPE_ICON = {
-    "freehand": "shape_free",
+    "brush": "shape_free",
     "pen": "pen",
     "line": "shape_line",
     "rect": "shape_rect",
@@ -91,7 +91,7 @@ def draw_bottom_shape_toolbar(screen, fonts, mouse_pos, state):
     tip = None
     pad, gap = SPACE_MD + SPACE_XS, MIN_ELEMENT_SPACING
 
-    if tool_mode == "selection":
+    if tool_mode == "edit":
         if submode == "transform":
             entries = [
                 ("mirror_h", "flip_h", "Flip H"),
@@ -105,7 +105,7 @@ def draw_bottom_shape_toolbar(screen, fonts, mouse_pos, state):
             ]
             n = max(1, len(entries))
             bw = (bar.w - pad * 2 - gap * (n - 1)) // n
-            has_sel = bool(state.get("selected_strokes"))
+            has_sel = bool(state.get("selected_brushpaths"))
             for i, (key, icon_name, label) in enumerate(entries):
                 r = pygame.Rect(bar.x + pad + i * (bw + gap), bar.y + SPACE_SM, bw, bar.h - SPACE_SM * 2)
                 rects[key] = r
@@ -121,7 +121,7 @@ def draw_bottom_shape_toolbar(screen, fonts, mouse_pos, state):
             msg = font_small.render("Curve view: select curves and use Tool options to split, join, or redraw", True, MUTED_COLOR)
             screen.blit(msg, msg.get_rect(midleft=(bar.x + pad, bar.centery)))
         else:
-            msg = font_small.render("Selection view", True, MUTED_COLOR)
+            msg = font_small.render("Edit mode", True, MUTED_COLOR)
             screen.blit(msg, msg.get_rect(midleft=(bar.x + pad, bar.centery)))
         state["draw_shape_rects"] = rects
         state["shape_menu_key"] = None
@@ -132,8 +132,8 @@ def draw_bottom_shape_toolbar(screen, fonts, mouse_pos, state):
         return
 
     # Draw mode: shapes + drawing tools
-    shape = state.get("draw_shape", "freehand")
-    draw_tool = state.get("draw_tool", "pen")
+    shape = state.get("draw_shape", "brush")
+    draw_tool = state.get("draw_tool", "brush")
     entries = list(DRAW_SHAPES) + list(BOTTOM_TOOLS)
     tool_keys = {k for k, _ in BOTTOM_TOOLS}
     shape_families = {
@@ -149,7 +149,7 @@ def draw_bottom_shape_toolbar(screen, fonts, mouse_pos, state):
             active = (draw_tool == key)
         else:
             family = shape_families.get(key, (key,))
-            active = (shape in family and draw_tool == "pen")
+            active = (shape in family and draw_tool == "brush")
         open_menu = (state.get("shape_menu_key") == key)
         display_label = label
         icon_key = key
@@ -312,8 +312,8 @@ def _toggle_row(screen, font_small, r, mouse_pos, active, icon_name, label, valu
 
 # Per-tool options metadata: tool key -> (display name, bundled icon).
 _TOOL_META = {
-    "freehand": ("Freehand", "shape_free"),
-    "pen": ("Bezier Pen", "pen"),
+    "brush": ("Brush", "shape_free"),
+    "pen": ("Pen", "pen"),
     "line": ("Line", "shape_line"),
     "rect": ("Rectangle", "shape_rect"),
     "square": ("Square", "shape_square"),
@@ -325,13 +325,13 @@ _TOOL_META = {
     "eraser": ("Eraser", "eraser"),
     "cutter": ("Split curve", "cutter"),
     "bucket": ("Bucket fill", "bucket"),
-    "selection": ("Selection", "select"),
+    "edit": ("Edit mode", "select"),
 }
 
 
 def _tool_option_rows(state, key):
     """Rows describing a tool's options; rendered by draw_shape_context_menu."""
-    if key == "freehand":
+    if key == "brush":
         return [
             {"kind": "choice", "label": "Fitting", "key": "trace_algorithm",
              "items": list(TRACE_ALGORITHMS),

@@ -236,13 +236,13 @@ def draw_color_swatch(screen, rect, color, selected=False, mouse_pos=None):
 
 
 def draw_picker_cursor(screen, pos):
-    """Dual-ring SV-square cursor, shared by the stroke/fill and bucket pickers."""
+    """Dual-ring SV-square cursor, shared by the brushpath/fill and bucket pickers."""
     pygame.draw.circle(screen, SURFACE, pos, PICKER_HANDLE_RADIUS, BORDER_WIDTH_ACTIVE)
     pygame.draw.circle(screen, HANDLE_OUTLINE, pos, PICKER_HANDLE_RADIUS, BORDER_WIDTH)
 
 
 def draw_hue_cursor(screen, x, rect):
-    """Hue-bar cursor, shared by the stroke/fill and bucket pickers."""
+    """Hue-bar cursor, shared by the brushpath/fill and bucket pickers."""
     cursor = pygame.Rect(x - 3, rect.y - 2, 6, rect.h + 4)
     pygame.draw.rect(screen, SURFACE, cursor, BORDER_WIDTH_ACTIVE, border_radius=RADIUS_XS)
     pygame.draw.rect(screen, HANDLE_OUTLINE, cursor, BORDER_WIDTH, border_radius=RADIUS_XS)

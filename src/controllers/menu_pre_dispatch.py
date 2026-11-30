@@ -1,7 +1,7 @@
 """Pre-menu click handling (dialogs, export, workspace)."""
 import copy, math, pygame
 import config as cfg
-from models import add_guide, hit_guide, mirror_stroke, set_marker  # noqa: F401
+from models import add_guide, hit_guide, mirror_brushpath, set_marker  # noqa: F401
 from views import TRACE_ALGORITHMS, TRIANGLE_VARIANTS, export_scene_image, pick_export_image_path  # noqa: F401
 from controllers.mouse_button_down_panel import _handle_panel_click
 from controllers.mouse_button_down_canvas import _handle_canvas_click
@@ -32,7 +32,7 @@ def _handle_pre_menu(ctx, event):
                     ctx.path = pick_export_image_path(ctx.export_dialog_format)
                     if ctx.path:
                         _exp_ab = ctx.artboards[ctx.active_artboard] if (0 <= ctx.active_artboard < len(ctx.artboards)) else None
-                        export_scene_image(ctx.path, ctx.strokes, ref_img=ctx.reference_image,
+                        export_scene_image(ctx.path, ctx.brushpaths, ref_img=ctx.reference_image,
                                            view_zoom=getattr(cfg, "VIEW_ZOOM", 1.0),
                                            view_pan=(getattr(cfg, "VIEW_PAN_X", 0.0), getattr(cfg, "VIEW_PAN_Y", 0.0)),
                                            size=(cfg.CANVAS_W, cfg.canvas_viewport_height()),

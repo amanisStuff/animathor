@@ -7,7 +7,7 @@ compat wrapper for extracted ctx-based callers.
 
 def commit_bezier_pen_mouseup_typed(tools, finish_pen):
     """Finish or release a Bezier pen gesture on mouse-up."""
-    if not (tools.tool_mode == "draw" and tools.draw_tool == "pen"
+    if not (tools.tool_mode == "draw" and tools.draw_tool == "brush"
             and tools.draw_shape == "pen" and tools.bezier_pen is not None
             and tools.bezier_pen.get("mouse_down")):
         return None

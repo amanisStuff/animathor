@@ -2,8 +2,8 @@
 
 Supports the path data commands (M/L/H/V/C/S/Q/T/A/Z, absolute and relative)
 plus the basic shape elements (rect, circle, ellipse, line, polygon, polyline).
-Fills/strokes, opacity and group transforms are carried across. The result is a
-list of stroke dicts compatible with ``models.new_stroke``.
+Fills/brushpaths, opacity and group transforms are carried across. The result is a
+list of brushpath dicts compatible with ``models.new_brushpath``.
 """
 import math
 import re
@@ -392,10 +392,10 @@ def _viewbox_transform(root):
 
 
 def import_svg_text(text):
-    """Parse SVG source text into a list of editable stroke dicts."""
+    """Parse SVG source text into a list of editable brushpath dicts."""
     root = ET.fromstring(text)
     base = _viewbox_transform(root)
-    strokes = []
+    brushpaths = []
 
     def walk(node, parent_mat, inherited):
         tag = node.tag.split("}")[-1].lower()
@@ -419,7 +419,7 @@ def import_svg_text(text):
             subs = []
 
         fill = parse_color(style.get("fill"), (0.1, 0.1, 0.15, 1.0))
-        stroke_col = parse_color(style.get("stroke"), None)
+        brushpath_col = parse_color(style.get("stroke"), None)
         try:
             sw = float(str(style.get("stroke-width", 1.0)).replace("px", ""))
         except ValueError:
@@ -444,12 +444,12 @@ def import_svg_text(text):
             corners = set()
             if sub["closed"]:
                 corners.add((0, "p0")); corners.add((len(segs) - 1, "p3"))
-            strokes.append({
+            brushpaths.append({
                 "segs": segs,
-                "stroke_color": tuple(stroke_col[:3]) + (stroke_col[3] * opacity,) if stroke_col else None,
-                "stroke_width": float(sw) if stroke_col else 0.0,
+                "stroke_color": tuple(brushpath_col[:3]) + (brushpath_col[3] * opacity,) if brushpath_col else None,
+                "stroke_width": float(sw) if brushpath_col else 0.0,
                 "fill_color": tuple(fill[:3]) + (fill[3] * opacity,) if fill else None,
-                "corner_anchors": corners, "hidden_segs": set(),
+                "corner_nodes": corners, "hidden_segs": set(),
                 "algorithm": "svg", "line_cap": cap, "line_join": join,
                 "miter_limit": 10.0, "dash": None, "opacity": opacity,
             })
@@ -459,10 +459,10 @@ def import_svg_text(text):
 
     for child in root:
         walk(child, base, {})
-    return strokes
+    return brushpaths
 
 
 def import_svg(path):
-    """Read an SVG file from disk and return editable strokes."""
+    """Read an SVG file from disk and return editable brushpaths."""
     with open(path, "r", encoding="utf-8", errors="replace") as handle:
         return import_svg_text(handle.read())

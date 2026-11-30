@@ -11,6 +11,9 @@ import pygame  # noqa: E402
 from controllers.app_frame_controller import process_event_frame  # noqa: E402
 from controllers.app_state import AppState  # noqa: E402
 from controllers.panel.tool_options import _handle_panel_click_a_p1  # noqa: E402
+from controllers.snap_controller import snap_radius  # noqa: E402
+
+SNAP_RADIUS = 22
 
 
 class _NoBoost:
@@ -39,6 +42,7 @@ class TestPanelEventStateSync(unittest.TestCase):
         app_state = AppState()
         app_state.tools.tool_mode = "draw"
         self.assertTrue(app_state.tools.snap_enabled)
+        self.assertEqual(snap_radius(app_state.tools.snap_enabled, SNAP_RADIUS), SNAP_RADIUS)
 
         results = self._run_click(
             app_state,
@@ -48,10 +52,25 @@ class TestPanelEventStateSync(unittest.TestCase):
 
         self.assertEqual(results, ["continue"])
         self.assertFalse(app_state.tools.snap_enabled)
+        self.assertEqual(snap_radius(app_state.tools.snap_enabled, SNAP_RADIUS), 0)
+
+    def test_joining_on_snap_toggle_survives_event_frame_sync(self):
+        app_state = AppState()
+        app_state.tools.tool_mode = "draw"
+        self.assertTrue(app_state.tools.join_on_snap)
+        state = {"join_snap_toggle_rect": pygame.Rect(100, 100, 20, 20)}
+
+        results = self._run_click(app_state, state, (105, 105))
+        self.assertEqual(results, ["continue"])
+        self.assertFalse(app_state.tools.join_on_snap)
+
+        results = self._run_click(app_state, state, (105, 105))
+        self.assertEqual(results, ["continue"])
+        self.assertTrue(app_state.tools.join_on_snap)
 
     def test_selection_submode_click_survives_event_frame_sync(self):
         app_state = AppState()
-        app_state.tools.tool_mode = "selection"
+        app_state.tools.tool_mode = "edit"
         self.assertEqual(app_state.selection.selection_submode, "transform")
 
         results = self._run_click(
@@ -68,13 +87,13 @@ class TestPanelEventStateSync(unittest.TestCase):
         loc = {"app_state": app_state, "tool_mode": "draw"}
 
         def fake_process_events(ctx):
-            ctx.tool_mode = "selection"
+            ctx.tool_mode = "edit"
 
         with patch("controllers.event_loop.process_events", side_effect=fake_process_events):
             process_event_frame(frame_locals=loc)
 
-        self.assertEqual(app_state.tools.tool_mode, "selection")
-        self.assertEqual(loc["tool_mode"], "selection")
+        self.assertEqual(app_state.tools.tool_mode, "edit")
+        self.assertEqual(loc["tool_mode"], "edit")
 
 
 if __name__ == "__main__":

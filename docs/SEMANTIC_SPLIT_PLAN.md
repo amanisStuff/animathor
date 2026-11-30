@@ -1,5 +1,7 @@
 # Semantic Split — Application Plan
 
+> **Historical development guide.** This phased plan describes earlier semantic-split work and must not be used as the current implementation sequence. See `docs/UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md` for current work and `docs/TEST_STATUS.md` for current counts.
+
 > Companion to `docs/SEMANTIC_SPLIT_ANALYSIS.md` (the analysis).
 > This document converts that analysis into an **executable, phased plan** for
 > applying the semantic split, and tracks what has already landed versus what

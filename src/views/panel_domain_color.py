@@ -13,9 +13,9 @@ from models.geometry import (
     color_rgb, color_rgba, get_fill_gradient, get_gradient_stop_color, get_gradient_stops,
     rgb_to_hex, rgb_to_hsv,
 )
-from models.markers import get_markers, stroke_is_closed
+from models.markers import get_markers, brushpath_is_closed
 from models.pattern import get_fill_pattern
-from models.strokes import WIDTH_PROFILES, _effective_component_style, _segment_endpoint_widths, get_point_width
+from models.brushpaths import WIDTH_PROFILES, _effective_component_style, _segment_endpoint_widths, get_point_width
 from views.icons import BUTTON_TIPS, draw_icon, draw_tooltip  # noqa: E402
 from views.widgets import (  # noqa: E402
     draw_button, draw_card, draw_color_swatch as draw_swatch, draw_drag_field,
@@ -69,7 +69,7 @@ APPEAR_KEYS = ("obj_opacity_rect", "shadow_toggle_rect", "shadow_blur_minus_rect
 
 def render_no_selection_state(screen, font_small, state, x, y, _button=None):
     """Explicit-contract render for empty selection state."""
-    info = font_small.render("Select a stroke", True, MUTED_COLOR)
+    info = font_small.render("Select a brushpath", True, MUTED_COLOR)
     screen.blit(info, (x, y)); y += 28
     # Keep the Fill tab clickable without a selection: the user can switch the
     # color target to fill mode even though there is no shape to fill yet.
@@ -101,53 +101,53 @@ def _part_c(c):
 
 
 def render_color_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_tip, help_lines,
-                     sel_strokes, sel_count, submode, sel_stroke):
+                     sel_brushpaths, sel_count, submode, sel_brushpath):
     """Explicit-contract render for color/style section (core of _part_c2)."""
     font, font_small, font_title = fonts
 
 
-    stroke = sel_stroke if sel_stroke is not None else state.get("selected_obj")
+    brushpath = sel_brushpath if sel_brushpath is not None else state.get("selected_obj")
     if sel_count > 1:
         screen.blit(font_small.render(f"Multiple selected ({sel_count})", True, MUTED_COLOR), (x, y)); y += 20
 
     comp_style_target = None
     point_style_target = None
-    if submode == "curve" and sel_count == 1 and state.get("selected_curve") and stroke is not None:
+    if submode == "curve" and sel_count == 1 and state.get("selected_curve") and brushpath is not None:
         scv = state.get("selected_curve")
-        if scv and scv[0] in sel_strokes:
+        if scv and scv[0] in sel_brushpaths:
             comp_style_target = scv[1]
-    if submode == "nodes" and sel_count == 1 and stroke is not None:
+    if submode == "nodes" and sel_count == 1 and brushpath is not None:
         sp = state.get("selected_point")
         if sp and sp[1] in ("p0", "p3"):
-            point_style_target = sp  # (seg_i, anchor_name)
+            point_style_target = sp  # (seg_i, node_name)
     shape_style_enabled = (submode == "transform")
-    component_stroke_enabled = (comp_style_target is not None)
+    component_brushpath_enabled = (comp_style_target is not None)
     point_width_enabled = (point_style_target is not None)
-    width_enabled = shape_style_enabled or component_stroke_enabled or point_width_enabled
-    stroke_color_enabled = shape_style_enabled or component_stroke_enabled
+    width_enabled = shape_style_enabled or component_brushpath_enabled or point_width_enabled
+    stroke_color_enabled = shape_style_enabled or component_brushpath_enabled
     fill_enabled = shape_style_enabled
-    if component_stroke_enabled and state.get("color_target") == "fill":
-        # fill can't apply to individual curve stroke
+    if component_brushpath_enabled and state.get("color_target") == "fill":
+        # fill can't apply to individual curve brushpath
         state["color_target"] = "stroke"
     color_target = state.get("color_target", "stroke")
     state["style_controls_enabled"] = shape_style_enabled  # shape-level color picker (fill etc.)
 
     # effective values for display/controls
-    eff_sw = stroke.get("stroke_width", 3.0) if stroke else 3.0
-    eff_sc = stroke.get("stroke_color", (0.1, 0.1, 0.15)) if stroke else (0.1, 0.1, 0.15)
-    if component_stroke_enabled and stroke is not None:
-        eff_sc, eff_sw = _effective_component_style(stroke, comp_style_target)
-    elif point_width_enabled and stroke is not None:
+    eff_sw = brushpath.get("stroke_width", 3.0) if brushpath else 3.0
+    eff_sc = brushpath.get("stroke_color", (0.1, 0.1, 0.15)) if brushpath else (0.1, 0.1, 0.15)
+    if component_brushpath_enabled and brushpath is not None:
+        eff_sc, eff_sw = _effective_component_style(brushpath, comp_style_target)
+    elif point_width_enabled and brushpath is not None:
         seg_i, an = point_style_target
-        pw = get_point_width(stroke, seg_i, an)
+        pw = get_point_width(brushpath, seg_i, an)
         if pw is None:
             # fallback to segment endpoint/component width
-            ws, we = _segment_endpoint_widths(stroke, seg_i)
+            ws, we = _segment_endpoint_widths(brushpath, seg_i)
             pw = ws if an == "p0" else we
         eff_sw = float(pw)
     state["point_style_target"] = point_style_target if point_width_enabled else None
 
-    # Stroke width: drag the field horizontally to scrub the value.
+    # Brushpath width: drag the field horizontally to scrub the value.
     wslider = state["width_slider"]
     wslider.track.topleft = (x, y)
     wslider.track.width = PANEL_W - 40
@@ -156,7 +156,7 @@ def render_color_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_
     wslider.enabled = width_enabled
     wslider.draw(screen, font_small, mouse_pos)
     y += DRAG_FIELD_H + MIN_ELEMENT_SPACING
-    _algo = stroke.get("algorithm", "fit") if stroke else "fit"
+    _algo = brushpath.get("algorithm", "fit") if brushpath else "fit"
     algo_label = next((lbl for k, lbl in TRACE_ALGORITHMS if k == _algo), _algo)
     if sel_count == 1:
         screen.blit(font_small.render(f"Tracing: {algo_label}", True, MUTED_COLOR), (x, y)); y += 20
@@ -164,18 +164,18 @@ def render_color_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_
         y += MIN_ELEMENT_SPACING
 
     # Variable-width, cap/join/dash and marker options live behind one header.
-    _stroke_open = False
-    if shape_style_enabled and stroke is not None:
-        y, _stroke_open = draw_section_header(
+    _brushpath_open = False
+    if shape_style_enabled and brushpath is not None:
+        y, _brushpath_open = draw_section_header(
             screen, font_small, mouse_pos, state, x, y,
-            "selection_stroke", "Stroke style", width=PANEL_W - 40)
+            "selection_brushpath", "Stroke style", width=PANEL_W - 40)
     else:
-        clear_section(state, "selection_stroke")
+        clear_section(state, "selection_brushpath")
 
     # Width profile / taper (variable width along path), shape-level.
     for _k in ("width_profile_prev_rect", "width_profile_next_rect"):
         state.setdefault(_k, pygame.Rect(0, 0, 0, 0))
-    if _stroke_open and shape_style_enabled and stroke is not None and 'WIDTH_PROFILES' in globals():
+    if _brushpath_open and shape_style_enabled and brushpath is not None and 'WIDTH_PROFILES' in globals():
         profiles = [p for p in WIDTH_PROFILES]
         labels = {
             "uniform": "Uniform",
@@ -184,9 +184,9 @@ def render_color_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_
             "taper_both": "Taper both",
             "pressure": "Pressure",
         }
-        cur_prof = stroke.get("width_profile")
+        cur_prof = brushpath.get("width_profile")
         if cur_prof not in profiles:
-            cur_prof = "uniform" if not stroke.get("point_widths") else "uniform"
+            cur_prof = "uniform" if not brushpath.get("point_widths") else "uniform"
         screen.blit(font_small.render("Width profile", True, MUTED_COLOR), (x, y + 4))
         btn_w = 28
         vx = x + 92
@@ -204,15 +204,15 @@ def render_color_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_
         publish_rect(state, "width_profile_prev_rect", pygame.Rect(0, 0, 0, 0))
         publish_rect(state, "width_profile_next_rect", pygame.Rect(0, 0, 0, 0))
 
-    # Cap / join / dash / miter: all shape-level stroke styling.
+    # Cap / join / dash / miter: all shape-level brushpath styling.
     STYLE_STEP_KEYS = ("cap_prev_rect", "cap_next_rect", "join_prev_rect", "join_next_rect",
                        "dash_prev_rect", "dash_next_rect")
     for _k in STYLE_STEP_KEYS:
         state.setdefault(_k, pygame.Rect(0, 0, 0, 0))
-    if _stroke_open and shape_style_enabled and stroke is not None:
-        cap_now = stroke.get("line_cap", "round")
-        join_now = stroke.get("line_join", "round")
-        dash_now = stroke.get("dash") or "solid"
+    if _brushpath_open and shape_style_enabled and brushpath is not None:
+        cap_now = brushpath.get("line_cap", "round")
+        join_now = brushpath.get("line_join", "round")
+        dash_now = brushpath.get("dash") or "solid"
         def _style_stepper(label, value, prev_key, next_key):
             nonlocal y
             screen.blit(font_small.render(label, True, MUTED_COLOR), (x, y + 4))
@@ -232,7 +232,7 @@ def render_color_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_
         _style_stepper("Dash", str(dash_now).title(), "dash_prev_rect", "dash_next_rect")
         if join_now == "miter":
             screen.blit(font_small.render(
-                f"Miter limit: {float(stroke.get('miter_limit', 10.0)):g}",
+                f"Miter limit: {float(brushpath.get('miter_limit', 10.0)):g}",
                 True, MUTED_COLOR), (x, y)); y += 18
     else:
         for _k in STYLE_STEP_KEYS:
@@ -241,8 +241,8 @@ def render_color_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_
     # Arrowheads / end markers (open paths only).
     for _k in ("marker_start_rect", "marker_end_rect"):
         state.setdefault(_k, pygame.Rect(0, 0, 0, 0))
-    if _stroke_open and shape_style_enabled and stroke is not None:
-        _mk = get_markers(stroke) if 'get_markers' in globals() else {"start": "none", "end": "none"}
+    if _brushpath_open and shape_style_enabled and brushpath is not None:
+        _mk = get_markers(brushpath) if 'get_markers' in globals() else {"start": "none", "end": "none"}
         screen.blit(font_small.render("Markers", True, TEXT_COLOR), (x, y)); y += 18
         _mgap = MIN_ELEMENT_SPACING
         _mbw = (PANEL_W - 40 - _mgap) // 2
@@ -257,7 +257,7 @@ def render_color_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_
         _button(_er, "End: " + str(_mk["end"]).replace("_", " ").title(),
                 active=open_end, show_caret=True)
         y += 24 + MIN_ELEMENT_SPACING
-        if stroke_is_closed(stroke):
+        if brushpath_is_closed(brushpath):
             hint = font_small.render("Closed paths have no marker ends", True, MUTED_COLOR)
             screen.blit(hint, (x, y)); y += 18
     else:
@@ -270,14 +270,14 @@ def render_color_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_
     for _k in APPEAR_KEYS:
         state.setdefault(_k, pygame.Rect(0, 0, 0, 0))
     _appear_open = False
-    if shape_style_enabled and stroke is not None:
+    if shape_style_enabled and brushpath is not None:
         y, _appear_open = draw_section_header(
             screen, font_small, mouse_pos, state, x, y,
             "selection_appearance", "Appearance", width=PANEL_W - 40)
     else:
         clear_section(state, "selection_appearance")
-    if _appear_open and shape_style_enabled and stroke is not None:
-        _app = get_appearance(stroke)
+    if _appear_open and shape_style_enabled and brushpath is not None:
+        _app = get_appearance(brushpath)
         # Object opacity: draggable numeric field, not a click-to-jump bar.
         op_rect = pygame.Rect(x, y, PANEL_W - 40, DRAG_FIELD_H)
         publish_rect(state, "obj_opacity_rect", op_rect)
@@ -314,10 +314,10 @@ def render_color_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_
 
     return {
         "y": y,
-        "stroke": stroke,
+        "brushpath": brushpath,
         "eff_sc": eff_sc,
         "eff_sw": eff_sw,
-        "component_stroke_enabled": component_stroke_enabled,
+        "component_brushpath_enabled": component_brushpath_enabled,
         "point_width_enabled": point_width_enabled,
         "width_enabled": width_enabled,
         "shape_style_enabled": shape_style_enabled,
@@ -340,7 +340,7 @@ def _part_c2(c):
     _sync_in(c)
     out = render_color_section(
         c.screen, c.fonts, c.mouse_pos, c.state, c.x, c.y, c._button, c._queue_tip, c.help_lines,
-        c.sel_strokes, c.sel_count, c.submode, c.sel_stroke,
+        c.sel_brushpaths, c.sel_count, c.submode, c.sel_brushpath,
     )
     if isinstance(out, dict):
         for k, v in out.items():
@@ -361,10 +361,10 @@ def _part_c2(c):
     _mid_keys = (
         'fill_pat', 'fill_grad', 'cur_color', 'display_color', 'fill_color',
         'has_fill_now', 'ph', 'ps', 'pv', 'h', 's', 'vcol',
-        'stroke_color_enabled', 'fill_enabled', 'component_stroke_enabled',
+        'stroke_color_enabled', 'fill_enabled', 'component_brushpath_enabled',
         'point_width_enabled', 'width_enabled', 'shape_style_enabled',
         'color_target', 'comp_style_target', 'point_style_target',
-        'stroke', 'eff_sc', 'eff_sw',
+        'brushpath', 'eff_sc', 'eff_sw',
     )
     _mid_vals = {k: getattr(c, k, None) for k in _mid_keys}
     _sync_in(c)
@@ -391,25 +391,25 @@ def _part_c2(c):
         ))
 
 def render_color_picker_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_tip, help_lines,
-                                sel_strokes, sel_count, submode, sel_stroke,
+                                sel_brushpaths, sel_count, submode, sel_brushpath,
                                 stroke_color_enabled=True, fill_enabled=True,
-                                component_stroke_enabled=False, point_width_enabled=False,
+                                component_brushpath_enabled=False, point_width_enabled=False,
                                 width_enabled=False, shape_style_enabled=True,
                                 color_target='stroke', has_fill_now=False,
                                 comp_style_target=None, point_style_target=None,
-                                stroke=None, eff_sc=None, eff_sw=None):
+                                brushpath=None, eff_sc=None, eff_sw=None):
     """Explicit-contract render for color picker section."""
     font, font_small, font_title = fonts
 
     if submode == "nodes":
             if point_width_enabled:
-                screen.blit(font_small.render("Stroke width applies to selected point (lines between points)", True, MUTED_COLOR), (x, y)); y += 18
+                screen.blit(font_small.render("Stroke width applies to the selected node (segments between nodes)", True, MUTED_COLOR), (x, y)); y += 18
             else:
-                screen.blit(font_small.render("Select an anchor point to set its stroke width", True, MUTED_COLOR), (x, y)); y += 18
-    elif submode == "curve" and not component_stroke_enabled:
-            screen.blit(font_small.render("Select a curve to edit its stroke", True, MUTED_COLOR), (x, y)); y += 18
-    elif submode == "curve" and component_stroke_enabled:
-            screen.blit(font_small.render("Stroke applies to selected curve", True, MUTED_COLOR), (x, y)); y += 18
+                screen.blit(font_small.render("Select a node to set its stroke width", True, MUTED_COLOR), (x, y)); y += 18
+    elif submode == "curve" and not component_brushpath_enabled:
+            screen.blit(font_small.render("Select a curve to edit its brushpath", True, MUTED_COLOR), (x, y)); y += 18
+    elif submode == "curve" and component_brushpath_enabled:
+            screen.blit(font_small.render("Stroke applies to the selected brushpath", True, MUTED_COLOR), (x, y)); y += 18
 
     # --- Modern color picker (grouped under the collapsible Color header) ---
     # target tabs
@@ -429,12 +429,12 @@ def render_color_picker_section(screen, fonts, mouse_pos, state, x, y, _button, 
     fill_pat = None
     fill_grad_stop = int(state.get("fill_gradient_stop", 0) or 0)
     if color_target == "stroke":
-            cur_color = eff_sc if stroke_color_enabled else (stroke.get("stroke_color", (0.1, 0.1, 0.15)) if stroke else (0.1,0.1,0.15))
+            cur_color = eff_sc if stroke_color_enabled else (brushpath.get("stroke_color", (0.1, 0.1, 0.15)) if brushpath else (0.1,0.1,0.15))
             cur_color = cur_color or (0.1, 0.1, 0.15)
             display_color = cur_color
     else:
-            fill_grad = get_fill_gradient(stroke) if (stroke is not None and 'get_fill_gradient' in globals()) else (stroke.get("fill_gradient") if isinstance(stroke, dict) and isinstance(stroke.get("fill_gradient"), dict) and stroke.get("fill_gradient", {}).get("type") in ("linear","radial") else None)
-            fill_pat = get_fill_pattern(stroke) if (stroke is not None and 'get_fill_pattern' in globals()) else (stroke.get("fill_pattern") if isinstance(stroke, dict) else None)
+            fill_grad = get_fill_gradient(brushpath) if (brushpath is not None and 'get_fill_gradient' in globals()) else (brushpath.get("fill_gradient") if isinstance(brushpath, dict) and isinstance(brushpath.get("fill_gradient"), dict) and brushpath.get("fill_gradient", {}).get("type") in ("linear","radial") else None)
+            fill_pat = get_fill_pattern(brushpath) if (brushpath is not None and 'get_fill_pattern' in globals()) else (brushpath.get("fill_pattern") if isinstance(brushpath, dict) else None)
             if fill_grad is not None:
                 stops_n = 0
                 try:
@@ -451,7 +451,7 @@ def render_color_picker_section(screen, fonts, mouse_pos, state, x, y, _button, 
                 state["fill_gradient_stop"] = fill_grad_stop
                 cur_color = get_gradient_stop_color(fill_grad, fill_grad_stop) if 'get_gradient_stop_color' in globals() else (1.0,1.0,1.0,1.0)
             else:
-                cur_color = stroke.get("fill_color", None) if stroke else None
+                cur_color = brushpath.get("fill_color", None) if brushpath else None
             display_color = cur_color if cur_color is not None else (1.0, 1.0, 1.0)
     h, s, vcol = rgb_to_hsv(*display_color)
     # keep picker state in sync if not dragging
@@ -542,13 +542,13 @@ def _part_c2_mid(c):
     """Compat ctx-bag wrapper; core logic lives in render_color_picker_section."""
     out = render_color_picker_section(
         c.screen, c.fonts, c.mouse_pos, c.state, c.x, c.y, c._button, c._queue_tip, c.help_lines,
-        c.sel_strokes, c.sel_count, c.submode, c.sel_stroke,
+        c.sel_brushpaths, c.sel_count, c.submode, c.sel_brushpath,
         getattr(c, 'stroke_color_enabled', True), getattr(c, 'fill_enabled', True),
-        getattr(c, 'component_stroke_enabled', False), getattr(c, 'point_width_enabled', False),
+        getattr(c, 'component_brushpath_enabled', False), getattr(c, 'point_width_enabled', False),
         getattr(c, 'width_enabled', False), getattr(c, 'shape_style_enabled', True),
         getattr(c, 'color_target', 'stroke'), getattr(c, 'has_fill_now', False),
         getattr(c, 'comp_style_target', None), getattr(c, 'point_style_target', None),
-        getattr(c, 'stroke', None), getattr(c, 'eff_sc', None), getattr(c, 'eff_sw', None),
+        getattr(c, 'brushpath', None), getattr(c, 'eff_sc', None), getattr(c, 'eff_sw', None),
     )
     if isinstance(out, dict):
         for k, v in out.items():
@@ -560,13 +560,13 @@ def render_help_lines(state, sel_count, submode):
     """Explicit-contract help lines for selection panel."""
     if state.get("redrawing_curve"):
         return [
-            "Draw to redraw selected stroke.",
+            "Draw to redraw selected brushpath.",
             "Start/end stay fixed.",
             "Release mouse to apply.",
         ]
     if sel_count == 0:
         return [
-            "Click stroke to select.",
+            "Click brushpath to select.",
             "Shift+click: multi-select.",
             "N: cycle Transform/Nodes/Curve.",
             "Shortcuts: Ctrl+Z/Ctrl+Y, C, Esc",
@@ -588,8 +588,8 @@ def render_help_lines(state, sel_count, submode):
         ]
     if submode == "nodes":
         return [
-            "Drag anchors/handles to edit.",
-            "Smooth joins mirror handles.",
+            "Drag nodes and inner controls to edit.",
+            "Smooth joins mirror inner controls.",
             "N: cycle Transform/Nodes/Curve.",
             "Delete: remove selected.",
         ]
