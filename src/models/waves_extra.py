@@ -3,8 +3,24 @@
 import math
 
 from bezier import brushpath_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
+from models.brushpaths import (
+    _brushpath_components,
+    _component_ranges,
+    _copy_brushpath,
+    _corners,
+    _is_closed_segs,
+    _sync_component_segs,
+    _sync_inner_controls,
+    is_corner_node,
+    segs_of,
+)
 
 import models.geometry as _dep
+
+# A baked component must reproduce the outline the user sees, so the fit keeps
+# enough points to follow the sampled offsets of the applied styles.
+BAKE_FIT_EPSILON = 1.0
+BAKE_FIT_MAX_POINTS = 240
 
 def _prepare_thickness_evaluator(w, geom=None):
     """Precompute evaluator for a thickness style (single profile along full path)."""
@@ -999,6 +1015,31 @@ def brushpath_display_segs(brushpath):
     except Exception:
         return []
 
+def _remap_point_widths(widths, s0, s1, delta, new_count):
+    """Keep per-node widths aligned after a component's geometry is replaced.
+
+    Widths are keyed ``"<seg_index>:<node_name>"``.  Nodes before the baked
+    range keep their index, nodes after it shift by ``delta``, and the two
+    boundary nodes of the baked range stay attached to the new geometry.
+    """
+    out = {}
+    for key, value in (widths or {}).items():
+        try:
+            seg_text, node = str(key).split(":", 1)
+            seg_i = int(seg_text)
+        except (TypeError, ValueError):
+            continue
+        if seg_i < s0:
+            out[key] = value
+        elif seg_i >= s1:
+            out[f"{seg_i + delta}:{node}"] = value
+        elif node == "p0" and seg_i == s0:
+            out[f"{s0}:p0"] = value
+        elif node == "p3" and seg_i == s1 - 1:
+            out[f"{s0 + new_count - 1}:p3"] = value
+    return out
+
+
 def bake_component_distortion(brushpath, comp_index, samples_per_seg=24):
     """Bake distortion styles (wave/Noise) into a component's base bezier geometry.
 
@@ -1034,11 +1075,13 @@ def bake_component_distortion(brushpath, comp_index, samples_per_seg=24):
         if len(raw_points) < 2:
             return brushpath
 
-        max_pts = int(comp.get("draw_max_points", 4) or 4)
-        algorithm = comp.get("algorithm", brushpath.get("algorithm", "fit"))
+        # The baked result must reproduce the outline the user sees, so the fit
+        # keeps enough points to follow the sampled offsets.  The tracing point
+        # limit (``draw_max_points``) belongs to drawing a new sketch, not to
+        # baking a style into existing geometry.
         new_segs = brushpath_to_beziers(
-            raw_points, simplify_epsilon=2.5, tension=0.0,
-            max_points=max(2, max_pts), algorithm=algorithm,
+            raw_points, simplify_epsilon=BAKE_FIT_EPSILON, tension=0.0,
+            max_points=BAKE_FIT_MAX_POINTS, algorithm="fit",
         )
         if not new_segs:
             return brushpath
@@ -1076,12 +1119,20 @@ def bake_component_distortion(brushpath, comp_index, samples_per_seg=24):
         out = _copy_brushpath(brushpath)
         out["segs"] = all_segs
         out["corner_nodes"] = new_corners
+        # Canonical polar inner controls belong to the new geometry.
+        _sync_inner_controls(out)
+        # Per-node widths follow the new segment layout.
+        widths = brushpath.get("point_widths")
+        if widths:
+            out["point_widths"] = _remap_point_widths(widths, s0, s1, delta, len(new_segs))
 
         comps2 = _brushpath_components(out)
         if 0 <= comp_index < len(comps2):
             new_comp = dict(comps2[comp_index])
             new_comp["segs"] = list(new_segs)
             new_comp["raw_points"] = raw_points
+            # The baked geometry is a fit, not a trace of a new sketch.
+            new_comp["algorithm"] = "fit"
             # remove distortion styles (baked into geometry)
             kept_styles = [s for s in _component_styles(new_comp) if not _is_distortion_style(s)]
             if kept_styles:
@@ -1091,6 +1142,7 @@ def bake_component_distortion(brushpath, comp_index, samples_per_seg=24):
             new_comp.pop("wave", None)
             comps2[comp_index] = new_comp
         out["components"] = comps2
+        _sync_component_segs(out)
         # structural change: clear hidden segs for simplicity
         out["hidden_segs"] = set()
         try:

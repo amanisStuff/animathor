@@ -11,9 +11,9 @@ Command:
 python -m unittest discover -s tests -t .
 ```
 
-Result: **479 tests ran in 5.818s — OK**.
+Result: **485 tests ran in 6.131s — OK**.
 
-Baseline before the implementation was **432 tests — OK**. New tests cover document migration, canonical polar inner-control storage, Noise style migration and sampled-point offsets, snapping/joining/undo behaviour, node-revisit closure, panel event sync, the vocabulary guard, and the brushpath/stroke distinction.
+Baseline before the implementation was **432 tests — OK**. New tests cover document migration, canonical polar inner-control storage, Noise style migration and sampled-point offsets, snapping/joining/undo behaviour, node-revisit closure, panel event sync, the vocabulary guard, the brushpath/stroke distinction, and the Bake styles fix (fidelity + destructive warning).
 
 ## Focused gates
 
@@ -22,6 +22,9 @@ All commands were run from the repository root.
 ```text
 python -m unittest tests.test_ui_spacing tests.test_panel_control_overlaps tests.test_icons tests.test_vocabulary_guard tests.test_brushpath_stroke_terms tests.test_document_migration
 Ran 37 tests in 0.588s — OK
+
+python -m unittest tests.test_ui_spacing tests.test_panel_control_overlaps tests.test_icons tests.test_vocabulary_guard tests.test_bake_styles
+Ran 30 tests in 0.822s — OK
 
 python -m unittest tests.test_document_migration tests.test_inner_controls tests.test_noise_migration tests.test_snap_join_undo tests.test_panel_event_sync
 Ran 37 tests in 0.017s — OK
@@ -66,3 +69,14 @@ The domain expert corrected the vocabulary: *"there is a mistake brush path and 
 - The colour panel tab is labelled **"Stroke"**, the width field **"Stroke width"**, and the colour-tab runtime value is `"stroke"`.
 - `tests/test_brushpath_stroke_terms.py` covers the model, the persistence round trip, the legacy-key read and the UI labels; `tests/test_vocabulary_guard.py` now bans `stroke` only where it names the geometry.
 - Verified: `python -m unittest discover -s tests -t .` → **Ran 479 tests in 5.818s OK**; UI spacing/overlap/icon/vocabulary/migration gates → **Ran 37 tests in 0.588s OK**. Ruff remains unavailable in this environment.
+
+## Bake styles fix (2026-11-30)
+
+F-03 ("Bake styles does not work correctly") and the B-13 destructive warning are implemented.
+
+- The bake now fits the **sampled styled outline** that was on screen. The fit no longer inherits the tracing point limit (`draw_max_points`); it always uses algorithm `"fit"` with `BAKE_FIT_EPSILON = 1.0` and `BAKE_FIT_MAX_POINTS = 240`.
+- Measured deviation from the rendered styled outline: **max 14.016px → 0.700px**, **mean 4.372px → 0.160px**, and identical for `draw_max_points` 4 / 8 / 32.
+- The polar `inner_controls`, the component segments and the per-node widths are re-synced after the bake (`_sync_inner_controls`, `_sync_component_segs`, `_remap_point_widths`).
+- B-13 UI rule applied: **no confirmation dialog**; the destructive effect is announced in the "Bake styles" tooltip (`src/views/icons.py`) and in a "Warning: destructive" caption under the control (`src/views/panel_domain_effects.py`).
+- New test file: `tests/test_bake_styles.py` (6 tests — outline fidelity, independence from the tracing point limit, style removal with polar controls in sync, component/brushpath segment alignment, tooltip warning, warning caption).
+- Verified: `python -m unittest discover -s tests -t .` → **Ran 485 tests in 6.131s OK**; UI spacing/overlap/icon/vocabulary/bake gates → **Ran 30 tests in 0.822s OK**. Ruff remains unavailable in this environment.

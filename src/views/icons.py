@@ -61,7 +61,7 @@ BUTTON_TIPS = {
     "import": "Import SVG (Ctrl+I)",
     "wave_add": "Add Wave",
     "wave_remove": "Remove Wave",
-    "wave_apply": "Bake styles",
+    "wave_apply": "Bake styles - destructive: the styled result replaces the brushpath",
     "noise_add": "Add Noise",
     "repeat_add": "Add Repeat",
     "thickness_add": "Add Variable Thickness",

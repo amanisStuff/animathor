@@ -453,6 +453,7 @@ Domain expert's wording: *"the sematic split files guids for previous developmen
 
 ### B-13 (Bake styles UI confirmation)
 - **Bake styles** remains destructive by user choice (per earlier decision). **No confirmation dialog** should be shown (would be annoying). Instead, show a **warning on hover or under Bake** (UI detail to implement when addressed).
+- **Implemented 2026-11-30:** no confirm dialog; the warning is shown both on hover (the "Bake styles" tooltip reads *"Bake styles - destructive: the styled result replaces the brushpath"*) and as a **"Warning: destructive"** caption directly under the Bake styles control. The bake itself was fixed under F-03 (the baked geometry now reproduces the styled outline). Covered by `tests/test_bake_styles.py`.
 
 ### Brushpath vs stroke — correction (2026-11-30)
 

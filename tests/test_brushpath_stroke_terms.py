@@ -125,7 +125,8 @@ class TestStrokeUserInterface(unittest.TestCase):
         self.assertEqual(AppState().ui.color_target, "stroke")
 
     def test_bake_styles_tip_uses_the_canonical_name(self):
-        self.assertEqual(BUTTON_TIPS["wave_apply"], "Bake styles")
+        tip = BUTTON_TIPS["wave_apply"]
+        self.assertTrue(tip.startswith("Bake styles"), tip)
 
 
 if __name__ == "__main__":

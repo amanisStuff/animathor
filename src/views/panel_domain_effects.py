@@ -257,6 +257,9 @@ def _part_b2b_main(c):
                 _queue_tip(bake_rect, "wave_apply")
                 publish_rect(state, "wave_bake_rect", bake_rect)
                 y += 24 + MIN_ELEMENT_SPACING
+                # Bake styles is destructive by user choice (B-13): warn under the
+                # control instead of asking for confirmation.
+                screen.blit(font_small.render("Warning: destructive", True, DANGER), (x, y)); y += 18
 
                 # ---- parameters (contextual) ----
                 def _style_slider(label, key, val, lo, hi, fmt=None, enabled_sl=True):

@@ -30,7 +30,7 @@ Make code, UI text and documentation use the paper-drawing vocabulary agreed in 
 | 4 | Mode and workspace values | Apply R-01/R-02 internally with aliases where needed | Command dispatch, menu, toolbar and Canvas/Library rendering tests pass | **Complete.** |
 | 5 | Core data vocabulary | Apply R-03–R-05 (`stroke`→`brushpath` for the geometry, `brushmark`→`brushpath`, `raw stroke`→`sketch`) and R-14 (`brushpath_color`/`brushpath_width`→`stroke_color`/`stroke_width`) | Old/new persistence round trips pass; `stroke` never names the geometry | **Complete.** Compatibility shim and migration retained. |
 | 6 | Geometry and interaction verbs | Apply R-08, R-10, R-11; implement F-01/F-02; verify one undo step | Node-revisit closure, joining/closing and snapping tests pass | **Complete for decided scope.** B-01, B-04, B-09–B-12 deferred. |
-| 7 | Effects family and Noise | Apply R-09 and F-07; family label only after B-02 | `type="noise"` migration and sampled-point-offset tests pass | **Complete for decided scope.** B-02 family label and B-13 Bake semantics deferred. |
+| 7 | Effects family and Noise | Apply R-09 and F-07; family label only after B-02 | `type="noise"` migration and sampled-point-offset tests pass | **Complete for decided scope.** B-02 family label deferred. F-03 (Bake styles correctness) and the B-13 UI warning are **applied 2026-11-30** — see `docs/TEST_STATUS.md`. |
 | 8 | Shape fill semantics | After B-03, reconcile shape fill vs fill appearance | Fill invariant and pattern/gradient/colour tests pass | **Complete (2026-11-29): `brushpath_has_fill` now includes pattern; full suite green.** |
 | 9 | Workspace reuse | After B-07, implement F-06 and Canvas/Library split | Import/empty-library flow tests pass | **Addressed for current scope (2026-11-30): B-07 clarified; F-06 implemented (empty-library routes to Canvas; "Import Library…" merges shape_states from another file into opened/current file). User confirmed Canvas/Library split sufficient (Canvas = document brushpaths; Library = view-only shape states). Deeper reuse details open only if new requirements arise.** |
 | 10 | Cleanup and sign-off | Remove temporary aliases; add lint guards; update `docs/TEST_STATUS.md` | Full suite green; glossary/backlog signed off | **Executed with recorded exceptions.** Guard, UI and full-suite gates pass; Ruff is unavailable in this environment; domain sign-off pending. |
@@ -57,7 +57,7 @@ These gates come from `docs/RENAME_BACKLOG.md` §2, "Blocked renames". They are 
 | B-10 | Whether `sketch node` is a distinct term | Glossary wording and Phase 6 UI text | Formally deferred 2026-11-29; owner TBD; review TBD |
 | B-11 | Internal topology junction term | Internal graph function/field names, Phase 6 | Formally deferred 2026-11-29; owner TBD; review TBD |
 | B-12 | Internal names for finish/commit/bake | Lifecycle helper naming, Phase 6/10 | Formally deferred 2026-11-29; owner TBD; review TBD |
-| B-13 | Bake reversibility/destructiveness and correctness scope | Partially addressed (model + UI: no confirm dialog, warn on hover/under Bake). Remaining edge-case correctness only. | Partially addressed; owner TBD; review TBD |
+| B-13 | Bake reversibility/destructiveness and correctness scope | **Addressed 2026-11-30:** destructive by user choice, no confirm dialog, warning in the Bake styles tooltip and under the control; the bake reproduces the styled outline (F-03). | Addressed; owner TBD; review TBD |
 
 All B-01–B-13 are explicitly deferred, not resolved: the domain expert has not supplied answers, owners or review dates, and no meaning was guessed from code conventions. Affected literals, labels and storage keys remain unchanged where their gate is open. Rule when a gate reopens: ask the domain expert one observable question, record the answer verbatim in `docs/UBIQUITOUS_LANGUAGE_INTERVIEW.md`, update `docs/GLOSSARY.md` and `docs/RENAME_BACKLOG.md`, then schedule code work. Do not resolve a gate by majority vote or by code convention.
 
@@ -135,7 +135,7 @@ Runtime-only literals (`tool_mode="selection"`, workspace `"draw"` and freehand 
 - Unify the implementation to sampled-point offsets (F-07); remove handles-only and anchor-relocation descriptions of Noise from code comments and docs.
 - Choose the family label only after B-02; then rename the `wave_*` namespace, panels and module wording.
 - Keep Wave as a member, not the umbrella.
-- Bake semantics (modifier: brushpath→brushpath replaces brushpath; brushpath style: brushpath→regular replicated object) are recorded as destructive-by-user-choice; remaining Bake UI/edge-case correctness details stay under B-13/F-03.
+- Bake semantics (modifier: brushpath→brushpath replaces brushpath; brushpath style: brushpath→regular replicated object) are recorded as destructive-by-user-choice. F-03 (bake correctness) and the B-13 UI warning are implemented as of 2026-11-30: the baked geometry reproduces the sampled styled outline, and the destructive action is announced in the Bake styles tooltip and under the control (no confirmation dialog, by user choice).
 - Verification: style-stack tests, serialization fixtures with both type values, panel tests, full suite.
 
 ### Phase 8 — Shape fill semantics
@@ -208,6 +208,7 @@ Final verification was recorded in `docs/TEST_STATUS.md`. The full suite, UI spa
 - **Brushpath and stroke are distinct (2026-11-30):** the geometry is always a **brushpath**; the colour + thickness it carries are its **stroke** (`stroke_color`, `stroke_width`). `stroke` is never used for the geometry, and `brushpath_color`/`brushpath_width` survive only as legacy persisted keys.
 - Every blocked item B-01–B-13 is formally deferred in §4 and `docs/RENAME_BACKLOG.md`; owners and review dates are still TBD because none were supplied.
 - Old and new documents round-trip correctly, including legacy keys, nested symbol definitions, polar inner controls and both style type values.
-- One user action produces one undo step for drawing, dragging and Bake styles; deeper Bake edge-case correctness remains under B-13.
+- One user action produces one undo step for drawing, dragging and Bake styles.
+- **Bake styles is correct and warns before it destroys (2026-11-30):** the baked geometry reproduces the styled outline that was on screen (the fit no longer inherits the tracing point limit), the polar inner controls, component segments and per-node widths stay in sync, and the destructive action is announced in the tooltip and under the control — no confirmation dialog, by user choice. Covered by `tests/test_bake_styles.py`.
 - Full suite, UI spacing/overlap, icon and vocabulary-guard checks pass. Ruff is unavailable in this environment and is recorded as such in `docs/TEST_STATUS.md`.
 - Code and documentation work is complete; final domain-expert sign-off remains pending the deferred decisions.
