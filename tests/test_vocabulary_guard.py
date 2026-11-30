@@ -94,7 +94,7 @@ USER_FACING_FORBIDDEN = (
     ("user-facing `finish`", re.compile(r"\bfinish(ed|ing)?\b", re.IGNORECASE)),
     ("user-facing `commit`", re.compile(r"\bcommit(ted|ting)?\b", re.IGNORECASE)),
     ("user-facing `point handle`", re.compile(r"\bpoint handles?\b", re.IGNORECASE)),
-    ("user-facing `nodes and handles`", re.compile(r"\bnodes?\s+(and|/)\s+handles?\b", re.IGNORECASE)),
+    ("user-facing `nodes and handles`", re.compile(r"\bnodes?\s*(and|/)\s*handles?\b", re.IGNORECASE)),
     ("user-facing `point limit`", re.compile(r"\bpoint limit\b", re.IGNORECASE)),
     ("user-facing `points / curve`", re.compile(r"\bpoints\s*/\s*curve\b", re.IGNORECASE)),
 )
