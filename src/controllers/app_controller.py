@@ -10,7 +10,7 @@ import config as cfg
 from config import (
     ACCENT, ACTIVE_COLOR, BG_COLOR, BOTTOM_BAR_H, BOTTOM_TOOLS, BUCKET_SWATCHES, BUTTON_BG, BUTTON_BORDER,
     BUTTON_HOVER, DRAW_SHAPES, FILL_SWATCHES, LEFT_BAR_W, MUTED_COLOR, PANEL_BG, PANEL_BORDER, PANEL_W,
-    STROKE_SWATCHES, TEXT_COLOR, TOOLBAR_BG, TOP_BAR_H, TOOL_ACTIVE, TRACE_ALGORITHMS, TRIANGLE_VARIANTS, SURFACE,
+    BRUSHPATH_SWATCHES, TEXT_COLOR, TOOLBAR_BG, TOP_BAR_H, TOOL_ACTIVE, TRACE_ALGORITHMS, TRIANGLE_VARIANTS, SURFACE,
     SURFACE_SUBTLE, SURFACE_ALT, SURFACE_SUNKEN, SURFACE_DISABLED, SHADOW_COLOR, BORDER_SUBTLE, BORDER_STRONG, BORDER_DISABLED,
     TEXT_PRIMARY, TEXT_SECONDARY, TEXT_DISABLED, TEXT_ON_ACCENT, TEXT_DANGER, TEXT_WARNING, HOVER_BG, ACTIVE_BG,
     PRIMARY, PRIMARY_HOVER, PRIMARY_SOFT, DANGER, DISABLED, PLOT_BG, PLOT_BG_DISABLED, PLOT_GRID,
@@ -18,20 +18,20 @@ from config import (
     CUT_HANDLE_RADIUS, NO_SWATCH_COLOR, CUSTOM_CURVE_COLOR, HANDLE_OUTLINE, SAMPLE_PLACEHOLDER, EDITOR_SELECTION_RGB, EDITOR_ACCENT_RGB, EDITOR_ROTATION_RGB,
     EDITOR_HANDLE_FILL_RGB, EDITOR_SELECTION, EDITOR_ACCENT, EDITOR_ROTATION, EDITOR_HANDLE_FILL, EDITOR_GUIDE, EDITOR_TEMPLATE, EDITOR_HANDLE_RADIUS,
     EDITOR_HANDLE_HALF, EDITOR_SKEW_RADIUS, EDITOR_PIVOT_RADIUS, EDITOR_PIVOT_INNER_RADIUS, EDITOR_SNAP_RADIUS, EDITOR_SNAP_INNER, EDITOR_LINE_WIDTH, EDITOR_LINE_WIDTH_BOLD,
-    EDITOR_LINE_WIDTH_SUBTLE, DEFAULT_STROKE_RGBA, DEFAULT_FILL_RGBA, cairo_rgb, RADIUS_XS, RADIUS_SM, RADIUS_MD, RADIUS_LG,
+    EDITOR_LINE_WIDTH_SUBTLE, DEFAULT_BRUSHPATH_RGBA, DEFAULT_FILL_RGBA, cairo_rgb, RADIUS_XS, RADIUS_SM, RADIUS_MD, RADIUS_LG,
     RADIUS_XL, SPACE_XS, SPACE_SM, SPACE_MD, SPACE_LG, SPACE_XL, BORDER_WIDTH, BORDER_WIDTH_ACTIVE,
     SHADOW_OFFSET, CONTROL_H, ICON_SIZE, MENU_WIDTH, MENU_SEPARATOR_H, PICKER_HANDLE_RADIUS, SLIDER_KNOB_RADIUS, FONT_SIZE_BODY,
     FONT_SIZE_SMALL, FONT_SIZE_TITLE, FONT_SIZE_TOOLTIP,
 )  # noqa: F401
 
 import models as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
     globals().setdefault(_n, getattr(_dep, _n))
 import views as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_strokes', '_m_waves', '_v_canvas', 'geometry', 'strokes', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
+_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
 for _n in dir(_dep):
     if _n.startswith('__') or _n in _PLUMBING:
         continue
@@ -49,16 +49,17 @@ from controllers import menu_dispatch_controller as _menu_dispatch  # noqa: E402
 from controllers.commands.context import CommandContext  # noqa: E402
 from controllers import app_frame_controller as _frame  # noqa: E402
 from controllers.shape_state_controller import (  # noqa: E402
-    _stroke_kind_label, _capture_shape_state, _insert_shape_state, _delete_shape_state,
+    _brushpath_kind_label, _capture_shape_state, _insert_shape_state, _delete_shape_state,
 )
-from models.geometry import bbox_handle_anchor_local, bbox_handle_local_positions, gradient_edit_handles, hit_test_gradient_handle, gradient_edit_bbox, get_fill_gradient, is_fill_gradient, normalize_gradient, clamp, default_linear_gradient, default_radial_gradient, default_shaped_gradient, get_stroke_obb
-from models.strokes import scale_stroke_local, rotate_stroke_around, skew_stroke_local
+from views.dialogs import pick_import_library_path  # noqa: E402
+from models.geometry import bbox_handle_anchor_local, bbox_handle_local_positions, gradient_edit_handles, hit_test_gradient_handle, gradient_edit_bbox, get_fill_gradient, is_fill_gradient, normalize_gradient, clamp, default_linear_gradient, default_radial_gradient, default_shaped_gradient, get_brushpath_obb
+from models.brushpaths import scale_brushpath_local, rotate_brushpath_around, skew_brushpath_local
 
 
 def main():
     pygame.init()
     screen = pygame.display.set_mode((cfg.WIDTH, cfg.HEIGHT), pygame.RESIZABLE)
-    pygame.display.set_caption("Cairo Vector Draw - strokes to Bezier curves")
+    pygame.display.set_caption("Cairo Vector Draw - brushpaths to Bezier curves")
     clock = pygame.time.Clock()
 
     cairo_surface = make_cairo_surface(cfg.CANVAS_W, cfg.canvas_viewport_height())
@@ -88,21 +89,21 @@ def main():
         app_state.viewport.panel_collapsed = panel_collapsed
         return cairo_surface
 
-    strokes = []
+    brushpaths = []
     undo_stack = []
     redo_stack = []
     max_undo = 100
 
     def push_undo():
-        _history.push_undo(app_state.document.undo_stack, app_state.document.redo_stack, app_state.document.strokes, app_state.document.max_undo)
+        _history.push_undo(app_state.document.undo_stack, app_state.document.redo_stack, app_state.document.brushpaths, app_state.document.max_undo)
 
     def do_undo():
-        return _history.do_undo(app_state.document.undo_stack, app_state.document.redo_stack, app_state.document.strokes)
+        return _history.do_undo(app_state.document.undo_stack, app_state.document.redo_stack, app_state.document.brushpaths)
 
     def do_redo():
-        return _history.do_redo(app_state.document.undo_stack, app_state.document.redo_stack, app_state.document.strokes)
+        return _history.do_redo(app_state.document.undo_stack, app_state.document.redo_stack, app_state.document.brushpaths)
 
-    selected_strokes = set()
+    selected_brushpaths = set()
     selected_point = None
     from controllers.drag import DragManager
     from controllers.app_state import AppState
@@ -112,7 +113,7 @@ def main():
     max_points_per_curve = 4
     NORMAL_MAX_POINTS = 5
     BOOST_MAX_POINTS = 100
-    draw_shape = "freehand"  # "freehand" or standard shape key from DRAW_SHAPES
+    draw_shape = "brush"  # "brush" or standard shape key from DRAW_SHAPES
     bezier_pen = None  # active Bezier pen path: {"anchors":[{"pt","h_in","h_out"}], "dragging", "mouse_down", "down_pos", "preview_pt", "closed"}
     text_entry = None  # active text placement: {"x","y","text","family","size"}
     cut_gap = 0  # optional visible gap left by the razor (canvas px, total)
@@ -153,11 +154,11 @@ def main():
     def snap_radius():
         return _snap.snap_radius(app_state.tools.snap_enabled, SNAP_RADIUS)
 
-    def _alignment_guides_for_point(pt, other_strokes, sr):
-        return _snap.alignment_guides_for_point(pt, other_strokes, sr, stroke_bbox)
+    def _alignment_guides_for_point(pt, other_brushpaths, sr):
+        return _snap.alignment_guides_for_point(pt, other_brushpaths, sr, brushpath_bbox)
 
     def _snap_move_delta(sel_indices, dx, dy):
-        return _snap.snap_move_delta(app_state.document.strokes, sel_indices, dx, dy, snap_radius(), stroke_bbox, nearest_snap_point)
+        return _snap.snap_move_delta(app_state.document.brushpaths, sel_indices, dx, dy, snap_radius(), brushpath_bbox, nearest_snap_point)
 
     def bucket_pick(rect, pos, kind):
         # Typed ToolState is passed directly; no SimpleNamespace ctx bag.
@@ -168,14 +169,14 @@ def main():
 
     def commit_text_entry():
         # Typed substates are passed directly; no SimpleNamespace ctx bag.
-        nonlocal text_entry, selected_strokes, selected_point
+        nonlocal text_entry, selected_brushpaths, selected_point
         r = _text_entry.commit(
             app_state.selection, app_state.document, app_state.ui,
-            push_undo, hsv_to_rgb, new_text_stroke,
+            push_undo, hsv_to_rgb, new_text_brushpath,
         )
         # Mirror typed results into legacy locals for same-frame readers.
         text_entry = app_state.ui.text_entry
-        selected_strokes = app_state.selection.selected_strokes
+        selected_brushpaths = app_state.selection.selected_brushpaths
         selected_point = app_state.selection.selected_point
         return r
 
@@ -186,7 +187,7 @@ def main():
         return _xform.current_value(app_state.selection, app_state.document, field, combined_bbox)
 
     def _xform_services():
-        return (combined_bbox, push_undo, translate_stroke, transform_stroke, rotate_stroke_around)
+        return (combined_bbox, push_undo, translate_brushpath, transform_brushpath, rotate_brushpath_around)
 
     def _apply_xform_field(field, target, relative=False):
         return _xform.apply_field(app_state.selection, app_state.document, field, target,
@@ -210,7 +211,7 @@ def main():
     _bezier_last_click = {"time": 0, "pos": (0.0, 0.0)}
 
     def _bp_services():
-        return (push_undo, new_stroke, _close_path_if_needed, merge_connected_strokes)
+        return (push_undo, new_brushpath, close_shape_if_needed, join_brushpaths)
 
     def _bezier_pen_cancel():
         _bp.cancel(app_state.tools)
@@ -250,17 +251,17 @@ def main():
         mouse_pos = pygame.mouse.get_pos()
         _frame.compute_hover_snap()
 
-        stroke_swatch_rects = list(app_state.ui.swatch_rects_cache["stroke"])
+        brushpath_swatch_rects = list(app_state.ui.swatch_rects_cache["brushpath"])
         fill_swatch_rects = list(app_state.ui.swatch_rects_cache["fill"])
         # sanitize selection indices in typed state (sole owner), then mirror
-        selected_strokes = {i for i in app_state.selection.selected_strokes if 0 <= i < len(strokes)}
-        app_state.selection.selected_strokes = selected_strokes
-        sel_list = sorted(selected_strokes)
+        selected_brushpaths = {i for i in app_state.selection.selected_brushpaths if 0 <= i < len(brushpaths)}
+        app_state.selection.selected_brushpaths = selected_brushpaths
+        sel_list = sorted(selected_brushpaths)
         primary = sel_list[0] if len(sel_list) == 1 else (sel_list[0] if sel_list else None)
-        sel_obj = strokes[primary] if primary is not None else None
-        bb = combined_bbox(strokes, sel_list) if sel_list else None
+        sel_obj = brushpaths[primary] if primary is not None else None
+        bb = combined_bbox(brushpaths, sel_list) if sel_list else None
         # reset custom pivot and transform mode when selection is cleared or membership changes
-        if not selected_strokes or selected_strokes != app_state.selection.prev_selection_set:
+        if not selected_brushpaths or selected_brushpaths != app_state.selection.prev_selection_set:
             app_state.drag.pivot_pos = None
             app_state.selection.transform_handle_mode = "scale"
             app_state.ui.xform_field_focus = None
@@ -269,21 +270,21 @@ def main():
             transform_handle_mode = "scale"
             xform_field_focus = None
             xform_field_buffer = ""
-        app_state.selection.prev_selection_set = set(selected_strokes)
+        app_state.selection.prev_selection_set = set(selected_brushpaths)
         prev_selection_set = app_state.selection.prev_selection_set
         # Sanitize curve selection in typed AppState (sole owner; no mirrors).
         if app_state.selection.selected_curve is not None:
             si, comp_i = app_state.selection.selected_curve
-            comps = _stroke_components(app_state.document.strokes[si]) if 0 <= si < len(app_state.document.strokes) else []
-            if (si not in selected_strokes or not (0 <= si < len(app_state.document.strokes))
+            comps = _brushpath_components(app_state.document.brushpaths[si]) if 0 <= si < len(app_state.document.brushpaths) else []
+            if (si not in selected_brushpaths or not (0 <= si < len(app_state.document.brushpaths))
                     or not (0 <= comp_i < len(comps))):
                 app_state.selection.selected_curve = None
                 app_state.drag.redrawing_curve = None
         if app_state.drag.redrawing_curve is not None:
-            rsi = app_state.drag.redrawing_curve.get("stroke_idx")
+            rsi = app_state.drag.redrawing_curve.get("brushpath_idx")
             rcomp = app_state.drag.redrawing_curve.get("comp_idx", app_state.drag.redrawing_curve.get("seg_idx"))
-            comps = _stroke_components(app_state.document.strokes[rsi]) if 0 <= rsi < len(app_state.document.strokes) else []
-            if (rsi not in selected_strokes or not (0 <= rsi < len(app_state.document.strokes))
+            comps = _brushpath_components(app_state.document.brushpaths[rsi]) if 0 <= rsi < len(app_state.document.brushpaths) else []
+            if (rsi not in selected_brushpaths or not (0 <= rsi < len(app_state.document.brushpaths))
                     or not (0 <= rcomp < len(comps))):
                 app_state.drag.redrawing_curve = None
         if app_state.tools.draw_shape in ("rect", "square"):
@@ -296,6 +297,7 @@ def main():
             "tool_mode": app_state.tools.tool_mode, "max_points": app_state.tools.max_points_per_curve, "boost_points": app_state.tools.boost_points,
             "workspace": app_state.ui.workspace,
             "snap_enabled": app_state.tools.snap_enabled,
+            "join_on_snap": app_state.tools.join_on_snap,
             "show_grid": bool(getattr(cfg, "SHOW_GRID", False)),
             "show_rulers": bool(getattr(cfg, "SHOW_RULERS", False)),
             "snap_to_grid": bool(getattr(cfg, "SNAP_TO_GRID", False)),
@@ -303,7 +305,7 @@ def main():
             "guide_count": len(app_state.drag.guides),
             "NORMAL_MAX_POINTS": NORMAL_MAX_POINTS, "BOOST_MAX_POINTS": BOOST_MAX_POINTS,
             "slider": slider, "width_slider": width_slider, "buttons": buttons,
-            "stroke_count": len(strokes), "strokes": app_state.document.strokes, "selected_strokes": set(app_state.selection.selected_strokes), "selected_obj": sel_obj,
+            "brushpath_count": len(brushpaths), "brushpaths": app_state.document.brushpaths, "selected_brushpaths": set(app_state.selection.selected_brushpaths), "selected_obj": sel_obj,
             "text_edit_rect": app_state.ui.text_edit_rect_cache,
             "text_font_rect": app_state.ui.text_font_rect_cache,
             "text_size_minus_rect": app_state.ui.text_size_minus_rect_cache,
@@ -313,11 +315,11 @@ def main():
             "text_font_families": FONT_FAMILIES,
             "text_entry_active": app_state.ui.text_entry is not None,
             "text_entry_text": str(app_state.ui.text_entry.get("text", "")) if app_state.ui.text_entry else "",
-            "stroke_swatch_rects": stroke_swatch_rects, "fill_swatch_rects": fill_swatch_rects,
+            "brushpath_swatch_rects": brushpath_swatch_rects, "fill_swatch_rects": fill_swatch_rects,
             "color_target": app_state.ui.color_target, "picker_h": app_state.ui.picker_h, "picker_s": app_state.ui.picker_s, "picker_v": app_state.ui.picker_v,
             "picker_drag_sv": app_state.ui.picker_drag_sv, "picker_drag_hue": app_state.ui.picker_drag_hue, "picker_drag_alpha": app_state.ui.picker_drag_alpha,
             "sv_rect": app_state.ui.picker_rects["sv"], "hue_rect": app_state.ui.picker_rects["hue"],
-            "tab_stroke_rect": app_state.ui.picker_rects["tab_stroke"], "tab_fill_rect": app_state.ui.picker_rects["tab_fill"],
+            "tab_brushpath_rect": app_state.ui.picker_rects["tab_brushpath"], "tab_fill_rect": app_state.ui.picker_rects["tab_fill"],
             "nofill_rect": app_state.ui.picker_rects["nofill"], "alpha_rect": app_state.ui.picker_rects["alpha"],
             "fill_type_prev_rect": app_state.ui.fill_type_prev_rect_cache, "fill_type_next_rect": app_state.ui.fill_type_next_rect_cache, "fill_stop_rects": dict(app_state.ui.fill_stop_rects_cache),
             "fill_stop_add_rect": app_state.ui.fill_stop_add_rect_cache, "fill_stop_remove_rect": app_state.ui.fill_stop_remove_rect_cache,
@@ -420,7 +422,7 @@ def main():
             "panel_toggle_rect": app_state.ui.panel_toggle_rect_cache,
             "workspace_rect": pygame.Rect(0, 0, 0, 0),
             "draw_tool": app_state.tools.draw_tool,
-            "draw_tool_pen_rect": app_state.ui.draw_tool_pen_rect_cache,
+            "draw_tool_brush_rect": app_state.ui.draw_tool_brush_rect_cache,
             "draw_tool_eraser_rect": app_state.ui.draw_tool_eraser_rect_cache,
             "draw_tool_bucket_rect": app_state.ui.draw_tool_bucket_rect_cache,
             "draw_tool_cutter_rect": app_state.ui.draw_tool_cutter_rect_cache,
@@ -434,6 +436,7 @@ def main():
             "bucket_hue_rect": app_state.ui.bucket_hue_rect_cache,
             "bucket_swatch_rects": app_state.ui.bucket_swatch_rects_cache,
             "snap_toggle_rect": app_state.ui.snap_toggle_rect_cache,
+            "join_snap_toggle_rect": app_state.ui.join_snap_toggle_rect_cache,
             "selected_curve": app_state.selection.selected_curve,
             "selected_curves": set(app_state.selection.selected_curves),
             "selected_point": app_state.selection.selected_point,
@@ -449,15 +452,15 @@ def main():
             "cut_gap_slider": cut_gap_slider,
             "wave_toggle_rect": app_state.ui.wave_toggle_rect_cache,
             "wave_add_rect": app_state.ui.wave_add_rect_cache,
-            "displacement_add_rect": app_state.ui.displacement_add_rect_cache,
+            "noise_add_rect": app_state.ui.noise_add_rect_cache,
             "repeat_add_rect": app_state.ui.repeat_add_rect_cache,
             "thickness_add_rect": app_state.ui.thickness_add_rect_cache,
             "wave_remove_rect": app_state.ui.wave_remove_rect_cache,
             "wave_bake_rect": app_state.ui.wave_bake_rect_cache,
             "wave_shape_prev_rect": app_state.ui.wave_shape_prev_rect_cache,
             "wave_shape_next_rect": app_state.ui.wave_shape_next_rect_cache,
-            "displacement_profile_rects": app_state.ui.displacement_profile_rects_cache,
-            "displacement_affect_rects": app_state.ui.displacement_affect_rects_cache,
+            "noise_profile_rects": app_state.ui.noise_profile_rects_cache,
+            "noise_affect_rects": app_state.ui.noise_affect_rects_cache,
             "wave_formula_rect": app_state.ui.wave_formula_rect_cache,
             "wave_formula_focus": app_state.ui.wave_formula_focus,
             "wave_custom_draw": app_state.ui.wave_custom_draw,
@@ -481,7 +484,7 @@ def main():
             "export_dialog_format": app_state.ui.export_dialog_format,
             "export_dialog_rects": app_state.ui.export_dialog_rects,
             "wave_slider_rects": app_state.ui.wave_slider_rects_cache,
-            "strokes": app_state.document.strokes,
+            "brushpaths": app_state.document.brushpaths,
             "reference_image": app_state.document.reference_image,
             "reference_error": app_state.document.reference_error,
             "ref_load_rect": app_state.ui.ref_load_rect_cache,
@@ -500,7 +503,7 @@ def main():
             s = CommandContext(
                 _shape_state_counter=doc._shape_state_counter, _symbol_counter=doc._symbol_counter,
                 active_artboard=doc.active_artboard, artboards=doc.artboards,
-                clipboard_strokes=doc.clipboard_strokes,
+                clipboard_brushpaths=doc.clipboard_brushpaths,
                 current_points=drag.current_points, curve_cut_mode=tools.curve_cut_mode,
                 cut_points=drag.cut_points, cutting=drag.cutting,
                 document_path=doc.document_path, drag_last=drag.drag_last,
@@ -510,21 +513,21 @@ def main():
                 panel_collapsed=app_state.viewport.panel_collapsed,
                 redrawing_curve=drag.redrawing_curve, running=ui.running,
                 selected_curve=sel.selected_curve, selected_curves=sel.selected_curves,
-                selected_point=sel.selected_point, selected_strokes=sel.selected_strokes,
+                selected_point=sel.selected_point, selected_brushpaths=sel.selected_brushpaths,
                 selection_submode=sel.selection_submode, shape_states=doc.shape_states,
                 snap_enabled=tools.snap_enabled, symbols=doc.symbols,
                 text_entry=ui.text_entry, text_family=tools.text_family, text_size=tools.text_size,
                 tool_mode=tools.tool_mode, transform_drag=drag.transform_drag,
                 workspace=ui.workspace,
                 _bezier_pen_cancel=_bezier_pen_cancel, _bezier_pen_commit_or_cancel=_bezier_pen_commit_or_cancel,
-                _capture_shape_state=_capture_shape_state, _copy_stroke=_copy_stroke,
+                _capture_shape_state=_capture_shape_state, _copy_brushpath=_copy_brushpath,
                 _delete_shape_state=_delete_shape_state, _insert_shape_state=_insert_shape_state,
                 assign_group=assign_group, cfg=cfg, clear_group=clear_group, combined_bbox=combined_bbox,
                 copy=copy, do_redo=do_redo, do_undo=do_undo, import_svg=import_svg,
                 load_document_with_meta=load_document_with_meta, new_group_id=new_group_id,
-                pick_import_svg_path=pick_import_svg_path, pick_open_document_path=pick_open_document_path,
+                pick_import_svg_path=pick_import_svg_path, pick_import_library_path=pick_import_library_path, pick_open_document_path=pick_open_document_path,
                 pick_save_document_path=pick_save_document_path, push_undo=push_undo, relayout=relayout,
-                save_document=save_document, state=state, strokes=doc.strokes, translate_stroke=translate_stroke,
+                save_document=save_document, state=state, brushpaths=doc.brushpaths, translate_brushpath=translate_brushpath,
             )
             result = _menu_dispatch.run_menu_action(key, s, state_fields=app_state._SYNC_FIELDS)
             # Typed state is authoritative: the menu ctx was seeded from it and

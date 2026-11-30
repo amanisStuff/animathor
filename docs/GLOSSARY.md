@@ -61,7 +61,7 @@ See `docs/RENAME_BACKLOG.md` for the lifecycle implementation note: **snapping +
 | **Canvas workspace** | The workspace where drawing and editing happen; it contains the **Draw** and **Edit** subsections. | `draw` as a workspace value; Canvas as a subsection | Decided. |
 | **Draw subsection** | The Canvas subsection where sketches are made. | `Draw workspace`; using `draw` for both workspace and subsection | Decided. |
 | **Edit mode** | The Canvas subsection used for non-drawing edits; it contains **transform mode** and **brushpath mode**. | Selection mode; `tool_mode="selection"` as user-facing wording | Decided. |
-| **Library** | A separate store of **shapes** for reuse in workspaces that do not exist yet; it can import shapes from another library file. | Library as the parent of Draw/Edit; "Library workspace containing Draw/Edit" | Decided on separation and purpose. Open: what "create a new library" means. |
+| **Library** | A separate store of **shapes** (shape states) for reuse. Library workspace is **view-only** for shape state definitions (browse/insert context); create/edit shapes in **Canvas**, then add to Library. Import merges from another file; saving writes to the opened/current file. | Library as the parent of Draw/Edit; "Library workspace containing Draw/Edit"; editing shape state definitions directly in Library | Decided (2026-11-30 clarifications). Open: deeper reuse hierarchy beyond current model. |
 
 ## Canonical terms — style effects and modifiers
 

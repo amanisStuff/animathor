@@ -436,7 +436,13 @@ Domain expert's wording: *"the sematic split files guids for previous developmen
 - **(b) symbol:** not used.
 - **(c) shape state:** used by developers, but not a domain-expert concept (out of scope for domain glossary decisions).
 - **(d) artboard vs shape library:** treated as the same concept for now (“shape library and artboard seems to be the same thing so far”).
-- **(e) “create a new library”:** creating/saving a library file means saving the library you created; otherwise it is discarded when the app closes. “Create a new library” flow described by the user: take the user to the **Canvas** to create shapes to add to the library (no separate library project/file is created by that action alone except by saving).
+- **(e) “create a new library”:** creating/saving a library file means saving the library you created; otherwise it is discarded when the app closes. “Create a new library” flow: go to **Canvas** to create shapes to add to the library (no separate library project/file is created by that action alone except by saving). Saving saves the current document/library state to the **opened file** (not to an imported source file).
+
+### Library workspace editing (2026-11-30)
+- **Library workspace is view-only** for shape states: users browse/view saved library shapes there; they do **not** directly edit shape state definitions in Library. To create/edit content, go to **Canvas** and add shapes to the library as designed.
+
+### Import Library behavior (2026-11-30)
+- **“Import Library…” merges** `shape_states` from the chosen file into the current document’s library (IDs reassigned to avoid collisions). It does **not** replace the current library by default. Saving after import writes the merged result to the **opened/current file** (not back to the imported source file).
 
 ### B-13 (Bake styles UI confirmation)
 - **Bake styles** remains destructive by user choice (per earlier decision). **No confirmation dialog** should be shown (would be annoying). Instead, show a **warning on hover or under Bake** (UI detail to implement when addressed).

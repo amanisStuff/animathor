@@ -51,6 +51,13 @@ def pick_import_svg_path():
     ))
 
 
+def pick_import_library_path():
+    return _tk_call(lambda root: tk_filedialog.askopenfilename(
+        title="Import library from file",
+        filetypes=[("Animathor drawing", "*.athors"), ("Animathor JSON", "*.anim.json;*.json"), ("All files", "*.*")],
+    ))
+
+
 def pick_save_document_path():
     return _tk_call(lambda root: tk_filedialog.asksaveasfilename(
         title="Save drawing",

@@ -28,6 +28,7 @@ MENUS = (
         None,
         (CMD.OPEN, "Open...", "open", "Ctrl+O"),
         (CMD.IMPORT_SVG, "Import SVG...", "import", "Ctrl+I"),
+        (CMD.IMPORT_LIBRARY, "Import Library...", "open", None),
         (CMD.SAVE, "Save", "save", "Ctrl+S"),
         (CMD.SAVE_AS, "Save As...", "save", "Ctrl+Shift+S"),
         None,
@@ -61,7 +62,7 @@ MENUS = (
         (CMD.PASTE, "Paste", None, "Ctrl+V"),
         None,
         (CMD.DELETE, "Delete", None, "Del"),
-        (CMD.CYCLE_SUBMODE, "Cycle Selection Mode", None, "N"),
+        (CMD.CYCLE_SUBMODE, "Cycle Edit mode", None, "N"),
     )),
     ("view", "View", (
         (CMD.FIT, "Fit to Content", None, "Ctrl+0"),
@@ -80,8 +81,8 @@ MENUS = (
         (CMD.ARTBOARD_NEXT, "Next Artboard", None, None),
     )),
     ("tools", "Tools", (
-        (CMD.TOOL_PEN, "Pen", "pen", "B"),
-        (CMD.TOOL_SELECT, "Select / Move", "select", "V"),
+        (CMD.TOOL_PEN, "Brush", "pen", "B"),
+        (CMD.TOOL_SELECT, "Edit mode", "select", "V"),
         (CMD.TOOL_EYEDROPPER, "Eyedropper", "eyedropper", "I"),
         None,
         (CMD.TOOL_ERASER, "Eraser", "eraser", "E"),
@@ -106,7 +107,7 @@ SHORTCUTS = (
     ("View", "Toggle snapping", "S"),
     ("View", "Grid / Rulers / Snap to grid", "# / Ctrl+R / menu"),
     ("Canvas", "Drag from ruler to add a guide", "release on canvas"),
-    ("Tools", "Pen / Select / Eyedropper", "B / V / I"),
+    ("Tools", "Brush / Edit mode / Eyedropper", "B / V / I"),
     ("Tools", "Eraser / Fill / Split", "E / F / C"),
     ("Canvas", "Pan / Zoom", "Space+drag or MMB / wheel"),
 )
@@ -127,7 +128,7 @@ def draw_menu_bar(screen, font, mouse_pos, menu_open, state=None):
     label_rects = {}
     x = SPACE_SM
     # Workspace switcher: Draw <-> Library (top bar).
-    workspace = "library" if (state is not None and state.get("workspace") == "library") else "draw"
+    workspace = "library" if (state is not None and state.get("workspace") == "library") else "canvas"
     toggle_rect = pygame.Rect(x, 2, 92, TOP_BAR_H - 4)
     draw_button(screen, toggle_rect, workspace.capitalize(), font, mouse_pos=mouse_pos,
                 active=(state is not None and state.get("workspace") == "library"))
