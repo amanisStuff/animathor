@@ -120,7 +120,7 @@ def render_noise_section(screen, font_small, state, x, y, _button, _style_slider
     _slider("Noise scale", "noise_scale", nsc_v, 0.1, 20.0, fmt=lambda v: f"{v:.1f}")
     _slider("Seed", "seed", seed_v, 0.0, 999.0, fmt=lambda v: str(int(round(v))))
     y = _yh["y"]
-    screen.blit(font_small.render("Offsets sampled points; nodes/handles unchanged.", True, MUTED_COLOR), (x, y)); y += 18
+    screen.blit(font_small.render("Sampled offsets; nodes/inner controls stay.", True, MUTED_COLOR), (x, y)); y += 18
     y += MIN_ELEMENT_SPACING
     return y
 
@@ -370,7 +370,7 @@ def render_wave_section(screen, fonts, state, x, y, _button, _queue_tip, _style_
             pt_count = "hold & drag to draw"
         instr = font_small.render(f"Custom: {pt_count}", True, TEXT_DISABLED)
         screen.blit(instr, (smooth_rect.right + 8, smooth_rect.y + 3))
-        finish_instr = font_small.render("Esc to finish", True, TEXT_DISABLED)
+        finish_instr = font_small.render("Esc to end", True, TEXT_DISABLED)
         screen.blit(finish_instr, (smooth_rect.right + 8, smooth_rect.y + 18))
         y = by + BOX_H + MIN_ELEMENT_SPACING + 20 + MIN_ELEMENT_SPACING
         state["wave_custom_draw"] = not bool(state.get("wave_custom_finished", False))

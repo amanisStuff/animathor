@@ -115,7 +115,7 @@ def draw_bottom_shape_toolbar(screen, fonts, mouse_pos, state):
                 if hovered:
                     tip = BUTTON_TIPS.get(icon_name, label)
         elif submode == "nodes":
-            msg = font_small.render("Nodes view: drag nodes and handles on the canvas", True, MUTED_COLOR)
+            msg = font_small.render("Nodes view: drag nodes and inner controls on the canvas", True, MUTED_COLOR)
             screen.blit(msg, msg.get_rect(midleft=(bar.x + pad, bar.centery)))
         elif submode == "curve":
             msg = font_small.render("Curve view: select curves and use Tool options to split, join, or redraw", True, MUTED_COLOR)

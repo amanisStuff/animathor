@@ -1,6 +1,6 @@
 # Animathor — brushpaths, shapes and Bézier curves
 
-A small vector drawing program that captures a freehand **sketch** and converts it into a **brushpath** made of cubic Bézier segments. Drawing is modelled as paper-and-brush movement, not generic vector-editor objects.
+A small vector drawing program that captures your pointer movement as a **sketch** and converts it into a **brushpath** made of cubic Bézier segments. Drawing is modelled as paper-and-brush movement, not generic vector-editor objects.
 
 ## How it works
 
@@ -10,7 +10,7 @@ A small vector drawing program that captures a freehand **sketch** and converts 
 4. **Shape:** connected brushpaths compose a **shape**. A shape made from one brushpath is still a shape. Bucket fill creates a shape for an enclosed region.
 5. **Render:** the app draws the fitted paths with Cairo (`cairo.Context.curve_to`). Inner controls are shown lightly so you can see the Bézier structure.
 
-> Terminology note: the current UI still contains older labels such as "anchor", "Selection" and "Split curve". Their canonical terms are **node**, **Edit mode** and the still-open cut/razor name. **Brushpath** is the drawn geometry and every brushpath carries a **stroke** — its colour and thickness — so the "Stroke" panel tab is the canonical name, not an older one. See `docs/GLOSSARY.md` and `docs/RENAME_BACKLOG.md`.
+> Terminology note: the UI says **node** for the draggable on-curve dot and **inner controls** for the off-curve controls; "anchor" and "Selection" are no longer on screen. The only older label still shown is "Split curve", whose canonical name (cut/razor) is still open. **Brushpath** is the drawn geometry and every brushpath carries a **stroke** — its colour and thickness — so the "Stroke" panel tab is the canonical name, not an older one. See `docs/GLOSSARY.md` and `docs/RENAME_BACKLOG.md`.
 
 ## Requirements
 
@@ -47,7 +47,7 @@ python app.py
 - **Shape tools (Rect/Square/Ellipse/Triangle):** sketch the outline; it fits to a clean shape that keeps your sketch's rotation and size. Corner-to-corner drags still produce axis-aligned boxes.
 - **Hover nodes:** the circle indicator shows snapping targets. A snap may be bundled with joining; closing ends further joining.
 - **Connected brushpaths** are joined into one shape. **Closing** ends a node's availability for further joining. Razor-separated pieces with a non-zero **Gap** stay separate.
-- **Panel:** **Points / curve** slider (**2–5** default, 4), **Boost limit** to allow above 5 (up to 100), Undo/Clear.
+- **Panel:** **Nodes / curve** slider (**2–5** default, 4), **Boost limit** to allow above 5 (up to 100), Undo/Clear.
 - **Fill (bucket):** click inside an enclosed region to create a **shape**. Pick its colour in the panel's **Fill colour** section or from the right-click Fill popup swatches.
 - **Split Curve (razor):** pick it on the bottom bar (or press `C`) and drag across brushpaths. Each crossing gets an **end node** and starts a new brushpath. With **Gap 0** the pieces stay connected as one shape; a positive gap can break the shape. "Split" and "razor" are still open terms — see `docs/RENAME_BACKLOG.md#B-04`.
 - **Curve submode split:** in Edit mode's current **Curve** submode, select a brushpath and use **Split curve** beside **Redraw** to split just that brushpath. The current submode label is pending the `curve`/`component` decision.
@@ -55,7 +55,7 @@ python app.py
 ### Edit mode
 
 - **Click brushpath:** select it and reveal its editable **nodes** and inner controls.
-- **Drag nodes (circles):** move on-curve points. Controls attached to the node move with it and joined brushpaths stay connected.
+- **Drag nodes (circles):** move a node along the curve. Controls attached to the node move with it and joined brushpaths stay connected.
 - **Drag inner controls (squares):** adjust curvature. Controls mirror at smooth/symmetric joins inside a brushpath; a join between two brushpaths is a **corner** with independent controls.
 - **Drag path (not on a node):** move the whole selected shape or brushpath.
 - **Click empty canvas:** deselect.
@@ -63,9 +63,9 @@ python app.py
 - **Panel:** fill and **stroke** options (tabs "Fill" and "Stroke"). The stroke is the colour and thickness a brushpath carries. The style target is the whole **shape** in transform mode and one **brushpath** in brushpath mode.
 - Drawing and snapping are disabled in Edit mode.
 
-- **Keyboard shortcuts:** `V` edit mode, `B` Brush, `E` Eraser, `F` bucket fill, `C` current Split curve/razor label, `S` toggle snapping, `[` / `-` and `]` / `+` adjust points per curve, **Ctrl+Z** undo, **Esc** quit.
+- **Keyboard shortcuts:** `V` edit mode, `B` Brush, `E` Eraser, `F` bucket fill, `C` current Split curve/razor label, `S` toggle snapping, `[` / `-` and `]` / `+` adjust nodes per curve, **Ctrl+Z** undo, **Esc** quit.
 
-The **points per curve** setting limits how many simplified points from each sketch are used when fitting Bézier segments (lower = simpler curves, higher = more detail).
+The **nodes per curve** setting limits how many simplified nodes from each sketch are used when fitting Bézier segments (lower = simpler curves, higher = more detail).
 
 ## Files
 

@@ -136,7 +136,7 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
                 "Click to place nodes.",
                 "Click-drag to pull inner controls.",
                 "Click first node to close the shape.",
-                "Enter: finish open path.",
+                "Enter: complete the path.",
                 "Esc: cancel path. Backspace: undo last node.",
             ):
                 screen.blit(font_small.render(msg, True, MUTED_COLOR), (x, y)); y += 18
