@@ -444,6 +444,11 @@ Domain expert's wording: *"the sematic split files guids for previous developmen
 ### Import Library behavior (2026-11-30)
 - **“Import Library…” merges** `shape_states` from the chosen file into the current document’s library (IDs reassigned to avoid collisions). It does **not** replace the current library by default. Saving after import writes the merged result to the **opened/current file** (not back to the imported source file).
 
+### Confirmations (2026-11-30)
+- User confirmed: keep **B-01, B-02, B-04–B-06, B-08–B-12** deferred (no owners/dates). 
+- User confirmed: keep **B-13** remaining edge-case/UI confirmation details deferred.
+- User confirmed: current **Canvas/Library split** behavior is sufficient — Canvas shows document brushpaths; Library is view-only for shape states (shows `shape_states` when present, otherwise routes to Canvas), and “Import Library…” merges into the opened/current file.
+
 ### B-13 (Bake styles UI confirmation)
 - **Bake styles** remains destructive by user choice (per earlier decision). **No confirmation dialog** should be shown (would be annoying). Instead, show a **warning on hover or under Bake** (UI detail to implement when addressed).
 
