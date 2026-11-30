@@ -3,7 +3,7 @@
 > Source of decisions: `docs/UBIQUITOUS_LANGUAGE_INTERVIEW.md` (recorded 2026-11-29).
 > This is a domain vocabulary, not a code-name index. User-facing, paper-drawing language wins over code/math labels.
 > Renames and implementation changes are tracked in `docs/RENAME_BACKLOG.md`; no source code was changed by the interview itself.
-> Implementation status: decided terms were applied; all open terms and B-01–B-13 were formally deferred without guessing meanings. See `docs/UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md`.
+> Implementation status: decided terms were applied; all open terms and B-01–B-13 were formally deferred without guessing meanings (user chose to keep them deferred on 2026-11-30). Phase 10 doc closure recorded in `docs/UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md` and `docs/TEST_STATUS.md`.
 
 ## Rules for using this glossary
 

@@ -157,7 +157,7 @@ Runtime-only literals (`tool_mode="selection"`, workspace `"draw"` and freehand 
 - Retain temporary aliases, shadow writes and old-key reads while compatibility is required; remove them only in a later release window after old/new round-trip tests are green.
 - Add a vocabulary guard test: forbidden domain terms may appear only in an explicit allowlist (Cairo renderer calls, historical docs, quoted interview history, migration code for old keys).
 - Refresh `docs/GLOSSARY.md`, `docs/RENAME_BACKLOG.md` and `docs/TEST_STATUS.md`.
-- Full suite and lint gates pass; domain expert sign-off is pending because the domain expert has not supplied answers, owners or review dates for the deferred gates.
+- Full suite and lint gates pass (Ruff unavailable in this environment). Domain-expert sign-off remains pending; on 2026-11-30 the user chose to keep all deferred gates (B-01–B-13, B-13 edge cases) deferred with no owners/dates (Phase 10 doc closure).
 
 ## 7. Testing and quality gates
 

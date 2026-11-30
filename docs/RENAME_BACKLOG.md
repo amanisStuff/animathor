@@ -101,6 +101,8 @@ All B-01–B-13 below were formally deferred on 2026-11-29 (except the style/mod
 | D-06 | `BUG_REPORT.md` | Keep as historical bug record; mark stale test count and cross-link the non-blocking bake and snapping-toggle issues. | Complete |
 | D-07 | `docs/GLOSSARY.md`, this file | Sign off canonical terms and blocked items; add owners/dates when the domain expert names them. | Pending sign-off; deferrals recorded |
 
-## 6. Open owners
+## 6. Open owners and Phase 10 doc closure
 
-The domain expert approved the doc split but did not name an owner or due date for corrections or for B-01–B-13. Those values remain TBD; this backlog records formal deferrals rather than inventing them. The implementation owner did the executable work but cannot decide open domain vocabulary. Domain-expert sign-off is the only remaining approval gate.
+- **2026-11-30 (user choice):** B-01–B-13 and B-13 remaining edge cases remain **deferred** (no owners/dates). No domain meanings were guessed.
+- Phase 10 doc closure steps completed: glossary/backlog/plan/test status refreshed to reflect decisions and confirmations; temporary aliases/shadow writes/old-key reads retained where required by compatibility.
+- Domain-expert sign-off is still pending if/when desired; this record reflects the current agreed state (everything deferred by user choice).
