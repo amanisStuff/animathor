@@ -66,13 +66,13 @@ class TestTypedBucketController(unittest.TestCase):
         self.assertIsNone(ui.text_entry)
         self.assertEqual(calls, ["undo"])
 
-    def test_bezier_anchor_and_finish_on_typed_state(self):
+    def test_bezier_node_and_finish_on_typed_state(self):
         tools = ToolState()
         doc = DocumentState()
         sel = SelectionState()
-        bp.add_anchor(tools, (0, 0))
-        bp.add_anchor(tools, (10, 10))
-        self.assertEqual(len(tools.bezier_pen["anchors"]), 2)
+        bp.add_node(tools, (0, 0))
+        bp.add_node(tools, (10, 10))
+        self.assertEqual(len(tools.bezier_pen["nodes"]), 2)
         self.assertTrue(bp.near_first(tools, (1, 1), radius=2))
         bp.update_drag(tools, (5, 5))
         done = bp.finish(tools, doc, sel, lambda: None,
@@ -140,7 +140,7 @@ class TestTypedBucketController(unittest.TestCase):
         from controllers.commit.bezier_pen_commit import commit_bezier_pen_mouseup_typed
         tools = ToolState()
         tools.draw_shape = "pen"
-        tools.bezier_pen = {"anchors": [], "mouse_down": True, "dragging": True}
+        tools.bezier_pen = {"nodes": [], "mouse_down": True, "dragging": True}
         self.assertEqual(
             commit_bezier_pen_mouseup_typed(tools, lambda close_path: None), 'continue')
         self.assertFalse(tools.bezier_pen["mouse_down"])

@@ -108,7 +108,7 @@ class TestSelectionAndHitTestE2E(unittest.TestCase):
         none = app.hit_test_brushpath((200.0, 200.0), [s1, s2], threshold=8.0)
         self.assertIsNone(none)
 
-    def test_hit_test_point_anchor(self):
+    def test_hit_test_node(self):
         st = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])
         hit = app.hit_test_point(st, (0.0, 0.0), radius=8.0)
         self.assertIsNotNone(hit)
@@ -120,7 +120,7 @@ class TestPointEditingE2E(unittest.TestCase):
             ((0.0, 0.0), (10.0, 0.0), (20.0, 10.0), (30.0, 10.0)),
             ((30.0, 10.0), (40.0, 10.0), (50.0, 20.0), (60.0, 20.0)),
         ]
-        st = app.new_brushpath(segs)  # internal join -> smooth, no corner anchors
+        st = app.new_brushpath(segs)  # internal join -> smooth, no corner nodes
         moved = app.set_brushpath_point(st, 0, "c2", (25.0, 5.0))
         c1_next = moved["segs"][1][1]
         expected = (2 * 30.0 - 25.0, 2 * 10.0 - 5.0)
@@ -133,7 +133,7 @@ class TestPointEditingE2E(unittest.TestCase):
         moved = app.set_brushpath_point(merged, 0, "c2", (25.0, -5.0))
         self.assertEqual(moved["segs"][1][1], (40.0, 0.0))  # unchanged corner side
 
-    def test_anchor_drag_moves_handles_and_keeps_mirror(self):
+    def test_node_drag_moves_inner_controls_and_keeps_mirror(self):
         segs = [
             ((0.0, 0.0), (10.0, 0.0), (20.0, 10.0), (30.0, 10.0)),
             ((30.0, 10.0), (40.0, 10.0), (50.0, 20.0), (60.0, 20.0)),
@@ -142,10 +142,10 @@ class TestPointEditingE2E(unittest.TestCase):
         moved = app.set_brushpath_point(st, 0, "p3", (35.0, 15.0))
         c2 = moved["segs"][0][2]
         c1_next = moved["segs"][1][1]
-        anchor = moved["segs"][1][0]
-        self.assertEqual(anchor, (35.0, 15.0))
+        node = moved["segs"][1][0]
+        self.assertEqual(node, (35.0, 15.0))
         mid = ((c2[0] + c1_next[0]) / 2, (c2[1] + c1_next[1]) / 2)
-        self.assertEqual(mid, anchor)
+        self.assertEqual(mid, node)
 
     def test_translate_brushpath(self):
         st = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])

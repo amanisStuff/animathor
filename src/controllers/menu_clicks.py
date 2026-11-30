@@ -57,7 +57,7 @@ def _handle_marker_dropdown_click(ctx, event):
         _mk_items = ctx.state.get("marker_dropdown_item_rects", {}) or {}
         _mk_hit = next((ctx.k for ctx.k, ctx.r in _mk_items.items()
                         if isinstance(ctx.r, pygame.Rect) and ctx.r.collidepoint(event.pos)), None)
-        _mk_anchor = ctx.state.get("marker_start_rect" if ctx.marker_dropdown == "start" else "marker_end_rect", pygame.Rect(0, 0, 0, 0))
+        _mk_rect = ctx.state.get("marker_start_rect" if ctx.marker_dropdown == "start" else "marker_end_rect", pygame.Rect(0, 0, 0, 0))
         if _mk_hit is not None:
             ctx.push_undo()
             for ctx.si in sorted(ctx.selected_brushpaths):
@@ -67,7 +67,7 @@ def _handle_marker_dropdown_click(ctx, event):
             handled = True
         elif ctx.state.get("marker_dropdown_rect", pygame.Rect(0, 0, 0, 0)).collidepoint(event.pos):
             handled = True
-        elif isinstance(_mk_anchor, pygame.Rect) and _mk_anchor.collidepoint(event.pos):
+        elif isinstance(_mk_rect, pygame.Rect) and _mk_rect.collidepoint(event.pos):
             # Let the marker button handler toggle it.
             pass
         else:

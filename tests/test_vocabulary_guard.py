@@ -10,6 +10,7 @@ interchangeable.  A brushpath is the drawn geometry; a brushpath *carries* a
 only where it names the geometry, and requires the canonical stroke fields.
 """
 
+import ast
 import re
 import unittest
 from pathlib import Path
@@ -73,6 +74,28 @@ HISTORICAL_DOCS = {
     "docs/UBIQUITOUS_LANGUAGE_INTERVIEW.md",
 }
 
+# `anchor` is retired as the name of the on-curve dot: the canonical term is
+# **node**.  Only these non-domain identifiers may keep the word.
+DOMAIN_ANCHOR = re.compile(r"anchor", re.IGNORECASE)
+ALLOWED_ANCHOR_IDENTIFIERS = (
+    "shape_menu_anchor",        # UI: the rect the shape menu opens from
+    "bbox_handle_anchor_local",  # geometry: opposite fixed point of a scale handle
+    "corner_anchors",           # legacy persisted key (read for migration)
+)
+
+# User-facing text must not use the retired words.  These are checked against
+# string literals only, so internal docstrings may still describe the maths.
+# "sampled points" is kept: it is the decided wording for the Noise model
+# (sampled-point offsets), and "Points" for a star means its tips, not nodes.
+USER_FACING_FORBIDDEN = (
+    ("user-facing `merge`", re.compile(r"\bmerge[sd]?\b", re.IGNORECASE)),
+    ("user-facing `apply`", re.compile(r"\bapply(ing|ied)?\b", re.IGNORECASE)),
+    ("user-facing `anchor`", re.compile(r"\banchors?\b", re.IGNORECASE)),
+    ("user-facing `point handle`", re.compile(r"\bpoint handles?\b", re.IGNORECASE)),
+    ("user-facing `point limit`", re.compile(r"\bpoint limit\b", re.IGNORECASE)),
+    ("user-facing `points / curve`", re.compile(r"\bpoints\s*/\s*curve\b", re.IGNORECASE)),
+)
+
 # Lines in authoritative docs that explicitly quote or flag an old label.
 DOC_LINE_MARKERS = (
     "older labels",
@@ -85,6 +108,8 @@ DOC_LINE_MARKERS = (
     "still contains older",
     "intermediate",
     "correction",
+    "legacy persisted key",
+    "allowlisted",
 )
 
 
@@ -96,6 +121,35 @@ def _doc_line_allowed(rel, line, label):
     if rel in HISTORICAL_DOCS:
         return True
     return any(marker in line.lower() for marker in DOC_LINE_MARKERS)
+
+
+def _strip_allowed_anchor(line):
+    """Remove the allowlisted non-domain identifiers from a source line."""
+    for ident in ALLOWED_ANCHOR_IDENTIFIERS:
+        line = line.replace(ident, "")
+    return line
+
+
+def _user_facing_strings(path):
+    """Yield ``(line_no, text)`` for string literals that are not docstrings.
+
+    Only literals reach the user; docstrings and comments are internal notes,
+    so they are not part of the user-facing vocabulary check.
+    """
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    docstring_nodes = set()
+    for node in ast.walk(tree):
+        body = getattr(node, "body", None)
+        if not isinstance(body, list) or not body:
+            continue
+        first = body[0]
+        if (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)
+                and isinstance(first.value.value, str)):
+            docstring_nodes.add(id(first.value))
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Constant) and isinstance(node.value, str)
+                and id(node) not in docstring_nodes):
+            yield node.lineno, node.value
 
 
 class TestVocabularyGuard(unittest.TestCase):
@@ -111,6 +165,31 @@ class TestVocabularyGuard(unittest.TestCase):
                 for label, pattern in RETIRED_STROKE_FIELDS:
                     if pattern.search(line) and label not in allowed:
                         violations.append(f"{rel}:{line_no}: {label}: {line.strip()}")
+                if DOMAIN_ANCHOR.search(_strip_allowed_anchor(line)):
+                    violations.append(f"{rel}:{line_no}: domain `anchor`: {line.strip()}")
+        self.assertEqual(violations, [], "\n".join(violations))
+
+    def test_retired_anchor_term_only_in_allowlisted_tests(self):
+        """`anchor` stays out of the domain code, including the test suite."""
+        violations = []
+        for path in sorted((ROOT / "tests").rglob("*.py")):
+            rel = path.relative_to(ROOT).as_posix()
+            if rel == "tests/test_vocabulary_guard.py":
+                continue  # the guard names the retired word on purpose
+            for line_no, line in enumerate(_iter_lines(path), 1):
+                if DOMAIN_ANCHOR.search(_strip_allowed_anchor(line)):
+                    violations.append(f"{rel}:{line_no}: domain `anchor`: {line.strip()}")
+        self.assertEqual(violations, [], "\n".join(violations))
+
+    def test_user_facing_text_avoids_retired_words(self):
+        """UI text must not offer `merge`, `apply`, `anchor` or a retired point label."""
+        violations = []
+        for path in sorted((ROOT / "src/views").rglob("*.py")):
+            rel = path.relative_to(ROOT).as_posix()
+            for line_no, text in _user_facing_strings(path):
+                for label, pattern in USER_FACING_FORBIDDEN:
+                    if pattern.search(text):
+                        violations.append(f"{rel}:{line_no}: {label}: {text!r}")
         self.assertEqual(violations, [], "\n".join(violations))
 
     def test_retired_terms_only_in_allowlisted_authoritative_docs(self):

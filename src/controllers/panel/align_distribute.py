@@ -8,9 +8,9 @@ from models.brushpaths import (
     WIDTH_PROFILES,
     _component_ranges,
     _is_closed_segs,
-    add_anchor_at,
+    add_node_at,
     apply_width_profile,
-    delete_anchor,
+    delete_node,
     join_components_in_brushpath,
     mirror_brushpath,
     reverse_brushpath,
@@ -93,10 +93,10 @@ def align_distribute_typed(tools, selection, document, drag, ui, state, event,
             elif path_key == "path_reverse_rect":
                 document.brushpaths[si] = reverse_brushpath(st)
             elif path_key == "path_add_rect":
-                document.brushpaths[si] = add_anchor_at(st, seg_i, 0.5)
+                document.brushpaths[si] = add_node_at(st, seg_i, 0.5)
                 selection.selected_point = (seg_i, "p0")
             elif path_key == "path_delete_rect":
-                document.brushpaths[si] = delete_anchor(st, seg_i, pname)
+                document.brushpaths[si] = delete_node(st, seg_i, pname)
                 selection.selected_point = None
             elif path_key == "path_smooth_rect":
                 document.brushpaths[si] = set_node_smooth(st, seg_i, pname, True)

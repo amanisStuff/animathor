@@ -260,15 +260,15 @@ def boolean_loops(shapes, op=UNION, samples=18):
     return loops, loops_flags
 
 
-def _mirror_handle(anchor, handle):
-    return (2.0 * anchor[0] - handle[0], 2.0 * anchor[1] - handle[1])
+def _mirror_handle(node, handle):
+    return (2.0 * node[0] - handle[0], 2.0 * node[1] - handle[1])
 
 
 def _is_symmetric_junction(seg_prev, seg_next, eps=1e-3):
     """True if the junction (seg_prev -> seg_next) has mirrored handles."""
-    anchor = seg_next[0]
+    node = seg_next[0]
     h = seg_next[1]
-    m = _mirror_handle(anchor, seg_prev[2])
+    m = _mirror_handle(node, seg_prev[2])
     return math.hypot(m[0] - h[0], m[1] - h[1]) <= eps
 
 
@@ -297,8 +297,8 @@ def _loop_to_components(loop_segs, global_seg_offset=0, forced_corner_points=Non
         comp = {"segs": list(segs), "raw_points": [], "draw_max_points": 4, "algorithm": "fit"}
         # single-segment closed loop: closure junction classification
         corners = set()
-        anchor = segs[0][0]
-        if _is_forced(anchor) or not _is_symmetric_junction(segs[0], segs[0]):
+        node = segs[0][0]
+        if _is_forced(node) or not _is_symmetric_junction(segs[0], segs[0]):
             corners.add((global_seg_offset, "p0"))
             corners.add((global_seg_offset, "p3"))
         return segs, [comp], corners
@@ -307,8 +307,8 @@ def _loop_to_components(loop_segs, global_seg_offset=0, forced_corner_points=Non
     for j in range(n):
         prev = loop_segs[j - 1]
         nxt = loop_segs[j]
-        anchor = nxt[0]
-        corner_j.append(_is_forced(anchor) or not _is_symmetric_junction(prev, nxt))
+        node = nxt[0]
+        corner_j.append(_is_forced(node) or not _is_symmetric_junction(prev, nxt))
     corner_indices = [j for j, is_c in enumerate(corner_j) if is_c]
     if not corner_indices:
         segs = list(loop_segs)

@@ -246,7 +246,7 @@ def _part_b2b_main(c):
                 prev_rect = pygame.Rect(x, y, PANEL_W - 40, 36)
                 _draw_wave_graph(screen, prev_rect, _distortion_style_preview_polyline(active_style), ACCENT if enabled else PLOT_LINE_DISABLED)
                 if not enabled:
-                    hint = font_small.render("disabled - click ON to apply", True, TEXT_DISABLED)
+                    hint = font_small.render("disabled - click ON to enable", True, TEXT_DISABLED)
                     screen.blit(hint, hint.get_rect(center=prev_rect.center))
                 y += 36 + MIN_ELEMENT_SPACING
 

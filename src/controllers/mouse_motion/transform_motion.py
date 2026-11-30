@@ -104,7 +104,7 @@ def mm_part3(ctx, event):
                     ctx.brushpaths[i] = ctx.skew_brushpath_local(st0, (cx, cy), ang, skew_x, skew_y)
         else:
             # scale handles
-            # fixed point: opposite anchor in world (default) or pivot/center if Shift
+            # fixed point: opposite point in world (default) or pivot/center if Shift
             if shift_held:
                 fx, fy = cx, cy
             else:

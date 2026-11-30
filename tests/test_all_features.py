@@ -135,18 +135,18 @@ class TestPointEditing(unittest.TestCase):
         moved = app.set_brushpath_point(merged, 0, "c2", (25.0, -5.0))
         self.assertEqual(moved["segs"][1][1], (40.0, 0.0))
 
-    def test_anchor_drag_moves_handles_and_keeps_smooth(self):
+    def test_node_drag_moves_inner_controls_and_keeps_smooth(self):
         segs = [
             ((0.0, 0.0), (10.0, 0.0), (20.0, 10.0), (30.0, 10.0)),
             ((30.0, 10.0), (40.0, 10.0), (50.0, 20.0), (60.0, 20.0)),
         ]
         st = app.new_brushpath(segs)
         moved = app.set_brushpath_point(st, 0, "p3", (35.0, 15.0))
-        anchor = moved["segs"][1][0]
+        node = moved["segs"][1][0]
         c2 = moved["segs"][0][2]
         c1n = moved["segs"][1][1]
-        self.assertEqual(anchor, (35.0, 15.0))
-        self.assertEqual(((c2[0] + c1n[0]) / 2, (c2[1] + c1n[1]) / 2), anchor)
+        self.assertEqual(node, (35.0, 15.0))
+        self.assertEqual(((c2[0] + c1n[0]) / 2, (c2[1] + c1n[1]) / 2), node)
 
     def test_is_corner_node(self):
         a = app.new_brushpath([((0.0, 0.0), (10.0, 0.0), (20.0, 0.0), (30.0, 0.0))])

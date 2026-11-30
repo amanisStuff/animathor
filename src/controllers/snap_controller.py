@@ -95,7 +95,7 @@ def snap_move_delta(brushpaths, sel_indices, dx, dy, sr, brushpath_bbox, nearest
     if best_x is not None or best_y is not None:
         return ndx, ndy, guides
 
-    anchors = [
+    candidates = [
         (sx0, sy0), (scx, sy0), (sx1, sy0),
         (sx0, scy), (scx, scy), (sx1, scy),
         (sx0, sy1), (scx, sy1), (sx1, sy1),
@@ -103,7 +103,7 @@ def snap_move_delta(brushpaths, sel_indices, dx, dy, sr, brushpath_bbox, nearest
     other_brushpaths = [s for _, s in other]
     best_adj = None
     best_d = sr + 1.0
-    for ax, ay in anchors:
+    for ax, ay in candidates:
         tx, ty = ax + dx, ay + dy
         sp = nearest_snap_point((tx, ty), other_brushpaths, sr)
         if sp is not None:

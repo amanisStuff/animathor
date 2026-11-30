@@ -455,8 +455,16 @@ Domain expert's wording: *"the sematic split files guids for previous developmen
 - **Bake styles** remains destructive by user choice (per earlier decision). **No confirmation dialog** should be shown (would be annoying). Instead, show a **warning on hover or under Bake** (UI detail to implement when addressed).
 - **Implemented 2026-11-30:** no confirm dialog; the warning is shown both on hover (the "Bake styles" tooltip reads *"Bake styles - destructive: the styled result replaces the brushpath"*) and as a **"Warning: destructive"** caption directly under the Bake styles control. The bake itself was fixed under F-03 (the baked geometry now reproduces the styled outline). Covered by `tests/test_bake_styles.py`.
 
-### Brushpath vs stroke — correction (2026-11-30)
+### `anchor` → **node** sweep (2026-11-30)
+- The Q9 decision (the draggable on-curve dot is a **node**; `anchor` is retired) was still leaking through code identifiers, comments and UI text. The sweep was applied on 2026-11-30:
+  - **Code:** `add_anchor_at` → `add_node_at`, `delete_anchor` → `delete_node`, `_anchor_handle_slots` → `_node_handle_slots`, `_mirror_anchor` → `_mirror_node`, `marker_anchors` → `marker_nodes`, `add_anchor` → `add_node`, `_bezier_pen_add_anchor` → `_bezier_pen_add_node`, and the Bezier-pen runtime key `"anchors"` → `"nodes"` (`ctx.nodes`).
+  - **UI:** the tracing-density control reads **"Nodes / curve"** (slider **"Nodes"**, toggle **"Boost nodes"**, tooltip **"Boost Node Limit"**, tracing tooltip **"Tracing: Fit (fewest nodes)"**); "Backspace: undo point." → "Backspace: undo last node.".
+  - **Retired user-facing words:** "Select multiple curves and use Join to merge." → "Select multiple curves, then use Join."; "Apply to" → "Affects"; "Release mouse to apply." → "Release mouse to replace the brushpath."; "disabled - click ON to apply" → "disabled - click ON to enable".
+  - **Non-domain `anchor` identifiers kept (allowlisted):** `shape_menu_anchor` (UI menu anchor), `bbox_handle_anchor_local` (opposite fixed point of a scale handle) and the legacy persisted key `corner_anchors` (read for migration).
+  - "sampled points" is kept: it is the decided wording for the Noise model (sampled-point offsets), and a star's "Points" means its tips.
+- Guard: `tests/test_vocabulary_guard.py` now bans `anchor` in domain code and tests (with the allowlist above) and bans `merge` / `apply` / `anchor` / `point handle` / `point limit` / "points / curve" in user-facing strings.
 
+### Brushpath vs stroke — correction (2026-11-30)
 Domain expert's wording, recorded verbatim:
 
 > "there is a mistake brush path and stroke are not interchangable, a brushpath can have a stroke (ie a color and thickness )"

@@ -349,7 +349,7 @@ def draw_scene(cairo_surface, brushpaths, active_brushpath=None, snap_point=None
     # Live drawing preview: in-progress Bezier pen path or freehand brushpath.
     if not for_export and redrawing_curve is None:
         try:
-            if bezier_pen is not None and isinstance(bezier_pen, dict) and (bezier_pen.get("anchors") or bezier_pen.get("dragging") or bezier_pen.get("preview_pt") is not None):
+            if bezier_pen is not None and isinstance(bezier_pen, dict) and (bezier_pen.get("nodes") or bezier_pen.get("dragging") or bezier_pen.get("preview_pt") is not None):
                 _draw_bezier_pen_preview(ctx, for_export, bezier_pen)
             elif active_brushpath and not edit_mode:
                 _prev_pts = [tuple(p) for p in (active_brushpath or [])]

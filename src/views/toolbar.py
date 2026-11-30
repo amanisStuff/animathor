@@ -206,11 +206,11 @@ def draw_shape_context_menu(screen, fonts, mouse_pos, state):
         body = 24 + gap
     h = 32 + body + 8 + (row_h - 2) + 8
 
-    anchor = state.get("shape_menu_anchor") or pygame.Rect(0, 0, 0, 0)
-    x = anchor.x
-    y = anchor.y - h - 8
+    menu_rect = state.get("shape_menu_anchor") or pygame.Rect(0, 0, 0, 0)
+    x = menu_rect.x
+    y = menu_rect.y - h - 8
     if y < getattr(cfg, "TOP_BAR_H", 28) + 4:
-        y = anchor.bottom + 8
+        y = menu_rect.bottom + 8
     x = max(cfg.CANVAS_X + 4, min(x, cfg.WIDTH - w - 8))
     panel = pygame.Rect(x, y, w, h)
     state["shape_menu_rect"] = panel
@@ -336,10 +336,10 @@ def _tool_option_rows(state, key):
             {"kind": "choice", "label": "Fitting", "key": "trace_algorithm",
              "items": list(TRACE_ALGORITHMS),
              "value": state.get("trace_algorithm", "fit")},
-            {"kind": "stepper", "label": "Points / curve",
+            {"kind": "stepper", "label": "Nodes / curve",
              "value": state.get("max_points", 4),
              "minus": "points_minus", "plus": "points_plus"},
-            {"kind": "toggle", "label": "Boost points", "key": "boost",
+            {"kind": "toggle", "label": "Boost nodes", "key": "boost",
              "icon": "boost", "value": bool(state.get("boost_points"))},
         ]
     if key == "line":

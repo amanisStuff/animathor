@@ -562,7 +562,7 @@ def render_help_lines(state, sel_count, submode):
         return [
             "Draw to redraw selected brushpath.",
             "Start/end stay fixed.",
-            "Release mouse to apply.",
+            "Release mouse to replace the brushpath.",
         ]
     if sel_count == 0:
         return [
@@ -596,7 +596,7 @@ def render_help_lines(state, sel_count, submode):
     return [
         "Click a curve/component to select.",
         "Shift+click to select multiple curves.",
-        "Select multiple curves and use Join to merge.",
+        "Select multiple curves, then use Join.",
         "Redraw/Split edit the active curve.",
         "N: cycle Transform/Nodes/Curve.",
     ]

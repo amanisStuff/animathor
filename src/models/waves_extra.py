@@ -285,7 +285,7 @@ def _smooth_repeat_points(pts, passes=2, window=5):
             cnt = j1 - j0 + 1
             sx = sum(clean[j][0] for j in range(j0, j1 + 1)) / cnt
             sy = sum(clean[j][1] for j in range(j0, j1 + 1)) / cnt
-            # keep endpoints anchored for stability
+            # keep endpoints fixed for stability
             if i == 0 or i == n - 1:
                 sx, sy = clean[i][0], clean[i][1]
             out.append([max(0.0, min(1.0, sx)), max(-1.0, min(1.0, sy))])

@@ -281,7 +281,7 @@ def cairo_rgb(token, alpha=1.0):
 
 # Editor overlays share the chrome palette. Cairo needs 0..1 floats, so the
 # same semantic colours are exposed in both spaces for the views to use.
-EDITOR_SELECTION_RGB = PRIMARY       # outlines, scale/anchor and link handles
+EDITOR_SELECTION_RGB = PRIMARY       # outlines, scale/fixed-point and link handles
 EDITOR_ACCENT_RGB = (242, 115, 26)   # pivot, control points, gradient center
 EDITOR_ROTATION_RGB = (38, 179, 89)  # rotation handles
 EDITOR_HANDLE_FILL_RGB = SURFACE     # opaque handle interior

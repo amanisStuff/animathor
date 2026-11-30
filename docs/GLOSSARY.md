@@ -3,7 +3,7 @@
 > Source of decisions: `docs/UBIQUITOUS_LANGUAGE_INTERVIEW.md` (recorded 2026-11-29).
 > This is a domain vocabulary, not a code-name index. User-facing, paper-drawing language wins over code/math labels.
 > Renames and implementation changes are tracked in `docs/RENAME_BACKLOG.md`; no source code was changed by the interview itself.
-> Implementation status: decided terms were applied; the 2026-11-30 brushpath/stroke correction is applied as well (**stroke** = the colour + thickness a brushpath carries). All other open terms and B-01–B-13 were formally deferred without guessing meanings (user chose to keep them deferred on 2026-11-30). Phase 10 doc closure recorded in `docs/UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md` and `docs/TEST_STATUS.md`.
+> Implementation status: decided terms were applied; the 2026-11-30 brushpath/stroke correction is applied as well (**stroke** = the colour + thickness a brushpath carries), and the `anchor` → **node** sweep was completed on 2026-11-30 (code, UI text, comments and tests; only non-domain identifiers keep the word). All other open terms and B-01–B-13 were formally deferred without guessing meanings (user chose to keep them deferred on 2026-11-30). Phase 10 doc closure recorded in `docs/UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md` and `docs/TEST_STATUS.md`.
 
 ## Rules for using this glossary
 
@@ -31,7 +31,7 @@
 
 | Term | Canonical definition | Do not use / retire | Status |
 |---|---|---|---|
-| **node** | A draggable on-curve dot. | `anchor`; generic `point` as a user-facing name | Decided. |
+| **node** | A draggable on-curve dot. | `anchor`; generic `point` as a user-facing name | Decided. Sweep applied 2026-11-30: `anchor` is gone from domain code, UI text and tests (only `shape_menu_anchor`, `bbox_handle_anchor_local` and the legacy persisted key `corner_anchors` keep it). |
 | **end node** | A **node** created by a cut that ends one **brushpath** and starts another. | `anchor` at a cut | Decided. With zero **gap** the new brushpaths remain connected. |
 | **inner control** | An off-curve control owned by a point and stored as **angle + length** relative to that owning point. | `point handle`; absolute `c1`/`c2` point storage | Decided as the storage representation. UI exposure is a separate follow-up. |
 | **corner** | A **node** where two brushpaths were joined; the term records join provenance, not visual sharpness. | `sharp turn`; geometric-sharpness sense of `corner`; `anchor` | Decided. A corner has two inner controls, one belonging to each joined brushpath. |

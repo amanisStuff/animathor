@@ -91,7 +91,7 @@ def render_noise_section(screen, font_small, state, x, y, _button, _style_slider
     publish_rect(state, "wave_reverse_rect", pygame.Rect(0, 0, 0, 0))
     publish_rect(state, "wave_clamp_rect", pygame.Rect(0, 0, 0, 0))
     screen.blit(font_small.render("Noise (sampled points)", True, TEXT_COLOR), (x, y)); y += 20
-    screen.blit(font_small.render("Apply to", True, TEXT_COLOR), (x, y)); y += 20
+    screen.blit(font_small.render("Affects", True, TEXT_COLOR), (x, y)); y += 20
     affect_rects = {}
     affect_items = [("affect_x", "X"), ("affect_y", "Y"), ("affect_rotate", "Rotate"), ("affect_length", "Length")]
     cols = 2

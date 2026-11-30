@@ -241,7 +241,7 @@ class TestRenderedSpacing(unittest.TestCase):
         self.assertEqual(spacing_violations(controls), [])
         self.assert_no_spacing_violations(state, "pattern controls")
 
-    def test_marker_dropdown_keeps_gap_from_its_anchor(self):
+    def test_marker_dropdown_keeps_gap_from_its_rect(self):
         state = _base_state("edit", 0, _brushpath())
         panel_view.draw_panel(self.screen, self.fonts, (0, 0), state)
         state["marker_dropdown"] = "start"

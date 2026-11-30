@@ -137,13 +137,13 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
                 "Click-drag to pull inner controls.",
                 "Click first node to close the shape.",
                 "Enter: finish open path.",
-                "Esc: cancel path. Backspace: undo point.",
+                "Esc: cancel path. Backspace: undo last node.",
             ):
                 screen.blit(font_small.render(msg, True, MUTED_COLOR), (x, y)); y += 18
             y += 8
         else:
-            # Points control (sketch fitting)
-            screen.blit(font.render("Points / curve", True, TEXT_COLOR), (x, y)); y += 24
+            # Nodes control (sketch fitting)
+            screen.blit(font.render("Nodes / curve", True, TEXT_COLOR), (x, y)); y += 24
             limit = state["BOOST_MAX_POINTS"] if state["boost_points"] else state["NORMAL_MAX_POINTS"]
             hint = font_small.render(f"(2 - {limit})", True, MUTED_COLOR)
             screen.blit(hint, (x, y)); y += 18 + MIN_ELEMENT_SPACING
@@ -152,7 +152,7 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
             pts_field.track.width = PANEL_W - 40
             pts_field.value = state["max_points"]
             pts_field.max_v = limit
-            pts_field.label = "Points"
+            pts_field.label = "Nodes"
             pts_field.enabled = True
             pts_field.draw(screen, font_small, mouse_pos)
             y += DRAG_FIELD_H + MIN_ELEMENT_SPACING

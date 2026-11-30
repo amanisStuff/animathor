@@ -12,16 +12,16 @@ def handle_bezier_pen_keys(ctx, event):
         ctx._bezier_pen_cancel()
         return 'continue'
     if event.key in (pygame.K_RETURN, pygame.K_KP_ENTER):
-        if len(ctx.bezier_pen.get("anchors", [])) >= 2:
+        if len(ctx.bezier_pen.get("nodes", [])) >= 2:
             ctx._bezier_pen_finish(close_path=False)
         else:
             ctx._bezier_pen_cancel()
         return 'continue'
     if event.key == pygame.K_BACKSPACE:
-        # Remove last placed anchor (useful correction while drawing).
-        ctx.anchors = ctx.bezier_pen.get("anchors", [])
-        if len(ctx.anchors) > 1:
-            ctx.anchors.pop()
+        # Remove last placed node (useful correction while drawing).
+        ctx.nodes = ctx.bezier_pen.get("nodes", [])
+        if len(ctx.nodes) > 1:
+            ctx.nodes.pop()
             ctx.bezier_pen["mouse_down"] = False
             ctx.bezier_pen["dragging"] = False
         else:

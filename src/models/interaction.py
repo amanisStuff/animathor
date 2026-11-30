@@ -356,7 +356,7 @@ def _sub_cubic(seg, t0, t1):
 
 
 # A razor cut breaks a curve at each crossing. With no gap the brushpath stays one
-# connected path: the crossing simply becomes a new anchor, so both new curves
+# connected path: the crossing simply becomes a new node, so both new curves
 # still share it and anything joined to the brushpath stays joined. An optional
 # gap trims a little material from each side and then the pieces are separate.
 
@@ -364,7 +364,7 @@ def _sub_cubic(seg, t0, t1):
 def _insert_cut_nodes(brushpath, cuts):
     """Split a brushpath at every cut into separately selectable curve components.
 
-    Each crossing becomes a new anchor and also starts a new component, so the
+    Each crossing becomes a new node and also starts a new component, so the
     two resulting curves can be picked individually in Curve mode. The brushpath
     itself stays one object and the halves share the node, so anything joined to
     the brushpath stays joined. Returns the modified brushpath, or ``None`` when no
@@ -396,7 +396,7 @@ def _insert_cut_nodes(brushpath, cuts):
     out = _copy_brushpath(brushpath)
     out["segs"] = new_segs
 
-    # Anchors travel with their segment. Newly created cut/split nodes become
+    # Nodes travel with their segment. Newly created cut/split nodes become
     # the start/end of the resulting curve components, so they should not be
     # forced symmetrical (endpoints of curves need not be symmetrical).
     corners = set()
@@ -705,7 +705,7 @@ def cut_brushpath_with_path(brushpath, path, samples=24, gap=0.0):
     if not cuts:
         return None
     if float(gap or 0.0) <= 0.0:
-        # No gap: keep the brushpath connected and just add anchors at the
+        # No gap: keep the brushpath connected and just add nodes at the
         # crossings, so the object never breaks apart.
         inserted = _insert_cut_nodes(brushpath, cuts)
         return [inserted] if inserted is not None else None

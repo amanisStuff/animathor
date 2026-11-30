@@ -6,7 +6,7 @@ The legacy ``arrow_end`` boolean (used by the line primitive) is still honoured
 and reported as an ``"arrow"`` end marker.
 
 Marker geometry is only meaningful on open paths: a closed path has no free
-ends, so :func:`marker_anchors` returns an empty list for it.
+ends, so :func:`marker_nodes` returns an empty list for it.
 """
 
 import math
@@ -78,7 +78,7 @@ def _pts_close(a, b, eps=_EPS):
 
 
 def brushpath_is_closed(brushpath):
-    """True when the brushpath's first and last anchors coincide."""
+    """True when the brushpath's first and last nodes coincide."""
     segs = brushpath.get("segs") if isinstance(brushpath, dict) else None
     if not segs:
         return False
@@ -96,7 +96,7 @@ def _vec(a, b):
     return dx / length, dy / length
 
 
-def marker_anchors(brushpath):
+def marker_nodes(brushpath):
     """Return ``[(end, point, ux, uy), ...]`` for open-path ends.
 
     ``ux, uy`` is the outward unit direction the marker should point along

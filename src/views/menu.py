@@ -148,9 +148,9 @@ def draw_menu_bar(screen, font, mouse_pos, menu_open, state=None):
     for key, _label, items in MENUS:
         if menu_open != key:
             continue
-        anchor = label_rects[key]
+        menu_rect = label_rects[key]
         height = sum(MENU_SEPARATOR_H if item is None else CONTROL_H for item in items)
-        drop = pygame.Rect(anchor.x, TOP_BAR_H, MENU_WIDTH, height)
+        drop = pygame.Rect(menu_rect.x, TOP_BAR_H, MENU_WIDTH, height)
         draw_card(screen, drop, radius=RADIUS_LG)
         y = drop.y
         for item in items:

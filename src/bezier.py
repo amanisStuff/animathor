@@ -227,7 +227,7 @@ def enforce_smooth_internal_joins(beziers):
     """Make handles symmetric at internal joints between adjacent segments.
 
     Least-squares fitting per segment can produce mismatched (non-mirrored)
-    handles at shared anchors. Internal joins in a traced brushpath should be
+    handles at shared nodes. Internal joins in a traced brushpath should be
     smooth/symmetric, so we average opposing handle vectors around each joint.
     """
     if len(beziers) < 2:
@@ -235,24 +235,24 @@ def enforce_smooth_internal_joins(beziers):
     segs = [list(s) for s in beziers]
     for k in range(len(segs) - 1):
         # joint between seg k (p3) and seg k+1 (p0)
-        anchor = segs[k][3]
-        segs[k + 1][0] = anchor
+        node = segs[k][3]
+        segs[k + 1][0] = node
         c2 = segs[k][2]      # incoming handle
         c1 = segs[k + 1][1]  # outgoing handle
-        # symmetric: c1 - anchor == anchor - c2
-        v_in = (anchor[0] - c2[0], anchor[1] - c2[1])
-        v_out = (c1[0] - anchor[0], c1[1] - anchor[1])
+        # symmetric: c1 - node == node - c2
+        v_in = (node[0] - c2[0], node[1] - c2[1])
+        v_out = (c1[0] - node[0], c1[1] - node[1])
         vx = (v_in[0] + v_out[0]) / 2.0
         vy = (v_in[1] + v_out[1]) / 2.0
-        segs[k][2] = (anchor[0] - vx, anchor[1] - vy)
-        segs[k + 1][1] = (anchor[0] + vx, anchor[1] + vy)
+        segs[k][2] = (node[0] - vx, node[1] - vy)
+        segs[k + 1][1] = (node[0] + vx, node[1] + vy)
     return [tuple(s) for s in segs]
 
 
 def fit_polyline_to_beziers(smoothed, simplified):
     """Fit cubic Bezier segments to smoothed brushpath, one per simplified interval.
 
-    Endpoints of each segment are the simplified anchor points; control points
+    Endpoints of each segment are the simplified node points; control points
     are least-squares fitted to the original/smoothed brushpath samples in that
     interval for a closer reproduction of the drawn brushpath.
     """
@@ -271,7 +271,7 @@ def fit_polyline_to_beziers(smoothed, simplified):
         seg_pts = smoothed[i0:i1 + 1]
         if len(seg_pts) < 2:
             seg_pts = [simplified[k], simplified[k + 1]]
-        # Ensure endpoints match anchors exactly
+        # Ensure endpoints match nodes exactly
         if seg_pts[0] != simplified[k]:
             seg_pts = [simplified[k]] + list(seg_pts[1:])
         if seg_pts[-1] != simplified[k + 1]:
@@ -292,9 +292,9 @@ def brushpath_to_beziers(points, simplify_epsilon=2.0, tension=0.0, max_points=N
     """Convert a raw brushpath to cubic Bezier curve(s).
 
     algorithm (preferred):
-      - "fit": (default) simplify to anchor points and least-squares fit control
+      - "fit": (default) simplify to node points and least-squares fit control
         points per segment to best replicate the brushpath. Respects max_points.
-      - "catmull-rom": simplify to anchor points and derive control points from
+      - "catmull-rom": simplify to node points and derive control points from
         Catmull-Rom tangents (faster heuristic, may fit less closely).
       - "single": fit one cubic Bezier curve to the whole brushpath.
 

@@ -50,7 +50,7 @@ class TestDragSessions(unittest.TestCase):
         ctx.draw_tool, ctx.bezier_pen = "brush", None
         self.assertFalse(BezierPenSession.applies(ctx))
 
-    def test_bezier_begin_places_anchor(self):
+    def test_bezier_begin_places_node(self):
         added = []
         ctx = types.SimpleNamespace(
             clamp_to_canvas=lambda p: p,
@@ -63,7 +63,7 @@ class TestDragSessions(unittest.TestCase):
             current_points=[(1, 1)],
             _bezier_last_click={"time": 0, "pos": (1e9, 1e9)},
             _bezier_pen_near_first=lambda *a: False,
-            _bezier_pen_add_anchor=lambda p: added.append(p),
+            _bezier_pen_add_node=lambda p: added.append(p),
             _bezier_pen_finish=lambda close_path=False: None,
         )
         event = types.SimpleNamespace(pos=(4, 5))

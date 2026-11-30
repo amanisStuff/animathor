@@ -324,24 +324,24 @@ def _draw_bezier_pen_preview(ctx, for_export, bezier_pen):
     if for_export or not (bezier_pen and isinstance(bezier_pen, dict)):
         return
     try:
-        anchors = list(bezier_pen.get("anchors") or [])
-        if not anchors:
+        nodes = list(bezier_pen.get("nodes") or [])
+        if not nodes:
             return
         preview_pt = bezier_pen.get("preview_pt")
-        if len(anchors) >= 2:
+        if len(nodes) >= 2:
             ctx.set_source_rgb(*EDITOR_SELECTION)
             ctx.set_line_width(EDITOR_LINE_WIDTH_BOLD)
             ctx.new_path()
-            ctx.move_to(anchors[0]["pt"][0], anchors[0]["pt"][1])
-            for i in range(len(anchors) - 1):
-                a, b = anchors[i], anchors[i + 1]
+            ctx.move_to(nodes[0]["pt"][0], nodes[0]["pt"][1])
+            for i in range(len(nodes) - 1):
+                a, b = nodes[i], nodes[i + 1]
                 p0, p3 = a["pt"], b["pt"]
                 c1 = a.get("h_out") or p0
                 c2 = b.get("h_in") or p3
                 ctx.curve_to(c1[0], c1[1], c2[0], c2[1], p3[0], p3[1])
             ctx.stroke()
         if preview_pt is not None and not bezier_pen.get("mouse_down", False):
-            last = anchors[-1]
+            last = nodes[-1]
             lp = last["pt"]
             ctx.set_source_rgba(*EDITOR_SELECTION, 0.7)
             ctx.set_line_width(EDITOR_LINE_WIDTH)
@@ -356,32 +356,32 @@ def _draw_bezier_pen_preview(ctx, for_export, bezier_pen):
                 pass
         ctx.set_source_rgba(*EDITOR_ACCENT, 0.7)
         ctx.set_line_width(EDITOR_LINE_WIDTH_SUBTLE)
-        for a in anchors:
+        for a in nodes:
             pt = a["pt"]
             for hk in ("h_in", "h_out"):
                 hp = a.get(hk) or pt
                 if abs(hp[0] - pt[0]) > 0.5 or abs(hp[1] - pt[1]) > 0.5:
                     ctx.new_path(); ctx.move_to(pt[0], pt[1]); ctx.line_to(hp[0], hp[1]); ctx.stroke()
-        for a in anchors:
+        for a in nodes:
             pt = a["pt"]
             for hk in ("h_in", "h_out"):
                 hp = a.get(hk) or pt
                 if abs(hp[0] - pt[0]) > 0.5 or abs(hp[1] - pt[1]) > 0.5:
                     ctx.set_source_rgb(*EDITOR_HANDLE_FILL); ctx.arc(hp[0], hp[1], EDITOR_HANDLE_HALF, 0, 2 * math.pi); ctx.fill()
                     ctx.set_source_rgb(*EDITOR_ACCENT); ctx.set_line_width(EDITOR_LINE_WIDTH); ctx.arc(hp[0], hp[1], EDITOR_HANDLE_HALF, 0, 2 * math.pi); ctx.stroke()
-        for idx, a in enumerate(anchors):
+        for idx, a in enumerate(nodes):
             pt = a["pt"]; s = EDITOR_HANDLE_HALF + 1
             ctx.set_source_rgb(*EDITOR_HANDLE_FILL); ctx.rectangle(pt[0] - s, pt[1] - s, 2 * s, 2 * s); ctx.fill_preserve()
-            ctx.set_source_rgb(*(EDITOR_ACCENT if idx == len(anchors) - 1 else EDITOR_SELECTION))
-            ctx.set_line_width(EDITOR_LINE_WIDTH_BOLD if idx == len(anchors) - 1 else EDITOR_LINE_WIDTH)
+            ctx.set_source_rgb(*(EDITOR_ACCENT if idx == len(nodes) - 1 else EDITOR_SELECTION))
+            ctx.set_line_width(EDITOR_LINE_WIDTH_BOLD if idx == len(nodes) - 1 else EDITOR_LINE_WIDTH)
             ctx.stroke()
         if preview_pt is not None and not bezier_pen.get("mouse_down", False):
             px, py = preview_pt; s = EDITOR_HANDLE_HALF
             ctx.set_source_rgba(*EDITOR_HANDLE_FILL, 0.8); ctx.rectangle(px - s, py - s, 2 * s, 2 * s); ctx.fill_preserve()
             ctx.set_source_rgba(*EDITOR_SELECTION, 0.8); ctx.set_line_width(EDITOR_LINE_WIDTH); ctx.stroke()
-        if len(anchors) >= 3 and preview_pt is not None and not bezier_pen.get("mouse_down", False):
+        if len(nodes) >= 3 and preview_pt is not None and not bezier_pen.get("mouse_down", False):
             try:
-                fp = anchors[0]["pt"]
+                fp = nodes[0]["pt"]
                 if math.hypot(preview_pt[0] - fp[0], preview_pt[1] - fp[1]) <= 10.0:
                     ctx.set_source_rgba(*EDITOR_ACCENT, 0.25); ctx.arc(fp[0], fp[1], EDITOR_SNAP_RADIUS, 0, 2 * math.pi); ctx.fill()
                     ctx.set_source_rgb(*EDITOR_ACCENT); ctx.set_line_width(EDITOR_LINE_WIDTH_BOLD); ctx.arc(fp[0], fp[1], EDITOR_SNAP_RADIUS, 0, 2 * math.pi); ctx.stroke()

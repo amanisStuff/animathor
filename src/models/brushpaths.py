@@ -200,7 +200,7 @@ def new_brushpath(segs, stroke_color=(0.1, 0.1, 0.15), stroke_width=3.0, fill_co
         "stroke_color": stroke_color,
         "stroke_width": float(stroke_width),
         "fill_color": fill_color,
-        # Anchors where two *brushpaths* were joined (merge/closure). These are corners.
+        # Nodes where two *brushpaths* were joined (joining/closure). These are corners.
         # Internal joins inside one drawn brushpath remain smooth (symmetric handles).
         "corner_nodes": set(corner_nodes or ()),
         "algorithm": algorithm or "fit",
@@ -418,7 +418,7 @@ def _point_width_key(seg_i, node_name):
     return f"{int(seg_i)}:{node_name}"
 
 def get_point_width(brushpath, seg_i, node_name):
-    """Width at an anchor point (p0/p3). Returns float or None if not set."""
+    """Width at a node (p0/p3). Returns float or None if not set."""
     if not isinstance(brushpath, dict):
         return None
     pw = brushpath.get("point_widths") or {}
@@ -431,7 +431,7 @@ def get_point_width(brushpath, seg_i, node_name):
             return float(pw[k])
         except Exception:
             return None
-    # shared anchor: p3 of seg_i-1 == p0 of seg_i
+    # shared node: p3 of seg_i-1 == p0 of seg_i
     segs = segs_of(brushpath)
     if node_name == "p0" and seg_i > 0:
         k2 = _point_width_key(seg_i - 1, "p3")
@@ -487,7 +487,7 @@ def _width_profile_factor(profile, t):
 
 
 def apply_width_profile(brushpath, profile, base_width=None):
-    """Apply a variable-width profile to ``brushpath`` using per-anchor point widths.
+    """Apply a variable-width profile to ``brushpath`` using per-node widths.
 
     Returns a shallow-copied brushpath for dict brushpaths. ``uniform`` clears
     ``point_widths``. Other profiles set widths along the path from start to end.
@@ -512,15 +512,15 @@ def apply_width_profile(brushpath, profile, base_width=None):
         return out
 
     n = len(segs)
-    # Anchor positions along path in drawing order: p0 of each seg, then p3 of last.
-    anchors = [(i, "p0") for i in range(n)] + [(n - 1, "p3")]
-    m = len(anchors)
+    # Node positions along path in drawing order: p0 of each seg, then p3 of last.
+    nodes = [(i, "p0") for i in range(n)] + [(n - 1, "p3")]
+    m = len(nodes)
     if m <= 1:
         out.pop("point_widths", None)
         out["width_profile"] = profile
         return out
     pw = {}
-    for idx, (seg_i, an) in enumerate(anchors):
+    for idx, (seg_i, an) in enumerate(nodes):
         t = idx / (m - 1)
         w = max(0.5, base_width * _width_profile_factor(profile, t))
         for k in _point_width_keys_for(seg_i, an, segs):
@@ -531,7 +531,7 @@ def apply_width_profile(brushpath, profile, base_width=None):
 
 
 def _point_width_keys_for(seg_i, node_name, segs):
-    """Key strings that represent the same physical anchor as (seg_i, node_name)."""
+    """Key strings that represent the same physical node as (seg_i, node_name)."""
     keys = {_point_width_key(seg_i, node_name)}
     n = len(segs) if segs else 0
     if node_name == "p0" and seg_i > 0:
@@ -546,7 +546,7 @@ def _point_width_keys_for(seg_i, node_name, segs):
     return keys
 
 def set_point_width(brushpath, seg_i, node_name, width):
-    """Set width at an anchor point and sync shared/closed anchors."""
+    """Set width at a node and sync shared/closed nodes."""
     if not isinstance(brushpath, dict):
         return
     segs = segs_of(brushpath)
@@ -641,7 +641,7 @@ def redraw_brushpath_component(brushpath, comp_index, drawn_points):
         elif si >= s1:
             new_corners.add((si + delta, name))
         else:
-            # Anchors inside the replaced range: keep only boundary corners.
+            # Nodes inside the replaced range: keep only boundary corners.
             if si == s0 and name == "p0" and start_corner:
                 new_corners.add((s0, "p0"))
             elif si == s1 - 1 and name == "p3" and end_corner:
@@ -672,11 +672,11 @@ def _is_closed_segs(segs, eps=6.0):
     return _pts_close(segs[0][0], segs[-1][3], eps)
 
 def is_corner_node(brushpath, seg_index, point_name):
-    """Return True if this anchor is a corner (join between two drawn brushpaths).
+    """Return True if this node is a corner (join between two drawn brushpaths).
 
     Rule:
     - Points where two brushpaths were joined/closed are corners (independent handles).
-    - Remaining anchors (smooth joins inside a brushpath) are symmetric (mirrored handles).
+    - Remaining nodes (smooth joins inside a brushpath) are symmetric (mirrored handles).
     """
     segs = segs_of(brushpath)
     if not segs:
@@ -818,8 +818,8 @@ def mirror_brushpath(brushpath, cx, cy, axis="h"):
         return out
     return moved
 
-def _anchor_handle_slots(seg_list, seg_index, node_name, closed):
-    """Slots [(seg_index, 'c1'|'c2')] for handles attached to an anchor."""
+def _node_handle_slots(seg_list, seg_index, node_name, closed):
+    """Slots [(seg_index, 'c1'|'c2')] for handles attached to a node."""
     n = len(seg_list)
     slots = []
     if node_name == "p0":
@@ -849,15 +849,15 @@ def set_brushpath_point(brushpath, seg_index, point_name, new_pos):
     n = len(seg_list)
 
     if point_name in ("p0", "p3"):
-        # Anchor moved: handles attached to this anchor follow it.
+        # Node moved: handles attached to this node follow it.
         dx = new_pt[0] - old_pt[0]
         dy = new_pt[1] - old_pt[1]
-        for si, hname in _anchor_handle_slots(seg_list, seg_index, point_name, closed):
+        for si, hname in _node_handle_slots(seg_list, seg_index, point_name, closed):
             hj = 1 if hname == "c1" else 2
             h = seg_list[si][hj]
             seg_list[si][hj] = (h[0] + dx, h[1] + dy)
 
-        # Keep adjacent segment anchors joined
+        # Keep adjacent segment nodes joined
         if point_name == "p3" and seg_index + 1 < n:
             seg_list[seg_index + 1][0] = new_pt
         elif point_name == "p0" and seg_index > 0:
@@ -867,10 +867,10 @@ def set_brushpath_point(brushpath, seg_index, point_name, new_pos):
         elif point_name == "p3" and seg_index == n - 1 and closed and n > 1:
             seg_list[0][0] = new_pt
 
-        # Symmetric anchors keep their two handles mirrored across the anchor.
-        # Corner anchors (joins between drawn brushpaths) keep independent handles.
+        # Symmetric nodes keep their two handles mirrored across the node.
+        # Corner nodes (joins between drawn brushpaths) keep independent handles.
         if not is_corner_node(brushpath, seg_index, point_name):
-            slots = _anchor_handle_slots(seg_list, seg_index, point_name, closed)
+            slots = _node_handle_slots(seg_list, seg_index, point_name, closed)
             if len(slots) >= 2:
                 (s1, h1), (s2, h2) = slots[0], slots[1]
                 j1 = 1 if h1 == "c1" else 2
@@ -878,18 +878,18 @@ def set_brushpath_point(brushpath, seg_index, point_name, new_pos):
                 seg_list[s2][j2] = _mirror_handle(new_pt, seg_list[s1][j1])
 
     elif point_name in ("c1", "c2"):
-        # Handle moved. For symmetric anchors, mirror the opposite handle.
+        # Handle moved. For symmetric nodes, mirror the opposite handle.
         node_name = "p0" if point_name == "c1" else "p3"
-        anchor = tuple(seg_list[seg_index][0 if node_name == "p0" else 3])
-        anchor = (float(anchor[0]), float(anchor[1]))
+        node = tuple(seg_list[seg_index][0 if node_name == "p0" else 3])
+        node = (float(node[0]), float(node[1]))
         if not is_corner_node(brushpath, seg_index, node_name):
-            slots = _anchor_handle_slots(seg_list, seg_index, node_name, closed)
+            slots = _node_handle_slots(seg_list, seg_index, node_name, closed)
             my = (seg_index, point_name)
             for si, hname in slots:
                 if (si, hname) == my:
                     continue
                 hj = 1 if hname == "c1" else 2
-                seg_list[si][hj] = _mirror_handle(anchor, new_pt)
+                seg_list[si][hj] = _mirror_handle(node, new_pt)
                 break
 
     new_segs = [tuple(s) for s in seg_list]
@@ -995,7 +995,7 @@ def _cut_ends(brushpath):
 def close_shape_if_needed(brushpath, eps=6.0):
     """If a path's endpoints are within eps, make them exactly identical.
 
-    Closing a path joins the two ends, so the closure anchor is marked as a corner.
+    Closing a path joins the two ends, so the closure node is marked as a corner.
     Razor-cut ends are left open: closing them would undo the cut.
     """
     if _cut_ends(brushpath):
@@ -1048,18 +1048,18 @@ def join_brushpaths(brushpaths, eps=6.0):
                     continue
                 b_start, b_end = b_segs[0][0], b_segs[-1][3]
                 ca, cb = _cut_ends(a), _cut_ends(b)
-                merged = None
-                merged_comps = None
-                merged_ends = None
+                joined = None
+                joined_comps = None
+                joined_ends = None
                 if "end" not in ca and "start" not in cb and _pts_close(a_end, b_start, eps):
                     # A followed by B
                     b2 = list(b_segs)
                     b2[0] = (a_end, b2[0][1], b2[0][2], b2[0][3])
                     na = len(a_segs)
                     corners = _corners(a) | _shift_corners(_corners(b), na) | {(na - 1, "p3"), (na, "p0")}
-                    merged = _set_corners(_with_segs(a, list(a_segs) + b2), corners)
-                    merged_comps = _brushpath_components(a) + _brushpath_components(b)
-                    merged_ends = {"start": ca.get("start"), "end": cb.get("end")}
+                    joined = _set_corners(_with_segs(a, list(a_segs) + b2), corners)
+                    joined_comps = _brushpath_components(a) + _brushpath_components(b)
+                    joined_ends = {"start": ca.get("start"), "end": cb.get("end")}
                 elif "end" not in ca and "end" not in cb and _pts_close(a_end, b_end, eps):
                     # A followed by reversed B
                     rb = reverse_brushpath(b)
@@ -1067,18 +1067,18 @@ def join_brushpaths(brushpaths, eps=6.0):
                     rb_segs[0] = (a_end, rb_segs[0][1], rb_segs[0][2], rb_segs[0][3])
                     na = len(a_segs)
                     corners = _corners(a) | _shift_corners(_corners(rb), na) | {(na - 1, "p3"), (na, "p0")}
-                    merged = _set_corners(_with_segs(a, list(a_segs) + rb_segs), corners)
-                    merged_comps = _brushpath_components(a) + _brushpath_components(rb)
-                    merged_ends = {"start": ca.get("start"), "end": cb.get("start")}
+                    joined = _set_corners(_with_segs(a, list(a_segs) + rb_segs), corners)
+                    joined_comps = _brushpath_components(a) + _brushpath_components(rb)
+                    joined_ends = {"start": ca.get("start"), "end": cb.get("start")}
                 elif "start" not in ca and "end" not in cb and _pts_close(a_start, b_end, eps):
                     # B followed by A
                     a2 = list(a_segs)
                     a2[0] = (b_end, a2[0][1], a2[0][2], a2[0][3])
                     nb = len(b_segs)
                     corners = _corners(b) | _shift_corners(_corners(a), nb) | {(nb - 1, "p3"), (nb, "p0")}
-                    merged = _set_corners(_with_segs(b, list(b_segs) + a2), corners)
-                    merged_comps = _brushpath_components(b) + _brushpath_components(a)
-                    merged_ends = {"start": cb.get("start"), "end": ca.get("end")}
+                    joined = _set_corners(_with_segs(b, list(b_segs) + a2), corners)
+                    joined_comps = _brushpath_components(b) + _brushpath_components(a)
+                    joined_ends = {"start": cb.get("start"), "end": ca.get("end")}
                 elif "start" not in ca and "start" not in cb and _pts_close(a_start, b_start, eps):
                     # Reversed B followed by A
                     rb = reverse_brushpath(b)
@@ -1087,21 +1087,21 @@ def join_brushpaths(brushpaths, eps=6.0):
                     a2[0] = (rb_segs[-1][3], a2[0][1], a2[0][2], a2[0][3])
                     nb = len(rb_segs)
                     corners = _corners(rb) | _shift_corners(_corners(a), nb) | {(nb - 1, "p3"), (nb, "p0")}
-                    merged = _set_corners(_with_segs(rb, rb_segs + a2), corners)
-                    merged_comps = _brushpath_components(rb) + _brushpath_components(a)
-                    merged_ends = {"start": cb.get("end"), "end": ca.get("end")}
-                if merged is not None:
-                    if isinstance(merged, dict) and merged_comps is not None:
-                        merged["components"] = merged_comps
-                        # hidden segs offsets across merges are complex; reset for safety
-                        merged["hidden_segs"] = set()
-                    if isinstance(merged, dict):
-                        ends = {k: v for k, v in (merged_ends or {}).items() if v}
+                    joined = _set_corners(_with_segs(rb, rb_segs + a2), corners)
+                    joined_comps = _brushpath_components(rb) + _brushpath_components(a)
+                    joined_ends = {"start": cb.get("end"), "end": ca.get("end")}
+                if joined is not None:
+                    if isinstance(joined, dict) and joined_comps is not None:
+                        joined["components"] = joined_comps
+                        # hidden segs offsets across joins are complex; reset for safety
+                        joined["hidden_segs"] = set()
+                    if isinstance(joined, dict):
+                        ends = {k: v for k, v in (joined_ends or {}).items() if v}
                         if ends:
-                            merged["cut_ends"] = ends
+                            joined["cut_ends"] = ends
                         else:
-                            merged.pop("cut_ends", None)
-                    paths[i] = close_shape_if_needed(merged, eps=eps)
+                            joined.pop("cut_ends", None)
+                    paths[i] = close_shape_if_needed(joined, eps=eps)
                     paths.pop(j)
                     changed = True
                     break
@@ -1123,13 +1123,13 @@ def _brushpath_has_distortion(brushpath):
 
 
 def join_components_in_brushpath(brushpath, comp_indices):
-    """Merge consecutive selected components of *brushpath* into single components.
+    """Join consecutive selected components of *brushpath* into single components.
 
     *comp_indices* is an iterable of component indices to join. Only runs of
-    consecutive indices in component order are merged (e.g. selecting 0,1,3 joins
+    consecutive indices in component order are joined (e.g. selecting 0,1,3 joins
     0+1 but leaves 3 alone). Returns ``(new_brushpath, index_map)`` where
     ``index_map[old_i]`` is the component index in the returned brushpath. If
-    nothing can be merged, returns ``(brushpath, None)``.
+    nothing can be joined, returns ``(brushpath, None)``.
     """
     if not isinstance(brushpath, dict):
         return brushpath, None
@@ -1140,7 +1140,7 @@ def join_components_in_brushpath(brushpath, comp_indices):
         return brushpath, None
     wanted_set = set(wanted)
 
-    # Build contiguous runs that should be merged.
+    # Build contiguous runs that should be joined.
     runs = []
     i = 0
     while i < n:
@@ -1175,9 +1175,9 @@ def join_components_in_brushpath(brushpath, comp_indices):
             global_offset += len(segs_k)
             new_comps.append(comps[s])
             continue
-        # Merge components s..e-1.
-        merged = dict(comps[s])
-        merged_segs = []
+        # Join components s..e-1.
+        joined = dict(comps[s])
+        joined_segs = []
         run_local_offset = 0
         for k in range(s, e):
             c = comps[k]
@@ -1188,19 +1188,19 @@ def join_components_in_brushpath(brushpath, comp_indices):
                     a, b = ranges[k]
                     segs_k = list(segs_of(brushpath))[a:b]
             segs_k = list(segs_k)
-            if merged_segs and segs_k:
-                # Junction between previous and this component inside the merged run.
+            if joined_segs and segs_k:
+                # Junction between previous and this component inside the joined run.
                 join_junction_seg_indices.add(global_offset + run_local_offset - 1)
-            merged_segs.extend(segs_k)
+            joined_segs.extend(segs_k)
             run_local_offset += len(segs_k)
-        merged["segs"] = merged_segs
+        joined["segs"] = joined_segs
         # A joined curve is a new structural unit; raw points from pre-split
         # pieces were cleared on split and can't represent the whole.
-        merged["raw_points"] = []
+        joined["raw_points"] = []
         new_idx = len(new_comps)
         for k in range(s, e):
             index_map[k] = new_idx
-        new_comps.append(merged)
+        new_comps.append(joined)
         global_offset += run_local_offset
 
     out = _copy_brushpath(brushpath)
@@ -1223,11 +1223,11 @@ def join_components_in_brushpath(brushpath, comp_indices):
         # Junction between seg i (p3/c2) and seg i+1 (p0/c1).
         corners.discard((i, "p3"))
         corners.discard((i + 1, "p0"))
-        anchor = segs_list[i][3]
+        node = segs_list[i][3]
         # Keep left outgoing handle, mirror it to the right incoming handle.
-        segs_list[i + 1][1] = _mirror_handle(anchor, segs_list[i][2])
-        segs_list[i + 1][0] = anchor
-        segs_list[i][3] = anchor
+        segs_list[i + 1][1] = _mirror_handle(node, segs_list[i][2])
+        segs_list[i + 1][0] = node
+        segs_list[i][3] = node
     if join_junction_seg_indices:
         out["segs"] = [tuple(s) for s in segs_list]
         # keep component segs consistent
@@ -1240,17 +1240,17 @@ def join_components_in_brushpath(brushpath, comp_indices):
         out = _set_corners(out, corners)
     # Structural change: clear hidden segs for safety (consistent with redraw).
     out["hidden_segs"] = set()
-    # Point widths are keyed by segment indices; after a structural merge of
+    # Node widths are keyed by segment indices; after a structural join of
     # components the global seg layout is unchanged, so keep them as-is.
     return out, index_map
 
 
 # ---------------------------------------------------------------------------
-# Path editing commands (close/open, anchor conversion, add/delete anchor)
+# Path editing commands (close/open, node conversion, add/delete node)
 # ---------------------------------------------------------------------------
 
-def _mirror_anchor(anchor, handle):
-    return (2.0 * anchor[0] - handle[0], 2.0 * anchor[1] - handle[1])
+def _mirror_node(node, handle):
+    return (2.0 * node[0] - handle[0], 2.0 * node[1] - handle[1])
 
 
 def set_path_closed(brushpath, closed=True):
@@ -1306,10 +1306,10 @@ def set_path_closed(brushpath, closed=True):
 
 
 def set_node_smooth(brushpath, seg_index, node_name, smooth=True):
-    """Convert an anchor between smooth (mirrored handles) and corner.
+    """Convert a node between smooth (mirrored handles) and corner.
 
-    ``node_name`` is ``"p0"`` or ``"p3"``. Smooth anchors have symmetric
-    handles; corner anchors keep independent handles and are recorded in
+    ``node_name`` is ``"p0"`` or ``"p3"``. Smooth nodes have symmetric
+    handles; corner nodes keep independent handles and are recorded in
     ``corner_nodes`` so dragging one handle never moves the other.
     """
     segs = segs_of(brushpath)
@@ -1322,13 +1322,13 @@ def set_node_smooth(brushpath, seg_index, node_name, smooth=True):
 
     if smooth:
         corners.discard(key)
-        slots = _anchor_handle_slots(seg_list, seg_index, node_name, closed)
+        slots = _node_handle_slots(seg_list, seg_index, node_name, closed)
         if len(slots) >= 2:
-            anchor = tuple(float(v) for v in seg_list[seg_index][0 if node_name == "p0" else 3])
+            node = tuple(float(v) for v in seg_list[seg_index][0 if node_name == "p0" else 3])
             (s1, h1), (s2, h2) = slots[0], slots[1]
             j1 = 1 if h1 == "c1" else 2
             j2 = 1 if h2 == "c1" else 2
-            seg_list[s2][j2] = _mirror_anchor(anchor, seg_list[s1][j1])
+            seg_list[s2][j2] = _mirror_node(node, seg_list[s1][j1])
     else:
         corners.add(key)
 
@@ -1338,8 +1338,8 @@ def set_node_smooth(brushpath, seg_index, node_name, smooth=True):
     return out
 
 
-def add_anchor_at(brushpath, seg_index, t=0.5):
-    """Insert a new anchor at parameter ``t`` along a segment (De Casteljau)."""
+def add_node_at(brushpath, seg_index, t=0.5):
+    """Insert a new node at parameter ``t`` along a segment (De Casteljau)."""
     segs = segs_of(brushpath)
     if not (0 <= seg_index < len(segs)):
         return brushpath
@@ -1381,8 +1381,8 @@ def add_anchor_at(brushpath, seg_index, t=0.5):
     return out
 
 
-def delete_anchor(brushpath, seg_index, node_name="p0"):
-    """Delete an anchor, merging the two adjacent curves into one."""
+def delete_node(brushpath, seg_index, node_name="p0"):
+    """Delete a node, joining the two adjacent pieces into one."""
     segs = segs_of(brushpath)
     n = len(segs)
     if n < 2 or not (0 <= seg_index < n) or node_name not in ("p0", "p3"):
@@ -1414,7 +1414,7 @@ def delete_anchor(brushpath, seg_index, node_name="p0"):
                 corners.add((remove - 1, "p3"))
             continue
         if i == remove - 1 and name == "p3" and interior:
-            continue  # same physical anchor as (remove, "p0")
+            continue  # same physical node as (remove, "p0")
         corners.add((i - 1, name) if i > remove else (i, name))
     hidden = {i - 1 if i > remove else i
               for i in (brushpath.get("hidden_segs", ()) if isinstance(brushpath, dict) else ())

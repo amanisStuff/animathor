@@ -242,7 +242,7 @@ def bezier_preview_drag_move(ctx, event):
             cpos = ctx.snap_world(cpos)
             ctx._bezier_pen_update_drag(cpos)
         else:
-            # Preview next anchor position with object snap.
+            # Preview next node position with object snap.
             sp = ctx.draw_snap_point(cpos, ctx.brushpaths, ctx.snap_radius(), shift_held)
             pos = ctx.snap_world(sp if sp is not None else cpos)
             ctx.bezier_pen["preview_pt"] = pos

@@ -366,22 +366,22 @@ def _face_containing_point(nodes, edges, point):
     return candidates[0][1]
 
 
-def _fit_face_beziers(dense, anchors):
-    """Fit a closed chain of cubic Beziers through `anchors` to `dense` samples.
+def _fit_face_beziers(dense, vertices):
+    """Fit a closed chain of cubic Beziers through `vertices` to `dense` samples.
 
     This is deliberately NOT brushpath_to_beziers: that helper smooths the input
     and forces smooth internal joins, which rounds off the intersection
-    points. Here each anchor is a hard corner and each span is fitted only to
-    the original curve samples between its two anchors, so the fill boundary
+    points. Here each vertex is a hard corner and each span is fitted only to
+    the original curve samples between its two vertices, so the fill boundary
     stays exactly on the source curves and the corners stay sharp.
     """
-    n = len(anchors)
+    n = len(vertices)
     if n < 3 or len(dense) < 3:
         return None
-    # Anchors are an ordered subsequence of dense (RDP returns input points).
+    # Vertices are an ordered subsequence of dense (RDP returns input points).
     idxs = []
     j = 0
-    for a in anchors:
+    for a in vertices:
         while j < len(dense) and _dist(dense[j], a) > 1e-6:
             j += 1
         if j >= len(dense):
@@ -400,7 +400,7 @@ def _fit_face_beziers(dense, anchors):
         else:
             run = dense[i0:] + dense[:i1 + 1]
         if len(run) < 2:
-            run = [anchors[k], anchors[(k + 1) % n]]
+            run = [vertices[k], vertices[(k + 1) % n]]
         fitted = fit_single_cubic_bezier(run)
         if not fitted:
             return None
@@ -460,7 +460,7 @@ def _cubic_fit_error(points, cubic):
 def _fit_face_beziers_adaptive(dense, tol, max_segs=64, forced_indices=None):
     """Fit a minimal chain of cubic Beziers to the closed `dense` outline.
 
-    RDP measures *straight-line* error, so it selects several anchors per
+    RDP measures *straight-line* error, so it selects several vertices per
     smooth curve even though a single cubic reproduces that curve exactly.
     Here we fit one cubic to a span and only subdivide at the worst-deviation
     point when the actual cubic-fit error exceeds `tol`. Smooth spans collapse

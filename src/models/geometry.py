@@ -1128,7 +1128,7 @@ def _sample_cubic(p0, c1, c2, p3, n=24):
     return [_cubic_point(p0, c1, c2, p3, i / n) for i in range(n + 1)]
 
 def _brushpath_outline_points(brushpath, samples_per_seg=24):
-    """Points on the visible curve/lines (anchors + sampled curve). Excludes control handles."""
+    """Points on the visible curve/lines (nodes + sampled curve). Excludes inner controls."""
     segs = segs_of(brushpath)
     pts = []
     for i, (p0, c1, c2, p3) in enumerate(segs):
@@ -1140,8 +1140,8 @@ def _brushpath_outline_points(brushpath, samples_per_seg=24):
         pts.append(p0); pts.append(p3)
     return pts
 
-def _mirror_handle(anchor, handle):
-    return (2 * anchor[0] - handle[0], 2 * anchor[1] - handle[1])
+def _mirror_handle(node, handle):
+    return (2 * node[0] - handle[0], 2 * node[1] - handle[1])
 
 def apply_affine(pt, cx, cy, ca, sa, sx, sy):
     """Apply scale (sx,sy) then rotate (ca,sa) around (cx,cy)."""
@@ -1552,7 +1552,7 @@ def _bbox_local_point(bbox, pos):
     return (lx, ly, cx, cy, hw, hh, ang)
 
 def bbox_handle_anchor_local(handle, bbox):
-    """Opposite/fixed local anchor for a scale handle (Inkscape-like)."""
+    """Opposite/fixed local point for a scale handle (Inkscape-like)."""
     if bbox is None:
         return (0.0, 0.0)
     if isinstance(bbox, dict) and "angle" in bbox:
@@ -1560,12 +1560,12 @@ def bbox_handle_anchor_local(handle, bbox):
     else:
         x1, y1, x2, y2 = bbox
         hw, hh = (x2 - x1) / 2.0, (y2 - y1) / 2.0
-    anchors = {
+    fixed_points = {
         "nw": (hw, hh), "n": (0, hh), "ne": (-hw, hh),
         "e": (-hw, 0), "se": (-hw, -hh), "s": (0, -hh),
         "sw": (hw, -hh), "w": (hw, 0),
     }
-    return anchors.get(handle, (0.0, 0.0))
+    return fixed_points.get(handle, (0.0, 0.0))
 
 def hit_test_bbox_handle(bbox, pos, radius=8.0, mode="scale"):
     if bbox is None:

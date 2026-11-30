@@ -140,7 +140,7 @@ def compute_hover_snap(frame_locals=None):
         elif tool_mode == "draw":
             if draw_tool == "brush" and draw_shape == "pen" and bezier_pen is not None:
                 if not bezier_pen.get("mouse_down", False):
-                    extras = [bezier_pen["anchors"][0]["pt"]] if (bezier_pen.get("anchors") and len(bezier_pen["anchors"]) >= 3) else None
+                    extras = [bezier_pen["nodes"][0]["pt"]] if (bezier_pen.get("nodes") and len(bezier_pen["nodes"]) >= 3) else None
                     shift_held = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
                     hover_snap, hover_snap_kind = draw_snap_info(cpos, brushpaths, snap_radius(), shift_held, extra_points=extras)
                 else:

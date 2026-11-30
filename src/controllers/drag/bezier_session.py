@@ -18,7 +18,7 @@ class BezierPenSession(DragSession):
 
     def begin(self, ctx, event):
         """Own Bezier pen pointer-down: snap, double-click/close detection,
-        anchor placement or handle-drag setup (moved from tools/draw_mode)."""
+        node placement or inner-control drag setup (moved from tools/draw_mode)."""
         cpos = ctx.clamp_to_canvas(event.pos)
         shift_held = bool(pygame.key.get_mods() & pygame.KMOD_SHIFT)
         pos = ctx.draw_snap_point(cpos, ctx.brushpaths, ctx.snap_radius(), shift_held)
@@ -36,18 +36,18 @@ class BezierPenSession(DragSession):
         )
         if (ctx.bezier_pen and ctx._bezier_pen_near_first(
                 pos, max(10.0, float(ctx.snap_radius() or 0)))
-                and len(ctx.bezier_pen.get("anchors", [])) >= 3):
-            # Close path: drag on first anchor adjusts handles; finalize on mouseup.
-            first = ctx.bezier_pen["anchors"][0]
+                and len(ctx.bezier_pen.get("nodes", [])) >= 3):
+            # Close path: drag on first node adjusts inner controls; finalize on mouseup.
+            first = ctx.bezier_pen["nodes"][0]
             ctx.bezier_pen["mouse_down"] = True
             ctx.bezier_pen["dragging"] = True
             ctx.bezier_pen["dragging_first"] = True
             ctx.bezier_pen["down_pos"] = first["pt"]
             ctx.bezier_pen["preview_pt"] = pos
-        elif is_double and ctx.bezier_pen and len(ctx.bezier_pen.get("anchors", [])) >= 2:
+        elif is_double and ctx.bezier_pen and len(ctx.bezier_pen.get("nodes", [])) >= 2:
             ctx._bezier_pen_finish(close_path=False)
         else:
-            ctx._bezier_pen_add_anchor(pos)
+            ctx._bezier_pen_add_node(pos)
         ctx._bezier_last_click["time"] = now
         ctx._bezier_last_click["pos"] = pos
         ctx.drawing = False

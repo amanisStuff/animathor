@@ -177,9 +177,9 @@ def draw_marker_dropdown(screen, fonts, mouse_pos, state):
         state["marker_dropdown_rect"] = pygame.Rect(0, 0, 0, 0)
         state["marker_dropdown_item_rects"] = {}
         return
-    anchor_key = "marker_start_rect" if which == "start" else "marker_end_rect"
-    anchor = state.get(anchor_key)
-    if not isinstance(anchor, pygame.Rect) or anchor.w <= 0:
+    host_key = "marker_start_rect" if which == "start" else "marker_end_rect"
+    host_rect = state.get(host_key)
+    if not isinstance(host_rect, pygame.Rect) or host_rect.w <= 0:
         state["marker_dropdown_rect"] = pygame.Rect(0, 0, 0, 0)
         state["marker_dropdown_item_rects"] = {}
         return
@@ -201,7 +201,7 @@ def draw_marker_dropdown(screen, fonts, mouse_pos, state):
     pad = SPACE_SM
     item_h = CONTROL_H - 2
     item_pitch = item_h + MIN_ELEMENT_SPACING
-    w = max(160, anchor.w)
+    w = max(160, host_rect.w)
     h = pad * 2 + 22 + len(MARKER_TYPES) * item_pitch - MIN_ELEMENT_SPACING
     occupied = {
         key: rect for key, rect in visible_rects_from_state(state).items()
@@ -223,14 +223,14 @@ def draw_marker_dropdown(screen, fonts, mouse_pos, state):
         return True
 
     candidates = (
-        (anchor.x, anchor.bottom + MIN_ELEMENT_SPACING),
-        (anchor.x, anchor.y - h - MIN_ELEMENT_SPACING),
-        (anchor.x - w - MIN_ELEMENT_SPACING, anchor.y),
-        (anchor.x - w - MIN_ELEMENT_SPACING, anchor.y - h - MIN_ELEMENT_SPACING),
+        (host_rect.x, host_rect.bottom + MIN_ELEMENT_SPACING),
+        (host_rect.x, host_rect.y - h - MIN_ELEMENT_SPACING),
+        (host_rect.x - w - MIN_ELEMENT_SPACING, host_rect.y),
+        (host_rect.x - w - MIN_ELEMENT_SPACING, host_rect.y - h - MIN_ELEMENT_SPACING),
     )
     x, y = next(
         ((cx, cy) for cx, cy in candidates if _clear(pygame.Rect(cx, cy, w, h))),
-        (anchor.x, min(anchor.bottom + MIN_ELEMENT_SPACING, cfg.HEIGHT - h - 4)),
+        (host_rect.x, min(host_rect.bottom + MIN_ELEMENT_SPACING, cfg.HEIGHT - h - 4)),
     )
     card = pygame.Rect(x, y, w, h)
     state["marker_dropdown_rect"] = card

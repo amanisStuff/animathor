@@ -206,6 +206,7 @@ Final verification was recorded in `docs/TEST_STATUS.md`. The full suite, UI spa
 - All canonical glossary terms for decided concepts are used in domain code, UI text and the authoritative docs. Open concepts retain their existing names and are not guessed.
 - Retired aliases are gone from domain code and authoritative docs except the explicit renderer/SVG, historical-doc, quoted-history and migration allowlists; compatibility shims and shadow keys remain for persistence support.
 - **Brushpath and stroke are distinct (2026-11-30):** the geometry is always a **brushpath**; the colour + thickness it carries are its **stroke** (`stroke_color`, `stroke_width`). `stroke` is never used for the geometry, and `brushpath_color`/`brushpath_width` survive only as legacy persisted keys.
+- **The on-curve dot is a node (2026-11-30):** the `anchor` → **node** sweep is complete in domain code, UI text and tests. Only the non-domain identifiers `shape_menu_anchor`, `bbox_handle_anchor_local` and the legacy persisted key `corner_anchors` keep the word, and the joining action no longer uses "merge".
 - Every blocked item B-01–B-13 is formally deferred in §4 and `docs/RENAME_BACKLOG.md`; owners and review dates are still TBD because none were supplied.
 - Old and new documents round-trip correctly, including legacy keys, nested symbol definitions, polar inner controls and both style type values.
 - One user action produces one undo step for drawing, dragging and Bake styles.

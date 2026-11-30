@@ -163,7 +163,7 @@ def apply_brushpath_style(ctx, brushpath, width=3.0):
 
 
 def _draw_variable_width_segments(ctx, brushpath, seg_indices, base_color=None):
-    """Draw selected segments with variable width (e.g. per-point endpoint widths)."""
+    """Draw selected segments with variable width (e.g. per-node endpoint widths)."""
     segs = segs_of(brushpath)
     if not seg_indices:
         return
@@ -312,7 +312,7 @@ def _is_fill_pattern(fill):
 def _make_pattern_pattern(brushpath, pat):
     """Build a repeating Cairo surface pattern for a ``fill_pattern`` dict.
 
-    The tile is drawn in device-independent pixels and anchored to the shape's
+    The tile is drawn in device-independent pixels and positioned over the shape's
     bounding box so moving artwork moves the pattern with it.
     """
     if not _is_fill_pattern(pat):
@@ -972,9 +972,9 @@ def _draw_markers(ctx, brushpath, color, width):
 
         return
 
-    anchors = marker_anchors(brushpath) if 'marker_anchors' in globals() else []
+    nodes = marker_nodes(brushpath) if 'marker_nodes' in globals() else []
 
-    for which, point, ux, uy in anchors:
+    for which, point, ux, uy in nodes:
 
         mtype = markers.get(which, "none")
 

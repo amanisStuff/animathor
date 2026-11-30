@@ -105,11 +105,11 @@ class TestPathEditing(unittest.TestCase):
         self.assertFalse(brushpaths_model._is_closed_segs(brushpaths_model.segs_of(opened)))
         self.assertEqual(len(brushpaths_model.segs_of(opened)), 2)
 
-    def test_add_and_delete_anchor(self):
+    def test_add_and_delete_node(self):
         st = brushpaths_model.new_brushpath([((0, 0), (0, 10), (10, 10), (10, 0))])
-        added = brushpaths_model.add_anchor_at(st, 0, 0.5)
+        added = brushpaths_model.add_node_at(st, 0, 0.5)
         self.assertEqual(len(brushpaths_model.segs_of(added)), 2)
-        deleted = brushpaths_model.delete_anchor(added, 0, "p0")
+        deleted = brushpaths_model.delete_node(added, 0, "p0")
         self.assertEqual(len(brushpaths_model.segs_of(deleted)), 1)
 
     def test_smooth_corner_conversion(self):
@@ -762,22 +762,22 @@ class TestMarkers(unittest.TestCase):
             cycle_marker(st, "start")
         self.assertEqual(get_markers(st)["start"], MARKER_TYPES[1])
 
-    def test_closed_path_has_no_anchors(self):
-        from models import marker_anchors
+    def test_closed_path_has_no_nodes(self):
+        from models import marker_nodes
         closed = {"segs": [[(0, 0), (5, 0), (5, 5), (0, 5)], [(0, 5), (0, 5), (0, 0), (0, 0)]]}
-        self.assertEqual(marker_anchors(closed), [])
+        self.assertEqual(marker_nodes(closed), [])
 
-    def test_open_path_anchors_point_outward(self):
-        from models import marker_anchors
+    def test_open_path_nodes_point_outward(self):
+        from models import marker_nodes
         st = {"segs": [[(0, 0), (10, 0), (20, 0), (30, 0)]]}
-        anchors = dict((a[0], a) for a in marker_anchors(st))
-        self.assertIn("start", anchors)
-        self.assertIn("end", anchors)
-        _e, end_pt, ex, ey = anchors["end"]
+        nodes = dict((a[0], a) for a in marker_nodes(st))
+        self.assertIn("start", nodes)
+        self.assertIn("end", nodes)
+        _e, end_pt, ex, ey = nodes["end"]
         self.assertEqual(end_pt, (30.0, 0.0))
         self.assertAlmostEqual(ex, 1.0)
         self.assertAlmostEqual(ey, 0.0)
-        _e, start_pt, sx, sy = anchors["start"]
+        _e, start_pt, sx, sy = nodes["start"]
         self.assertEqual(start_pt, (0.0, 0.0))
         self.assertAlmostEqual(sx, -1.0)  # points away from the path
 

@@ -114,7 +114,7 @@ def main():
     NORMAL_MAX_POINTS = 5
     BOOST_MAX_POINTS = 100
     draw_shape = "brush"  # "brush" or standard shape key from DRAW_SHAPES
-    bezier_pen = None  # active Bezier pen path: {"anchors":[{"pt","h_in","h_out"}], "dragging", "mouse_down", "down_pos", "preview_pt", "closed"}
+    bezier_pen = None  # active Bezier pen path: {"nodes":[{"pt","h_in","h_out"}], "dragging", "mouse_down", "down_pos", "preview_pt", "closed"}
     text_entry = None  # active text placement: {"x","y","text","family","size"}
     cut_gap = 0  # optional visible gap left by the razor (canvas px, total)
 
@@ -207,7 +207,7 @@ def main():
         xform_field_focus = app_state.ui.xform_field_focus
         xform_field_buffer = app_state.ui.xform_field_buffer
 
-    # --- Bezier pen tool (click-to-place anchors, drag handles) ---
+    # --- Bezier pen tool (click-to-place nodes, drag inner controls) ---
     _bezier_last_click = {"time": 0, "pos": (0.0, 0.0)}
 
     def _bp_services():
@@ -221,8 +221,8 @@ def main():
                        *_bp_services(), close_path=close_path)
         return r
 
-    def _bezier_pen_add_anchor(pos):
-        _bp.add_anchor(app_state.tools, pos)
+    def _bezier_pen_add_node(pos):
+        _bp.add_node(app_state.tools, pos)
 
     def _bezier_pen_update_drag(pos):
         _bp.update_drag(app_state.tools, pos)
