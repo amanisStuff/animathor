@@ -60,7 +60,7 @@ def _handle_marker_dropdown_click(ctx, event):
         _mk_rect = ctx.state.get("marker_start_rect" if ctx.marker_dropdown == "start" else "marker_end_rect", pygame.Rect(0, 0, 0, 0))
         if _mk_hit is not None:
             ctx.push_undo()
-            for ctx.si in sorted(ctx.selected_brushpaths):
+            for ctx.si in sorted(ctx.selected_shapes):
                 if 0 <= ctx.si < len(ctx.brushpaths) and isinstance(ctx.brushpaths[ctx.si], dict):
                     ctx.brushpaths[ctx.si] = set_marker(ctx.brushpaths[ctx.si], ctx.marker_dropdown, _mk_hit)
             ctx.marker_dropdown = None

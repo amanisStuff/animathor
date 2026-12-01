@@ -54,8 +54,8 @@ class TestMouseArrowStep(unittest.TestCase):
     def _click(self, key, mods=0):
         tools = types.SimpleNamespace(tool_mode="edit")
         selection = types.SimpleNamespace(
-            selection_submode="transform", selected_brushpaths={0},
-            selected_point=None, selected_curve=None, selected_curves=set())
+            selection_submode="transform", selected_shapes={0},
+            selected_point=None, selected_brushpath=None, selected_brushpaths=set())
         document = types.SimpleNamespace(brushpaths=[None])
         drag = types.SimpleNamespace(
             transform_drag=None, drag_last=None, pending_transform_toggle=None)
@@ -88,7 +88,7 @@ class TestKeyboardArrowStep(unittest.TestCase):
     def _key(self, key, mods=0):
         ctx = types.SimpleNamespace(
             xform_field_focus="x", tool_mode="edit",
-            selection_submode="transform", selected_brushpaths={0},
+            selection_submode="transform", selected_shapes={0},
             xform_field_buffer="", state={}, step=None,
             _apply_xform_field=mock.Mock())
         event = types.SimpleNamespace(key=key, unicode="", mod=mods)

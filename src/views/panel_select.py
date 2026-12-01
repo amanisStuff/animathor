@@ -91,8 +91,8 @@ def _draw_panel_select_mode(screen, fonts, mouse_pos, state, x, y, _button, _que
     c = types.SimpleNamespace(
         screen=screen, fonts=fonts, mouse_pos=mouse_pos, state=state, x=x, y=y,
         _button=_button, _queue_tip=_queue_tip, help_lines=[],
-        sel_brushpaths=state.get("selected_brushpaths", set()),
-        sel_count=len(state.get("selected_brushpaths", set())),
+        sel_brushpaths=state.get("selected_shapes", set()),
+        sel_count=len(state.get("selected_shapes", set())),
         submode=state.get("selection_submode", "transform"),
         sel_brushpath=state.get("selected_obj"),
     )

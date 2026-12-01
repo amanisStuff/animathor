@@ -12,7 +12,7 @@ class TransformDragSession(DragSession):
         self._active = ctx.transform_drag is not None
 
     def move(self, ctx, event):
-        if not (ctx.tool_mode == "edit" and ctx.transform_drag is not None and ctx.selected_brushpaths and pygame.mouse.get_pressed()[0]):
+        if not (ctx.tool_mode == "edit" and ctx.transform_drag is not None and ctx.selected_shapes and pygame.mouse.get_pressed()[0]):
             return False
         cpos = ctx.clamp_to_canvas(event.pos)
         td = ctx.transform_drag
@@ -23,7 +23,7 @@ class TransformDragSession(DragSession):
         if h != "rot" and not str(h).startswith("rot_"):
             _sr = ctx.snap_radius()
             if _sr > 0:
-                _sel_set = set(ctx.selected_brushpaths)
+                _sel_set = set(ctx.selected_shapes)
                 _other = [s for _i, s in enumerate(ctx.brushpaths) if _i not in _sel_set]
                 if _other:
                     _sp = ctx.nearest_snap_point(cpos, _other, _sr)
@@ -130,7 +130,7 @@ class TransformDragSession(DragSession):
             ctx.pan_drag = None
         ctx.pivot_drag = None
         if ctx.pending_transform_toggle is not None and ctx.tool_mode == "edit" and ctx.selection_submode == "transform":
-            if not ctx.pending_transform_toggle.get("moved") and ctx.selected_brushpaths:
+            if not ctx.pending_transform_toggle.get("moved") and ctx.selected_shapes:
                 ctx.transform_handle_mode = "rotate" if ctx.transform_handle_mode == "scale" else "scale"
             ctx.pending_transform_toggle = None
         ctx.transform_drag = None

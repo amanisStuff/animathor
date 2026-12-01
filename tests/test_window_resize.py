@@ -55,9 +55,9 @@ class TestWindowResizeCanvas(unittest.TestCase):
             "state": {},
             "tool_mode": "draw",
             "draw_tool": "brush",
-            "curve_cut_mode": False,
+            "brushpath_cut_mode": False,
             "selection_submode": "transform",
-            "selected_brushpaths": set(),
+            "selected_shapes": set(),
             "running": True,
         }
 

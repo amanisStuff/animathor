@@ -50,7 +50,7 @@ def _base_state(obj=None, submode="transform", bbox=None):
         "cut_gap_slider": cut_slider,
         "buttons": {"boost": boost, "actions": []},
         "brushpath_count": 1 if obj is not None else 0,
-        "selected_brushpaths": {0} if obj is not None else set(),
+        "selected_shapes": {0} if obj is not None else set(),
         "selected_obj": obj,
         "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.COLOR_SWATCHES],
         "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.FILL_SWATCHES],
@@ -225,7 +225,7 @@ class TestCollapsedRendering(_RenderMixin, unittest.TestCase):
 
         # Switch submode in the same persistent state: the transform header is
         # no longer drawn, so its hit rect must not survive the next frame.
-        state["selection_submode"] = "curve"
+        state["selection_submode"] = "brushpath"
         state["selection_bbox"] = None
         self.render(state)
         self.assertNotIn("selection_transform", state["panel_section_rects"])

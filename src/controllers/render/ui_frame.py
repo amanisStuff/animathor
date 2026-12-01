@@ -133,10 +133,10 @@ def render_ui_frame(ctx):
     ctx.align_top_rect_cache = ctx.state.get("align_top_rect", ctx.align_top_rect_cache)
     ctx.align_vmiddle_rect_cache = ctx.state.get("align_vmiddle_rect", ctx.align_vmiddle_rect_cache)
     ctx.align_bottom_rect_cache = ctx.state.get("align_bottom_rect", ctx.align_bottom_rect_cache)
-    ctx.curve_hide_rect_cache = ctx.state.get("curve_hide_rect", ctx.curve_hide_rect_cache)
-    ctx.curve_redraw_rect_cache = ctx.state.get("curve_redraw_rect", ctx.curve_redraw_rect_cache)
-    ctx.curve_cut_rect_cache = ctx.state.get("curve_cut_rect", ctx.curve_cut_rect_cache)
-    ctx.curve_join_rect_cache = ctx.state.get("curve_join_rect", ctx.curve_join_rect_cache)
+    ctx.brushpath_hide_rect_cache = ctx.state.get("brushpath_hide_rect", ctx.brushpath_hide_rect_cache)
+    ctx.brushpath_redraw_rect_cache = ctx.state.get("brushpath_redraw_rect", ctx.brushpath_redraw_rect_cache)
+    ctx.brushpath_cut_rect_cache = ctx.state.get("brushpath_cut_rect", ctx.brushpath_cut_rect_cache)
+    ctx.brushpath_join_rect_cache = ctx.state.get("brushpath_join_rect", ctx.brushpath_join_rect_cache)
     ctx.eyedropper_rect_cache = ctx.state.get("eyedropper_rect", ctx.eyedropper_rect_cache)
     ctx.wave_toggle_rect_cache = ctx.state.get("wave_toggle_rect", ctx.wave_toggle_rect_cache)
     ctx.wave_add_rect_cache = ctx.state.get("wave_add_rect", ctx.wave_add_rect_cache)
@@ -180,8 +180,8 @@ def render_ui_frame(ctx):
     ctx.swatch_rects_cache["fill"] = list(ctx.state.get("fill_swatch_rects", ctx.swatch_rects_cache["fill"]))
 
     # sync width slider to selected on selection changes shown next frame (simple keep)
-    if ctx.tool_mode == "edit" and ctx.selected_brushpaths and not ctx.width_slider.dragging:
-        ctx.primary_i = sorted(ctx.selected_brushpaths)[0]
+    if ctx.tool_mode == "edit" and ctx.selected_shapes and not ctx.width_slider.dragging:
+        ctx.primary_i = sorted(ctx.selected_shapes)[0]
         if 0 <= ctx.primary_i < len(ctx.brushpaths):
             ctx.width_slider.value = int(round(ctx.brushpaths[ctx.primary_i].get("stroke_width", 3)))
 

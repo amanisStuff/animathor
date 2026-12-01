@@ -45,11 +45,11 @@ def mm_part1(ctx, event):
             ctx.reference_image["opacity"] = _scrub_opacity(
                 ctx, "ref_opacity_drag_start", bar,
                 float(ctx.reference_image.get("opacity", 0.5)), event)
-    elif ctx.obj_opacity_drag and ctx.selected_brushpaths:
+    elif ctx.obj_opacity_drag and ctx.selected_shapes:
         bar = ctx.state.get("obj_opacity_rect", pygame.Rect(0,0,0,0))
         if bar.w > 0:
             opacity = _scrub_opacity(ctx, "obj_opacity_drag_start", bar, 0.5, event)
-            for si in sorted(ctx.selected_brushpaths):
+            for si in sorted(ctx.selected_shapes):
                 if 0 <= si < len(ctx.brushpaths) and isinstance(ctx.brushpaths[si], dict):
                     ctx.brushpaths[si] = ctx.set_appearance(ctx.brushpaths[si], opacity=opacity)
     elif ctx.bucket_picker_drag is not None:

@@ -5,7 +5,7 @@ from controllers.mouse_motion.gradient_drag_motion import gradient_drag_move
 
 
 def mm_part3(ctx, event):
-    if ctx.tool_mode == "edit" and ctx.pending_transform_toggle is not None and ctx.selected_brushpaths and pygame.mouse.get_pressed()[0]:
+    if ctx.tool_mode == "edit" and ctx.pending_transform_toggle is not None and ctx.selected_shapes and pygame.mouse.get_pressed()[0]:
         cpos = ctx.clamp_to_canvas(event.pos)
         ptt = ctx.pending_transform_toggle
         if not ptt.get("moved"):
@@ -21,11 +21,11 @@ def mm_part3(ctx, event):
                 # apply initial delta
                 dx = cpos[0] - ctx.drag_last[0]; dy = cpos[1] - ctx.drag_last[1]
                 if dx != 0 or dy != 0:
-                    dx, dy, ctx.smart_snap_guides = ctx._snap_move_delta(ctx.selected_brushpaths, dx, dy)
+                    dx, dy, ctx.smart_snap_guides = ctx._snap_move_delta(ctx.selected_shapes, dx, dy)
                 else:
                     ctx.smart_snap_guides = []
                 if dx != 0 or dy != 0:
-                    for si in list(ctx.selected_brushpaths):
+                    for si in list(ctx.selected_shapes):
                         if 0 <= si < len(ctx.brushpaths):
                             ctx.brushpaths[si] = ctx.translate_brushpath(ctx.brushpaths[si], dx, dy)
                     ctx.drag_last = (ctx.drag_last[0] + dx, ctx.drag_last[1] + dy)
@@ -34,7 +34,7 @@ def mm_part3(ctx, event):
         # if not yet moved, wait for threshold or mouseup (toggle)
     elif gradient_drag_move(ctx, event):
         return True
-    elif ctx.tool_mode == "edit" and ctx.transform_drag is not None and ctx.selected_brushpaths and pygame.mouse.get_pressed()[0]:
+    elif ctx.tool_mode == "edit" and ctx.transform_drag is not None and ctx.selected_shapes and pygame.mouse.get_pressed()[0]:
         cpos = ctx.clamp_to_canvas(event.pos)
         td = ctx.transform_drag
         cx, cy = td["center"]  # pivot/rotation center
@@ -44,7 +44,7 @@ def mm_part3(ctx, event):
         if h != "rot" and not str(h).startswith("rot_"):
             _sr = ctx.snap_radius()
             if _sr > 0:
-                _sel_set = set(ctx.selected_brushpaths)
+                _sel_set = set(ctx.selected_shapes)
                 _other = [s for _i, s in enumerate(ctx.brushpaths) if _i not in _sel_set]
                 if _other:
                     _sp = ctx.nearest_snap_point(cpos, _other, _sr)
@@ -141,29 +141,29 @@ def mm_part3(ctx, event):
             for i, st0 in ctx.start_brushpaths.items():
                 if 0 <= i < len(ctx.brushpaths):
                     ctx.brushpaths[i] = ctx.scale_brushpath_local(st0, (fx, fy), ang, su, sv)
-    elif ctx.tool_mode == "edit" and ctx.drag_last is not None and ctx.selected_brushpaths and pygame.mouse.get_pressed()[0]:
+    elif ctx.tool_mode == "edit" and ctx.drag_last is not None and ctx.selected_shapes and pygame.mouse.get_pressed()[0]:
         cpos = ctx.clamp_to_canvas(event.pos)
         if getattr(ctx, "move_undo_pending", False):
             ctx.push_undo()
             ctx.move_undo_pending = False
-        if ctx.selection_submode == "nodes" and ctx.selected_point is not None and len(ctx.selected_brushpaths) == 1:
-            only = next(iter(ctx.selected_brushpaths))
+        if ctx.selection_submode == "nodes" and ctx.selected_point is not None and len(ctx.selected_shapes) == 1:
+            only = next(iter(ctx.selected_shapes))
             seg_i, pname = ctx.selected_point
             if 0 <= only < len(ctx.brushpaths):
                 ctx.brushpaths[only] = ctx.set_brushpath_point(ctx.brushpaths[only], seg_i, pname, cpos)
             ctx.drag_last = cpos
         elif ctx.selection_submode in ("transform", "nodes"):
-            # In nodes mode, dragging the brushpath (not a point) moves it; curve mode has no drag-move here
+            # In nodes mode, dragging the brushpath (not a point) moves it; brushpath mode has no drag-move here
             if ctx.selection_submode == "nodes" and ctx.selected_point is not None:
                 pass
             else:
                 dx = cpos[0] - ctx.drag_last[0]; dy = cpos[1] - ctx.drag_last[1]
                 if dx != 0 or dy != 0:
-                    dx, dy, ctx.smart_snap_guides = ctx._snap_move_delta(ctx.selected_brushpaths, dx, dy)
+                    dx, dy, ctx.smart_snap_guides = ctx._snap_move_delta(ctx.selected_shapes, dx, dy)
                 else:
                     ctx.smart_snap_guides = []
                 if dx != 0 or dy != 0:
-                    for si in list(ctx.selected_brushpaths):
+                    for si in list(ctx.selected_shapes):
                         if 0 <= si < len(ctx.brushpaths):
                             ctx.brushpaths[si] = ctx.translate_brushpath(ctx.brushpaths[si], dx, dy)
                     ctx.drag_last = (ctx.drag_last[0] + dx, ctx.drag_last[1] + dy)

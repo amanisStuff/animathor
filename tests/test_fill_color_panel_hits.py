@@ -29,14 +29,14 @@ def _empty_rect():
 
 
 class TestFillColorPanelHits(unittest.TestCase):
-    def _make_ctx(self, submode, selected_curve=None, fill_swatch_rect=None,
+    def _make_ctx(self, submode, selected_brushpath=None, fill_swatch_rect=None,
                   brushpath_swatch_rect=None):
         app_state = AppState()
         app_state.tools.tool_mode = "edit"
         app_state.selection.selection_submode = submode
-        app_state.selection.selected_brushpaths = {0}
-        app_state.selection.selected_curve = selected_curve
-        app_state.ui.color_target = "stroke" if selected_curve else "fill"
+        app_state.selection.selected_shapes = {0}
+        app_state.selection.selected_brushpath = selected_brushpath
+        app_state.ui.color_target = "stroke" if selected_brushpath else "fill"
         app_state.document.brushpaths = [{
             "fill_color": (0.1, 0.2, 0.3, 1.0),
             "stroke_color": (0.1, 0.2, 0.3, 1.0),
@@ -60,8 +60,8 @@ class TestFillColorPanelHits(unittest.TestCase):
             "state": state,
             "tool_mode": "edit",
             "selection_submode": submode,
-            "selected_brushpaths": {0},
-            "selected_curve": selected_curve,
+            "selected_shapes": {0},
+            "selected_brushpath": selected_brushpath,
             "brushpaths": app_state.document.brushpaths,
             "color_target": app_state.ui.color_target,
             "wave_formula_focus": False,
@@ -77,11 +77,11 @@ class TestFillColorPanelHits(unittest.TestCase):
         }
         return DispatchContext(app_state, fields), app_state, state
 
-    def test_color_click_in_curve_mode_reaches_part3_without_name_error(self):
+    def test_color_click_in_brushpath_mode_reaches_part3_without_name_error(self):
         """The reported crash path must not raise before color handlers run."""
         rect = pygame.Rect(100, 100, 20, 20)
         ctx, app_state, state = self._make_ctx(
-            "curve", selected_curve=(0, 0), brushpath_swatch_rect=rect,
+            "brushpath", selected_brushpath=(0, 0), brushpath_swatch_rect=rect,
         )
         wave = default_wave_params()
         wave["enabled"] = True
@@ -95,9 +95,9 @@ class TestFillColorPanelHits(unittest.TestCase):
         self.assertEqual(tuple(comp["stroke_color"][:3]), SWATCH[:3])
         self.assertTrue(state["wave_active_index"] == 0)
 
-    def test_wave_hit_toggle_in_curve_mode_updates_style(self):
+    def test_wave_hit_toggle_in_brushpath_mode_updates_style(self):
         rect = pygame.Rect(200, 100, 20, 20)
-        ctx, app_state, state = self._make_ctx("curve", selected_curve=(0, 0))
+        ctx, app_state, state = self._make_ctx("brushpath", selected_brushpath=(0, 0))
         wave = default_noise_params()
         wave["enabled"] = True
         comp = app_state.document.brushpaths[0]["components"][0]

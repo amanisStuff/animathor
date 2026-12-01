@@ -1,7 +1,7 @@
 # Rename & follow-up backlog
 
 > Derived from `docs/UBIQUITOUS_LANGUAGE_INTERVIEW.md` and `docs/GLOSSARY.md` (2026-11-29).
-> **Implementation status (2026-11-29):** all ready renames and decided design items are applied; blocked items are formally deferred; code and documentation work is complete pending domain-expert sign-off.
+> **Implementation status (2026-11-29, updated 2026-12-01):** all ready renames and decided design items are applied; B-01 was decided and implemented on 2026-12-01 (R-15/R-16); the remaining blocked items are formally deferred; code and documentation work is complete pending domain-expert sign-off.
 > Historical note: no source code was changed during the interview itself. Rule: user-facing paper-drawing vocabulary wins; code/math labels do not override it.
 > Execution record: `docs/UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md`; test authority: `docs/TEST_STATUS.md`.
 
@@ -34,6 +34,8 @@
 | R-12 | README "Snap & merge" | **snapping + joining** | `README.md#How it works` | Also restate closed-shape endpoint wording as **closing** ending further joining. | Applied |
 | R-13 | user-facing `Apply` | **Bake styles** | `panel_domain_effects.py:256`, `icons.py:64` | There is no Apply button; do not introduce `apply` as user-facing language. | Applied |
 | R-14 | `brushpath_color` / `brushpath_width` | **`stroke_color` / `stroke_width`** | Domain correction 2026-11-30: *"brush path and stroke are not interchangable, a brushpath can have a stroke (ie a color and thickness)"*. The colour + thickness belong to the **stroke**, not to the brushpath. Also renames the colour tab "Brushpath" → **"Stroke"**, the width field "Brushpath width" → **"Stroke width"**, the colour-tab runtime value `"brushpath"` → `"stroke"`, and the swatch/field identities. Legacy persisted keys `brushpath_color` / `brushpath_width` stay readable. | Applied; legacy persisted keys retained |
+| R-15 | internal `curve` vocabulary (`selection_submode="curve"`, `selected_curve(s)`, `curve_*` helpers, `curve_mode.py`) | **brushpath**-flavoured internal names (submode value `"brushpath"`, `selected_brushpath(s)`, `brushpath_*`, `brushpath_mode.py`) | B-01 decision (2026-12-01): a run of curve **is** a brushpath; `curve` is retired from the domain and the UI. Behaviour-neutral internal rename; the submode label becomes **Brushpath** (brushpath mode). | Applied 2026-12-01 |
+| R-16 | storage record names (`document.brushpaths`, the `"components"` key) | **shape** records holding **brushpath** runs (`document.shapes`, `"brushpaths"`) | B-01 decision (2026-12-01): the app record is the **shape**; its runs are **brushpaths**. Renaming the persisted keys changes the saved file format and the ownership of stroke/fill, so it needs a release window (legacy reads + shadow writes). | Deferred — separate refactor, not part of the vocabulary pass |
 
 ### Ready rename verification notes
 
@@ -61,7 +63,7 @@ All B-01–B-13 below were formally deferred on 2026-11-29 (except the style/mod
 
 | ID | Blocked area | Why blocked | Affected names | Status |
 |---|---|---|---|---|
-| B-01 | `curve` / `component` / selectable sub-piece | Used for a cubic piece, a whole brushpath and a selectable sub-piece; no canonical name chosen. | `selected_curve`, `selected_curves`, "Curve mode", "Split curve", component fields | Deferred; owner TBD; review TBD |
+| B-01 | `curve` / `component` / selectable sub-piece | Was used for a cubic piece, a whole brushpath and a selectable sub-piece. | `selected_curve`, `selected_curves`, "Curve mode", "Split curve", component fields | **Decided 2026-12-01:** `curve` is retired from the domain and the UI; a run of curve **is** a **brushpath**; a cut splits a brushpath into two separate brushpaths (they form one **shape**); the storage record is the shape. Implemented as R-15 (internal names) and R-16 (storage refactor, deferred). |
 | B-02 | Effects family label | "stroke styles / effects" was said before the 2026-11-30 brushpath/stroke correction. With **stroke** a live domain term again, the label needs re-confirmation; "Brushpath styles", "Effects" and others remain candidates. | `wave_*` namespace in `app_state.py:127–133` and effect panels; module/UI labels | Deferred; owner TBD; review TBD |
 | B-03 | Fill kinds and "has a fill" | Decided (2026-11-29): shape may have solid/gradient/pattern fills; “has a fill” = any visible fill present (not none/invisible/transparent). | `fill_color`, `fill_gradient`, `fill_pattern`, `stroke_has_fill`, shape fill invariant | Decided (actionable for Phase 8). |
 | B-04 | Cut / razor / split terminology | The inserted point is an **end node**, but the action name is open. | "Split curve", cutter function names, docs | Deferred; owner TBD; review TBD |
@@ -106,5 +108,6 @@ All B-01–B-13 below were formally deferred on 2026-11-29 (except the style/mod
 ## 6. Open owners and Phase 10 doc closure
 
 - **2026-11-30 (user choice):** B-01–B-13 and B-13 remaining edge cases remain **deferred** (no owners/dates). No domain meanings were guessed.
+- **2026-12-01:** B-01 was answered by the domain expert and is now **decided** (see §3 and R-15/R-16). B-02, B-04–B-12 remain **deferred** (no owners/dates); no domain meanings were guessed.
 - Phase 10 doc closure steps completed: glossary/backlog/plan/test status refreshed to reflect decisions and confirmations; temporary aliases/shadow writes/old-key reads retained where required by compatibility.
 - Domain-expert sign-off is still pending if/when desired; this record reflects the current agreed state (everything deferred by user choice).

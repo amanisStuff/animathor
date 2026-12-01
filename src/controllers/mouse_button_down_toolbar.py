@@ -17,25 +17,25 @@ from controllers.mouse_button_down_canvas import _handle_canvas_click
 def _handle_toolbar(ctx, event):
     if ctx.btn_undo.hit(event.pos):
         if ctx.do_undo():
-            ctx.selected_brushpaths = {ctx.i for ctx.i in ctx.selected_brushpaths if 0 <= ctx.i < len(ctx.brushpaths)}
-        ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.transform_drag = None; ctx.selected_curve = None; ctx.selected_curves.clear(); ctx.redrawing_curve = None
+            ctx.selected_shapes = {ctx.i for ctx.i in ctx.selected_shapes if 0 <= ctx.i < len(ctx.brushpaths)}
+        ctx.selected_shapes.clear(); ctx.selected_point = None; ctx.transform_drag = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear(); ctx.redrawing_curve = None
     elif ctx.btn_redo.hit(event.pos):
         if ctx.do_redo():
-            ctx.selected_brushpaths = {ctx.i for ctx.i in ctx.selected_brushpaths if 0 <= ctx.i < len(ctx.brushpaths)}
-        ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.transform_drag = None; ctx.selected_curve = None; ctx.selected_curves.clear(); ctx.redrawing_curve = None
+            ctx.selected_shapes = {ctx.i for ctx.i in ctx.selected_shapes if 0 <= ctx.i < len(ctx.brushpaths)}
+        ctx.selected_shapes.clear(); ctx.selected_point = None; ctx.transform_drag = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear(); ctx.redrawing_curve = None
     elif ctx.btn_draw.hit(event.pos):
-        ctx.tool_mode = "draw"; ctx.draw_tool = "brush"; ctx.drawing = False; ctx.current_points = []; ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.transform_drag = None
+        ctx.tool_mode = "draw"; ctx.draw_tool = "brush"; ctx.drawing = False; ctx.current_points = []; ctx.selected_shapes.clear(); ctx.selected_point = None; ctx.transform_drag = None
     elif ctx.btn_select.hit(event.pos):
         ctx._bezier_pen_commit_or_cancel()
         ctx.tool_mode = "edit"; ctx.drawing = False; ctx.current_points = []; ctx.selected_point = None; ctx.drag_last = None; ctx.move_undo_pending = False; ctx.transform_drag = None; ctx.selection_submode = "transform"
-        ctx.curve_cut_mode = False
+        ctx.brushpath_cut_mode = False
     elif any(ctx.r.collidepoint(event.pos) for ctx.r in ctx.state.get("draw_shape_rects", {}).values()):
         _hit_key = next((ctx.k for ctx.k, ctx.r in ctx.state.get("draw_shape_rects", {}).items() if ctx.r.collidepoint(event.pos)), None)
         if _hit_key is not None:
             _mirror_align = {"mirror_h", "mirror_v", "align_left", "align_hcenter", "align_right", "align_top", "align_vmiddle", "align_bottom"}
             ctx._draw_keys = {ctx.k for ctx.k, _ in ctx.DRAW_SHAPES} | {ctx.k for ctx.k, _ in ctx.BOTTOM_TOOLS}
-            if ctx.tool_mode == "edit" and ctx.selection_submode == "transform" and _hit_key in _mirror_align and ctx.selected_brushpaths:
-                ctx.sel = sorted(ctx.i for ctx.i in ctx.selected_brushpaths if 0 <= ctx.i < len(ctx.brushpaths))
+            if ctx.tool_mode == "edit" and ctx.selection_submode == "transform" and _hit_key in _mirror_align and ctx.selected_shapes:
+                ctx.sel = sorted(ctx.i for ctx.i in ctx.selected_shapes if 0 <= ctx.i < len(ctx.brushpaths))
                 if ctx.sel:
                     obb = ctx.combined_obb(ctx.brushpaths, ctx.sel)
                     ctx.bb = ctx.combined_bbox(ctx.brushpaths, ctx.sel)
@@ -75,7 +75,7 @@ def _handle_toolbar(ctx, event):
                                     ctx.dy = ty2 - sy2
                                 if ctx.dx != 0.0 or ctx.dy != 0.0:
                                     ctx.brushpaths[ctx.si] = ctx.translate_brushpath(ctx.brushpaths[ctx.si], ctx.dx, ctx.dy)
-                ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear(); ctx.transform_drag = None; ctx.drag_last = None; ctx.move_undo_pending = False; ctx.pending_transform_toggle = None
+                ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear(); ctx.transform_drag = None; ctx.drag_last = None; ctx.move_undo_pending = False; ctx.pending_transform_toggle = None
             elif ctx.tool_mode == "draw" or _hit_key in ctx._draw_keys:
                 # Bottom toolbar: pick a shape or a drawing tool.
                 _new_tool = ctx.draw_tool
@@ -98,7 +98,7 @@ def _handle_toolbar(ctx, event):
                 ctx.tool_mode = "draw"
                 ctx.drawing = False
                 ctx.current_points = []
-                ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.transform_drag = None
+                ctx.selected_shapes.clear(); ctx.selected_point = None; ctx.transform_drag = None
             # else: unhandled bottom-bar action for this view; ignore
 
     return None

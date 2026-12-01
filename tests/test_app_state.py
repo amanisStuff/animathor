@@ -100,11 +100,11 @@ class TestAppStateSync(unittest.TestCase):
         st = AppState()
         st.tools.tool_mode = "select"
         st.sync_from_locals(
-            {"tool_mode": "draw", "selected_brushpaths": {1}},
-            fields={"selected_brushpaths"},
+            {"tool_mode": "draw", "selected_shapes": {1}},
+            fields={"selected_shapes"},
         )
         self.assertEqual(st.tools.tool_mode, "select")
-        self.assertEqual(st.selection.selected_brushpaths, {1})
+        self.assertEqual(st.selection.selected_shapes, {1})
 
     def test_extended_tool_and_drag_fields_sync(self):
         st = AppState()

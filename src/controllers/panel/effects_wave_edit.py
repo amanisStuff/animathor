@@ -23,9 +23,9 @@ def effects_wave_part2_typed(tools, selection, document, ui, state, event,
                       brushpath_components, get_distortion_style,
                       set_distortion_style, push_undo):
     _matched = False
-    if tools.tool_mode == "edit" and selection.selection_submode == "curve" and selection.selected_curve and selection.selected_curve[0] in selection.selected_brushpaths and state.get("wave_bake_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
+    if tools.tool_mode == "edit" and selection.selection_submode == "brushpath" and selection.selected_brushpath and selection.selected_brushpath[0] in selection.selected_shapes and state.get("wave_bake_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         _matched = True
-        si, comp_i = selection.selected_curve
+        si, comp_i = selection.selected_brushpath
         if 0 <= si < len(document.brushpaths):
             baked = bake_component_distortion(document.brushpaths[si], comp_i)
             if baked is not document.brushpaths[si]:
@@ -41,9 +41,9 @@ def effects_wave_part2_typed(tools, selection, document, ui, state, event,
         state["wave_formula_focus"] = False
         state["wave_custom_draw"] = False
         state["wave_custom_finished"] = False
-    elif tools.tool_mode == "edit" and selection.selection_submode == "curve" and selection.selected_curve and selection.selected_curve[0] in selection.selected_brushpaths and state.get("wave_remove_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
+    elif tools.tool_mode == "edit" and selection.selection_submode == "brushpath" and selection.selected_brushpath and selection.selected_brushpath[0] in selection.selected_shapes and state.get("wave_remove_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         _matched = True
-        si, comp_i = selection.selected_curve
+        si, comp_i = selection.selected_brushpath
         if 0 <= si < len(document.brushpaths):
             comps = brushpath_components(document.brushpaths[si])
             if 0 <= comp_i < len(comps):
@@ -57,9 +57,9 @@ def effects_wave_part2_typed(tools, selection, document, ui, state, event,
         state["wave_formula_focus"] = False
         state["wave_custom_draw"] = False
         state["wave_custom_finished"] = False
-    elif tools.tool_mode == "edit" and selection.selection_submode == "curve" and selection.selected_curve and selection.selected_curve[0] in selection.selected_brushpaths and state.get("wave_toggle_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
+    elif tools.tool_mode == "edit" and selection.selection_submode == "brushpath" and selection.selected_brushpath and selection.selected_brushpath[0] in selection.selected_shapes and state.get("wave_toggle_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         _matched = True
-        si, comp_i = selection.selected_curve
+        si, comp_i = selection.selected_brushpath
         if 0 <= si < len(document.brushpaths):
             comps = brushpath_components(document.brushpaths[si])
             if 0 <= comp_i < len(comps):
@@ -71,7 +71,7 @@ def effects_wave_part2_typed(tools, selection, document, ui, state, event,
                 document.brushpaths[si]["components"] = comps
         ui.wave_formula_focus = False
         state["wave_formula_focus"] = False
-    elif tools.tool_mode == "edit" and selection.selection_submode == "curve" and selection.selected_curve and selection.selected_curve[0] in selection.selected_brushpaths and any(_rr.collidepoint(event.pos) for _ri, _rr in (state.get("wave_row_rects") or [])):
+    elif tools.tool_mode == "edit" and selection.selection_submode == "brushpath" and selection.selected_brushpath and selection.selected_brushpath[0] in selection.selected_shapes and any(_rr.collidepoint(event.pos) for _ri, _rr in (state.get("wave_row_rects") or [])):
         _matched = True
         # click a stack row to make that wave the active/edited one
         for _ri, _rr in (state.get("wave_row_rects") or []):
@@ -93,8 +93,8 @@ def handle_b_part2(ctx, event):
         s = AppState()
         s.tools.tool_mode = getattr(ctx, 'tool_mode', 'draw')
         s.selection.selection_submode = getattr(ctx, 'selection_submode', 'transform')
-        s.selection.selected_brushpaths = getattr(ctx, 'selected_brushpaths', set())
-        s.selection.selected_curve = getattr(ctx, 'selected_curve', None)
+        s.selection.selected_shapes = getattr(ctx, 'selected_shapes', set())
+        s.selection.selected_brushpath = getattr(ctx, 'selected_brushpath', None)
         s.document.brushpaths = getattr(ctx, 'brushpaths', [])
         s.ui.wave_formula_focus = getattr(ctx, 'wave_formula_focus', False)
     return effects_wave_part2_typed(

@@ -77,7 +77,7 @@ def _styled_brushpath():
 def _move_ctx(app_state, undo_calls, **overrides):
     fields = dict(
         tool_mode="edit", selection_submode="transform",
-        selected_brushpaths=app_state.selection.selected_brushpaths,
+        selected_shapes=app_state.selection.selected_shapes,
         brushpaths=app_state.document.brushpaths,
         drag_last=(100, 100), move_undo_pending=True,
         pending_transform_toggle=None, transform_drag=None, gradient_drag=None,
@@ -165,7 +165,7 @@ class TestSingleUndoStep(unittest.TestCase):
     def test_immediate_move_drag_pushes_one_undo_across_motion_events(self):
         app_state = AppState()
         app_state.document.brushpaths = [m.new_brushpath([((0, 0), (10, 0), (20, 0), (30, 0))])]
-        app_state.selection.selected_brushpaths = {0}
+        app_state.selection.selected_shapes = {0}
         undo_calls = []
         ctx = _move_ctx(app_state, undo_calls)
 
@@ -184,7 +184,7 @@ class TestSingleUndoStep(unittest.TestCase):
     def test_drag_started_from_toggle_threshold_pushes_one_undo_step(self):
         app_state = AppState()
         app_state.document.brushpaths = [m.new_brushpath([((0, 0), (10, 0), (20, 0), (30, 0))])]
-        app_state.selection.selected_brushpaths = {0}
+        app_state.selection.selected_shapes = {0}
         undo_calls = []
         ctx = _move_ctx(
             app_state, undo_calls, drag_last=None,
@@ -203,9 +203,9 @@ class TestSingleUndoStep(unittest.TestCase):
         brushpath = _styled_brushpath()
         app_state = AppState()
         app_state.tools.tool_mode = "edit"
-        app_state.selection.selection_submode = "curve"
-        app_state.selection.selected_brushpaths = {0}
-        app_state.selection.selected_curve = (0, 0)
+        app_state.selection.selection_submode = "brushpath"
+        app_state.selection.selected_shapes = {0}
+        app_state.selection.selected_brushpath = (0, 0)
         app_state.document.brushpaths = [brushpath]
         state = {"wave_bake_rect": pygame.Rect(100, 100, 20, 20)}
         undo_calls = []

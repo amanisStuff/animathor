@@ -191,7 +191,7 @@ def draw_marker_dropdown(screen, fonts, mouse_pos, state):
 
     current = "none"
     brushpaths = state.get("brushpaths") or []
-    sel = sorted(i for i in (state.get("selected_brushpaths") or set()) if isinstance(i, int) and 0 <= i < len(brushpaths))
+    sel = sorted(i for i in (state.get("selected_shapes") or set()) if isinstance(i, int) and 0 <= i < len(brushpaths))
     if sel:
         try:
             current = str(get_markers(brushpaths[sel[0]]).get(which, "none"))

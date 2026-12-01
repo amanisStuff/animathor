@@ -3,7 +3,7 @@
 from controllers.tools.draw_mode import handle_draw_mode
 from controllers.tools.redraw_mode import handle_redraw_mode
 from controllers.selection.eyedropper import handle_eyedropper
-from controllers.selection.curve_mode import handle_curve_mode
+from controllers.selection.brushpath_mode import handle_brushpath_mode
 from controllers.selection.transform_mode import handle_transform_mode
 from controllers.selection.nodes_mode import handle_nodes_mode
 
@@ -34,8 +34,8 @@ def _handle_canvas_click(ctx, event):
         # It was active but missed - handler already ran and returned handled.
         return None
 
-    if ctx.selection_submode == "curve":
-        return handle_curve_mode(ctx, event)
+    if ctx.selection_submode == "brushpath":
+        return handle_brushpath_mode(ctx, event)
     if ctx.selection_submode == "transform":
         return handle_transform_mode(ctx, event)
     return handle_nodes_mode(ctx, event)

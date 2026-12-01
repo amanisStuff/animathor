@@ -61,7 +61,7 @@ def dispatch_artboard_commands(ctx, key):
         ctx.active_artboard = len(ctx.artboards) - 1
         return True
     elif key == CMD.ARTBOARD_FIT_SELECTION:
-        sel = [i for i in sorted(ctx.selected_brushpaths) if 0 <= i < len(ctx.brushpaths)]
+        sel = [i for i in sorted(ctx.selected_shapes) if 0 <= i < len(ctx.brushpaths)]
         bb = ctx.combined_bbox(ctx.brushpaths, sel) if sel else None
         if bb is None and ctx.brushpaths:
             bb = ctx.combined_bbox(ctx.brushpaths, list(range(len(ctx.brushpaths))))
@@ -96,7 +96,7 @@ def dispatch_artboard_commands(ctx, key):
 
 def dispatch_symbol_commands(ctx, key):
     if key == CMD.SYMBOL_CREATE:
-        sel = [i for i in sorted(ctx.selected_brushpaths) if 0 <= i < len(ctx.brushpaths)]
+        sel = [i for i in sorted(ctx.selected_shapes) if 0 <= i < len(ctx.brushpaths)]
         if sel:
             ctx.push_undo()
             ctx._symbol_counter += 1
@@ -120,7 +120,7 @@ def dispatch_symbol_commands(ctx, key):
     elif key == CMD.SYMBOL_INSERT:
         # Choose symbol: from selection if present, else most recent/any available.
         sid = None
-        for i in sorted(ctx.selected_brushpaths):
+        for i in sorted(ctx.selected_shapes):
             if 0 <= i < len(ctx.brushpaths) and isinstance(ctx.brushpaths[i], dict) and ctx.brushpaths[i].get("symbol_id"):
                 sid = ctx.brushpaths[i].get("symbol_id")
                 break
@@ -133,8 +133,8 @@ def dispatch_symbol_commands(ctx, key):
             ctx.push_undo()
             # Place offset from selection bbox or definition origin.
             offx = offy = 24.0
-            if ctx.selected_brushpaths:
-                bb = ctx.combined_bbox(ctx.brushpaths, [i for i in ctx.selected_brushpaths if 0 <= i < len(ctx.brushpaths)])
+            if ctx.selected_shapes:
+                bb = ctx.combined_bbox(ctx.brushpaths, [i for i in ctx.selected_shapes if 0 <= i < len(ctx.brushpaths)])
                 if bb:
                     offx = (bb[2] - bb[0]) * 0.2 + 24.0
                     offy = (bb[3] - bb[1]) * 0.2 + 24.0
@@ -158,13 +158,13 @@ def dispatch_symbol_commands(ctx, key):
                 new_indices.append(base)
                 base += 1
             if new_indices:
-                ctx.selected_brushpaths = set(new_indices)
-                ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
+                ctx.selected_shapes = set(new_indices)
+                ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear()
         return True
     elif key == CMD.SYMBOL_UPDATE:
         # Update definition from master ctx.brushpaths of target symbol and propagate to instances.
         target_sid = None
-        for i in sorted(ctx.selected_brushpaths):
+        for i in sorted(ctx.selected_shapes):
             if 0 <= i < len(ctx.brushpaths) and isinstance(ctx.brushpaths[i], dict) and ctx.brushpaths[i].get("symbol_id"):
                 target_sid = ctx.brushpaths[i].get("symbol_id")
                 break
@@ -172,7 +172,7 @@ def dispatch_symbol_commands(ctx, key):
             master_idx = [i for i, st in enumerate(ctx.brushpaths) if isinstance(st, dict) and st.get("symbol_id") == target_sid and st.get("symbol_is_master")]
             if not master_idx:
                 # fall back to selected ctx.brushpaths if they belong to symbol
-                master_idx = [i for i in sorted(ctx.selected_brushpaths) if 0 <= i < len(ctx.brushpaths) and isinstance(ctx.brushpaths[i], dict) and ctx.brushpaths[i].get("symbol_id") == target_sid]
+                master_idx = [i for i in sorted(ctx.selected_shapes) if 0 <= i < len(ctx.brushpaths) and isinstance(ctx.brushpaths[i], dict) and ctx.brushpaths[i].get("symbol_id") == target_sid]
             if master_idx:
                 ctx.push_undo()
                 mbb = ctx.combined_bbox(ctx.brushpaths, master_idx)
@@ -218,11 +218,11 @@ def dispatch_symbol_commands(ctx, key):
                         ctx.brushpaths.insert(insert_at, nst)
                         insert_at += 1
                 # keep selection reasonable
-                ctx.selected_brushpaths = set(master_idx) if master_idx else set()
-                ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
+                ctx.selected_shapes = set(master_idx) if master_idx else set()
+                ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear()
         return True
     elif key == CMD.SYMBOL_DETACH:
-        sel = [i for i in sorted(ctx.selected_brushpaths) if 0 <= i < len(ctx.brushpaths)]
+        sel = [i for i in sorted(ctx.selected_shapes) if 0 <= i < len(ctx.brushpaths)]
         if sel:
             ctx.push_undo()
             for i in sel:
@@ -236,7 +236,7 @@ def dispatch_symbol_commands(ctx, key):
 
 def dispatch_shape_state_commands(ctx, key):
     if key == CMD.SHAPE_STATE_SAVE:
-        sel = [i for i in sorted(ctx.selected_brushpaths) if 0 <= i < len(ctx.brushpaths)]
+        sel = [i for i in sorted(ctx.selected_shapes) if 0 <= i < len(ctx.brushpaths)]
         if sel:
             ctx.push_undo()
             sid, _sc = ctx._capture_shape_state(ctx.brushpaths, sel, ctx.shape_states, ctx._shape_state_counter)
@@ -244,15 +244,15 @@ def dispatch_shape_state_commands(ctx, key):
         return True
     elif key == CMD.SHAPE_STATE_INSERT:
         ctx.push_undo()
-        new_indices, _sc = ctx._insert_shape_state(ctx.brushpaths, ctx.shape_states, ctx._shape_state_counter, sorted(ctx.selected_brushpaths))
+        new_indices, _sc = ctx._insert_shape_state(ctx.brushpaths, ctx.shape_states, ctx._shape_state_counter, sorted(ctx.selected_shapes))
         ctx._shape_state_counter = _sc
         if new_indices:
-            ctx.selected_brushpaths = set(new_indices)
-            ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear(); ctx.redrawing_curve = None
+            ctx.selected_shapes = set(new_indices)
+            ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear(); ctx.redrawing_curve = None
         return True
     elif key == CMD.SHAPE_STATE_DELETE:
         sid = None
-        for i in sorted(ctx.selected_brushpaths):
+        for i in sorted(ctx.selected_shapes):
             if 0 <= i < len(ctx.brushpaths) and isinstance(ctx.brushpaths[i], dict) and ctx.brushpaths[i].get("shape_state_id"):
                 sid = ctx.brushpaths[i].get("shape_state_id")
                 break

@@ -10,8 +10,8 @@ def handle_file_command(ctx, key):
         ctx._bezier_pen_cancel()
         ctx.push_undo()
         ctx.brushpaths.clear()
-        ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.selected_curve = None
-        ctx.selected_curves.clear(); ctx.transform_drag = None; ctx.drag_last = None; ctx.move_undo_pending = False
+        ctx.selected_shapes.clear(); ctx.selected_point = None; ctx.selected_brushpath = None
+        ctx.selected_brushpaths.clear(); ctx.transform_drag = None; ctx.drag_last = None; ctx.move_undo_pending = False
         ctx.redrawing_curve = None
         ctx.document_path = None
         ctx.artboards = []
@@ -47,7 +47,7 @@ def handle_file_command(ctx, key):
                 ctx._bezier_pen_cancel()
                 ctx.push_undo()
                 ctx.brushpaths.clear(); ctx.brushpaths.extend(loaded)
-                ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
+                ctx.selected_shapes.clear(); ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear()
                 ctx.transform_drag = None; ctx.drag_last = None; ctx.move_undo_pending = False; ctx.redrawing_curve = None
                 ctx.document_path = path
                 # Restore the saved camera, ctx.artboards, and ctx.symbols.
@@ -99,8 +99,8 @@ def handle_file_command(ctx, key):
                     ctx._bezier_pen_cancel()
                     ctx.push_undo()
                     ctx.brushpaths.clear(); ctx.brushpaths.extend(imported)
-                    ctx.selected_brushpaths.clear(); ctx.selected_point = None
-                    ctx.selected_curve = None; ctx.selected_curves.clear()
+                    ctx.selected_shapes.clear(); ctx.selected_point = None
+                    ctx.selected_brushpath = None; ctx.selected_brushpaths.clear()
                     ctx.transform_drag = None; ctx.drag_last = None; ctx.move_undo_pending = False; ctx.redrawing_curve = None
                     ctx.document_path = None
                     ctx.artboards = []

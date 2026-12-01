@@ -24,10 +24,10 @@ class MarqueeDragSession(DragSession):
             picked = {i for i, st in enumerate(ctx.brushpaths) if rects_intersect(r, ctx.brushpath_bbox(st))}
             picked = expand_group_selection(ctx.brushpaths, picked)
             if ctx.marquee_select.get("add"):
-                ctx.selected_brushpaths |= picked
+                ctx.selected_shapes |= picked
             else:
-                ctx.selected_brushpaths = picked
+                ctx.selected_shapes = picked
         elif not ctx.marquee_select.get("add"):
-            ctx.selected_brushpaths.clear()
+            ctx.selected_shapes.clear()
         ctx.marquee_select = None
         return True

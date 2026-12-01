@@ -6,7 +6,7 @@ from models.geometry import mirror_brushpath
 def transform_align_click(tools, selection, document, drag, state, event,
                           push_undo, combined_obb, combined_bbox,
                           brushpath_bbox, translate_brushpath):
-    if tools.tool_mode == "edit" and selection.selection_submode == "transform" and selection.selected_brushpaths and (
+    if tools.tool_mode == "edit" and selection.selection_submode == "transform" and selection.selected_shapes and (
         state.get("mirror_h_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) or
         state.get("mirror_v_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) or
         state.get("align_left_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) or
@@ -16,7 +16,7 @@ def transform_align_click(tools, selection, document, drag, state, event,
         state.get("align_vmiddle_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) or
         state.get("align_bottom_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos)
     ):
-        sel = sorted(i for i in selection.selected_brushpaths if 0 <= i < len(document.brushpaths))
+        sel = sorted(i for i in selection.selected_shapes if 0 <= i < len(document.brushpaths))
         if sel:
             obb = combined_obb(document.brushpaths, sel)
             bb = combined_bbox(document.brushpaths, sel)
@@ -56,5 +56,5 @@ def transform_align_click(tools, selection, document, drag, state, event,
                             dy = ty2 - sy2
                         if dx != 0.0 or dy != 0.0:
                             document.brushpaths[si] = translate_brushpath(document.brushpaths[si], dx, dy)
-        selection.selected_point = None; selection.selected_curve = None; selection.selected_curves.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False; drag.pending_transform_toggle = None
+        selection.selected_point = None; selection.selected_brushpath = None; selection.selected_brushpaths.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False; drag.pending_transform_toggle = None
     return False

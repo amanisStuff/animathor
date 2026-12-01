@@ -26,7 +26,7 @@ class TestSubmodeCycling(unittest.TestCase):
             None, None, None, None, self._btn(), None, 100, 5, [], globals(),
         )
         self.assertTrue(result)
-        self.assertEqual(sel.selection_submode, "curve")
+        self.assertEqual(sel.selection_submode, "brushpath")
 
     def test_nodes_mode_next_button_cycles_submode(self):
         tools = ToolState()

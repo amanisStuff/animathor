@@ -56,12 +56,12 @@ def render_scene(ctx):
             render_brushpaths = ctx.brushpaths
     _eff_pivot = None
     _grad_edit_info = None
-    if ctx.tool_mode == "edit" and ctx.selection_submode == "transform" and ctx.selected_brushpaths:
-        _pobb = combined_obb(ctx.brushpaths, ctx.selected_brushpaths)
+    if ctx.tool_mode == "edit" and ctx.selection_submode == "transform" and ctx.selected_shapes:
+        _pobb = combined_obb(ctx.brushpaths, ctx.selected_shapes)
         if _pobb:
             _eff_pivot = ctx.pivot_pos if ctx.pivot_pos is not None else (_pobb["cx"], _pobb["cy"])
         if ctx.state.get("color_target", ctx.color_target) == "fill":
-            for _gsi in sorted(ctx.selected_brushpaths):
+            for _gsi in sorted(ctx.selected_shapes):
                 if 0 <= _gsi < len(ctx.brushpaths):
                     _gst = ctx.brushpaths[_gsi]
                     _gfg = _gst.get("fill_gradient") if isinstance(_gst, dict) else None
@@ -78,7 +78,7 @@ def render_scene(ctx):
                             _grad_edit_info = None
                         break
     # Set OBB on selection (not at creation).
-    for _si in list(ctx.selected_brushpaths):
+    for _si in list(ctx.selected_shapes):
         if 0 <= _si < len(ctx.brushpaths):
             try:
                 ctx.get_brushpath_obb(ctx.brushpaths[_si])
@@ -86,9 +86,9 @@ def render_scene(ctx):
                 pass
     draw_scene(
         canvas_surface, render_brushpaths, ctx.active, snap_point=ctx.hover_snap,
-        selected_indices=ctx.selected_brushpaths, edit_mode=(ctx.tool_mode == "edit"),
-        selection_submode=ctx.selection_submode, selected_curve=ctx.selected_curve,
-        selected_curves=set(ctx.selected_curves),
+        selected_indices=ctx.selected_shapes, edit_mode=(ctx.tool_mode == "edit"),
+        selection_submode=ctx.selection_submode, selected_brushpath=ctx.selected_brushpath,
+        selected_brushpaths=set(ctx.selected_brushpaths),
         snap_kind=ctx.hover_snap_kind, redrawing_curve=ctx.redrawing_curve,
         ref_img=ctx.reference_image,
         pivot_pos=_eff_pivot,

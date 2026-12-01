@@ -46,10 +46,10 @@ def finish(tools, document, selection, push_undo, new_brushpath,
     document.brushpaths.append(st)
     if tools.join_on_snap:
         document.brushpaths = join_brushpaths(document.brushpaths)
-    selection.selected_brushpaths.clear()
+    selection.selected_shapes.clear()
     selection.selected_point = None
-    selection.selected_curve = None
-    selection.selected_curves.clear()
+    selection.selected_brushpath = None
+    selection.selected_brushpaths.clear()
     return True
 
 

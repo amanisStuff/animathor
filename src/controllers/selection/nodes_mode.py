@@ -6,8 +6,8 @@ from models import hit_test_point, hit_test_brushpath, brushpath_display_segs  #
 def handle_nodes_mode(ctx, event):
     ctx.cpos = ctx.to_canvas(event.pos)
     # Nodes mode: point editing only for single selection
-    if len(ctx.selected_brushpaths) == 1:
-        ctx.only = next(iter(ctx.selected_brushpaths))
+    if len(ctx.selected_shapes) == 1:
+        ctx.only = next(iter(ctx.selected_shapes))
         if 0 <= ctx.only < len(ctx.brushpaths):
             try:
                 disp_segs = brushpath_display_segs(ctx.brushpaths[ctx.only]) if 'brushpath_display_segs' in globals() else None
@@ -29,41 +29,41 @@ def handle_nodes_mode(ctx, event):
                     ctx.drag_last = ctx.cpos
                 elif hit is not None:
                     if ctx.shift:
-                        if hit in ctx.selected_brushpaths:
-                            ctx.selected_brushpaths.discard(hit)
+                        if hit in ctx.selected_shapes:
+                            ctx.selected_shapes.discard(hit)
                         else:
-                            ctx.selected_brushpaths.add(hit)
+                            ctx.selected_shapes.add(hit)
                     else:
-                        ctx.selected_brushpaths = {hit}
-                    if ctx.selected_brushpaths:
-                        ctx.primary_i = sorted(ctx.selected_brushpaths)[0]
+                        ctx.selected_shapes = {hit}
+                    if ctx.selected_shapes:
+                        ctx.primary_i = sorted(ctx.selected_shapes)[0]
                         if 0 <= ctx.primary_i < len(ctx.brushpaths):
                             ctx.width_slider.value = int(round(ctx.brushpaths[ctx.primary_i].get("stroke_width", 3)))
                     ctx.drag_last = ctx.cpos if hit is not None else None
                 else:
                     if not ctx.shift:
-                        ctx.selected_brushpaths.clear()
+                        ctx.selected_shapes.clear()
                     ctx.drag_last = None; ctx.move_undo_pending = False
         else:
-            ctx.selected_brushpaths.clear(); ctx.drag_last = None; ctx.move_undo_pending = False
+            ctx.selected_shapes.clear(); ctx.drag_last = None; ctx.move_undo_pending = False
     else:
         # multi or none: selection changes only
         hit = hit_test_brushpath(ctx.cpos, ctx.brushpaths)
         if hit is not None:
             if ctx.shift:
-                if hit in ctx.selected_brushpaths:
-                    ctx.selected_brushpaths.discard(hit)
+                if hit in ctx.selected_shapes:
+                    ctx.selected_shapes.discard(hit)
                 else:
-                    ctx.selected_brushpaths.add(hit)
+                    ctx.selected_shapes.add(hit)
             else:
-                ctx.selected_brushpaths = {hit}
-            if ctx.selected_brushpaths:
-                ctx.primary_i = sorted(ctx.selected_brushpaths)[0]
+                ctx.selected_shapes = {hit}
+            if ctx.selected_shapes:
+                ctx.primary_i = sorted(ctx.selected_shapes)[0]
                 if 0 <= ctx.primary_i < len(ctx.brushpaths):
                     ctx.width_slider.value = int(round(ctx.brushpaths[ctx.primary_i].get("stroke_width", 3)))
             ctx.drag_last = ctx.cpos
         else:
             if not ctx.shift:
-                ctx.selected_brushpaths.clear()
+                ctx.selected_shapes.clear()
             ctx.drag_last = None; ctx.move_undo_pending = False
     return 'handled'

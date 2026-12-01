@@ -18,8 +18,8 @@ def handle_global_shortcuts(ctx, event):
             ctx.marquee_select = None
         elif ctx.drawing:
             ctx.drawing = False; ctx.current_points = []
-        elif ctx.transform_drag is not None or ctx.drag_last is not None or ctx.selected_brushpaths or ctx.selected_point or ctx.selected_curve:
-            ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
+        elif ctx.transform_drag is not None or ctx.drag_last is not None or ctx.selected_shapes or ctx.selected_point or ctx.selected_brushpath:
+            ctx.selected_shapes.clear(); ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear()
             ctx.transform_drag = None; ctx.drag_last = None; ctx.move_undo_pending = False
         elif ctx.space_panning:
             ctx.space_panning = False; ctx.pan_drag = None

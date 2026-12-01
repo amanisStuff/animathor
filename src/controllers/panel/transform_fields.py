@@ -31,12 +31,12 @@ def transform_fields_typed(tools, selection, document, drag, ui, state, event,
                                push_undo, combined_obb, combined_bbox,
                                brushpath_bbox, translate_brushpath):
         _matched = True
-    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and len(selection.selected_brushpaths) >= 3 and (
+    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and len(selection.selected_shapes) >= 3 and (
         state.get("distribute_h_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) or
         state.get("distribute_v_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos)
     ):
         _matched = True
-        sel = sorted(i for i in selection.selected_brushpaths if 0 <= i < len(document.brushpaths))
+        sel = sorted(i for i in selection.selected_shapes if 0 <= i < len(document.brushpaths))
         boxes = [brushpath_bbox(document.brushpaths[si]) for si in sel]
         if all(boxes) and len(boxes) >= 3:
             horizontal = state.get("distribute_h_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos)
@@ -45,8 +45,8 @@ def transform_fields_typed(tools, selection, document, drag, ui, state, event,
             for si, (dx, dy) in zip(sel, offsets):
                 if dx or dy:
                     document.brushpaths[si] = translate_brushpath(document.brushpaths[si], dx, dy)
-        selection.selected_point = None; selection.selected_curve = None; selection.selected_curves.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False
-    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and selection.selected_brushpaths and (
+        selection.selected_point = None; selection.selected_brushpath = None; selection.selected_brushpaths.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False
+    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and selection.selected_shapes and (
         any(state.get(k, pygame.Rect(0, 0, 0, 0)).collidepoint(event.pos)
             for k in ("xform_x_rect", "xform_y_rect", "xform_w_rect", "xform_h_rect", "xform_r_rect",
                       "xform_xm_rect", "xform_xp_rect", "xform_ym_rect", "xform_yp_rect",
@@ -96,8 +96,8 @@ def transform_fields_typed(tools, selection, document, drag, ui, state, event,
                 handled_xform = True
                 break
         if handled_xform:
-            selection.selected_point = None; selection.selected_curve = None; selection.selected_curves.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False; drag.pending_transform_toggle = None
-    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and selection.selected_brushpaths and any(
+            selection.selected_point = None; selection.selected_brushpath = None; selection.selected_brushpaths.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False; drag.pending_transform_toggle = None
+    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and selection.selected_shapes and any(
         state.get(k, pygame.Rect(0, 0, 0, 0)).collidepoint(event.pos)
         for k in ("width_profile_prev_rect", "width_profile_next_rect")
     ):
@@ -107,14 +107,14 @@ def transform_fields_typed(tools, selection, document, drag, ui, state, event,
         profiles = list(WIDTH_PROFILES) if 'WIDTH_PROFILES' in globals_map else ["uniform", "taper_in", "taper_out", "taper_both", "pressure"]
         if 'apply_width_profile' in globals_map:
             push_undo()
-            for si in sorted(selection.selected_brushpaths):
+            for si in sorted(selection.selected_shapes):
                 if 0 <= si < len(document.brushpaths) and isinstance(document.brushpaths[si], dict):
                     cur = document.brushpaths[si].get("width_profile")
                     if cur not in profiles:
                         cur = "uniform"
                     ni = (profiles.index(cur) + step_dir) % len(profiles)
                     document.brushpaths[si] = apply_width_profile(document.brushpaths[si], profiles[ni])
-    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and selection.selected_brushpaths and any(
+    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and selection.selected_shapes and any(
         state.get(k, pygame.Rect(0,0,0,0)).collidepoint(event.pos)
         for k in ("marker_start_rect", "marker_end_rect")
     ):
@@ -123,7 +123,7 @@ def transform_fields_typed(tools, selection, document, drag, ui, state, event,
         end = "start" if mk_key == "marker_start_rect" else "end"
         ui.marker_dropdown = None if ui.marker_dropdown == end else end
         state["marker_dropdown"] = ui.marker_dropdown
-    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and selection.selected_brushpaths and any(
+    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and selection.selected_shapes and any(
         state.get(k, pygame.Rect(0,0,0,0)).collidepoint(event.pos)
         for k in ("cap_prev_rect", "cap_next_rect", "join_prev_rect", "join_next_rect",
                   "dash_prev_rect", "dash_next_rect")
@@ -140,7 +140,7 @@ def transform_fields_typed(tools, selection, document, drag, ui, state, event,
             field, opts = "dash", [None, "dashed", "dotted"]
         step_dir = -1 if skey.endswith("_prev_rect") else 1
         push_undo()
-        for si in sorted(selection.selected_brushpaths):
+        for si in sorted(selection.selected_shapes):
             if 0 <= si < len(document.brushpaths) and isinstance(document.brushpaths[si], dict):
                 updated = dict(document.brushpaths[si])
                 cur = updated.get(field)
@@ -165,8 +165,8 @@ def _handle_panel_click_a_p2(ctx, event):
         s = AppState()
         for obj, names in (
             (s.tools, ('tool_mode', 'draw_tool', 'text_family', 'text_size')),
-            (s.selection, ('selected_brushpaths', 'selected_point', 'selected_curve',
-                           'selected_curves', 'selection_submode')),
+            (s.selection, ('selected_shapes', 'selected_point', 'selected_brushpath',
+                           'selected_brushpaths', 'selection_submode')),
             (s.document, ('brushpaths',)),
             (s.drag, ('drag_last', 'pending_transform_toggle', 'pivot_pos',
                       'transform_drag', 'current_points', 'drawing')),

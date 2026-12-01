@@ -12,8 +12,8 @@ from controllers.commands import ids as CMD  # noqa: E402
 class TestCommandRegistryDispatch(unittest.TestCase):
     def _ctx(self, **overrides):
         ctx = CommandContext(
+            selected_shapes=set(),
             selected_brushpaths=set(),
-            selected_curves=set(),
             current_points=[],
             state={},
             _bezier_pen_commit_or_cancel=lambda: None,

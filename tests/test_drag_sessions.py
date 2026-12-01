@@ -77,7 +77,7 @@ class TestDragSessions(unittest.TestCase):
         ctx = types.SimpleNamespace(
             pan_drag=None, pivot_drag="P", pending_transform_toggle={"moved": False},
             tool_mode="edit", selection_submode="transform",
-            selected_brushpaths={1}, transform_handle_mode="scale",
+            selected_shapes={1}, transform_handle_mode="scale",
             transform_drag="T", gradient_drag="G",
         )
         from controllers.drag.transform_session import TransformDragSession

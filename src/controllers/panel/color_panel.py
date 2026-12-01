@@ -20,7 +20,7 @@ def _handle_panel_click_b(ctx, event):
         from controllers.app_state import AppState
         app_state = AppState()
         app_state.tools.tool_mode = getattr(ctx, "tool_mode", "draw")
-        app_state.selection.selected_brushpaths = getattr(ctx, "selected_brushpaths", set())
+        app_state.selection.selected_shapes = getattr(ctx, "selected_shapes", set())
         app_state.selection.selection_submode = getattr(ctx, "selection_submode", "transform")
         app_state.document.brushpaths = getattr(ctx, "brushpaths", [])
         app_state.ui.color_target = getattr(ctx, "color_target", "stroke")

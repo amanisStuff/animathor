@@ -465,6 +465,34 @@ Domain expert's wording: *"the sematic split files guids for previous developmen
 - Guard: `tests/test_vocabulary_guard.py` now bans `anchor` in domain code and tests (with the allowlist above) and bans `merge` / `apply` / `anchor` / `finish` / `commit` / `point handle` / `nodes and handles` / `point limit` / "points / curve" in user-facing strings.
 - **README** (behaviour authority) was aligned too: "Nodes / curve", "nodes per curve", "move a node along the curve", and the terminology note now says that "anchor" and "Selection" are no longer on screen.
 
+### B-01 (`curve` / `component` / the selectable sub-piece) — decided 2026-12-01
+
+The domain expert was interviewed on the deferred B-01 area. Their answers, recorded verbatim:
+
+> "the turm 'curve' needs to go from the ui, and i dont see why we shouldn't call them inner/end nodes"
+
+> "i dont think l understand what you mean by piece... are you taking about the node or the curve between two nodes??"
+
+> "the piece is infact reffered to as a 'curve', the run is infact the brushpath and the ui which uses curve and brushpath interchangably is outdated"
+
+> "when i razor cut the brushpath is split into two seprate brushpaths..."
+
+> "Nothing - they form a shape"
+
+**Decisions:**
+
+1. **`curve` is retired from the domain and the UI.** The UI was using "curve" and "brushpath" interchangeably; that is outdated.
+2. **A run of curve IS a brushpath.** What the code calls a "component" (a continuous run of curve with its own nodes) is a **brushpath** in the domain. A single cubic stays maths wording ("segment").
+3. **A cut splits a brushpath into two separate brushpaths.** With **Gap 0** they stay connected (they share the end node); with a positive gap the shape breaks apart.
+4. **The two halves share nothing.** They are two brushpaths that together form one **shape**. The app happens to store them together; that grouping is an implementation detail, not a domain concept.
+
+**Consequences for the model (now agreed):**
+
+- **brushpath** = one run of curve: its own nodes, inner controls and **stroke** (colour + thickness).
+- **shape** = what connected brushpaths compose; it carries the **shape fill**. A shape made from one brushpath is still a shape (the glossary already says this).
+- The two style scopes already in the glossary now line up exactly: **transform mode** styles the whole **shape**, **brushpath mode** styles one **brushpath**. The Edit submode labelled "Curve" is therefore **brushpath mode**.
+- The code's storage record (one record holding one or more runs) is the **shape**; its runs are **brushpaths**. The storage layer keeps its old names for now (`document.brushpaths`, the `"components"` key) because renaming it changes the saved file format and the ownership of stroke/fill — that refactor is tracked separately (R-15/R-16 in `docs/RENAME_BACKLOG.md`) and is not part of this vocabulary pass.
+
 ### Brushpath vs stroke — correction (2026-11-30)
 Domain expert's wording, recorded verbatim:
 

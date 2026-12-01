@@ -26,12 +26,12 @@ for _n in dir(_dep):
 
 
 
-def _draw_selection_overlays(ctx, brushpaths, sel_set, edit_mode, selection_submode, selected_curve, selected_curves, transform_handle_mode, pivot_pos):
+def _draw_selection_overlays(ctx, brushpaths, sel_set, edit_mode, selection_submode, selected_brushpath, selected_brushpaths, transform_handle_mode, pivot_pos):
     if not (edit_mode and sel_set):
         return
     selected_in_range = [i for i in sel_set if 0 <= i < len(brushpaths)]
-    if selection_submode == "curve":
-        sel_curves = selected_curves if selected_curves else (([selected_curve] if selected_curve is not None else []))
+    if selection_submode == "brushpath":
+        sel_curves = selected_brushpaths if selected_brushpaths else (([selected_brushpath] if selected_brushpath is not None else []))
         for scv in sel_curves:
             try:
                 si, comp_i = scv
@@ -136,7 +136,7 @@ def _draw_redraw_preview(ctx, points, stroke_width=3.0):
     ctx.stroke()
 
 
-def draw_scene(cairo_surface, brushpaths, active_brushpath=None, snap_point=None, selected_index=None, selected_indices=None, edit_mode=False, selection_submode="transform", selected_curve=None, selected_curves=None, snap_kind="connect", redrawing_curve=None, ref_img=None, view_zoom=None, view_pan=None, pivot_pos=None, for_export=False, transform_handle_mode="scale", gradient_edit_info=None, export_scale=1.0, guides=None, smart_guides=None, bezier_pen=None, artboards=None, active_artboard=-1):
+def draw_scene(cairo_surface, brushpaths, active_brushpath=None, snap_point=None, selected_index=None, selected_indices=None, edit_mode=False, selection_submode="transform", selected_brushpath=None, selected_brushpaths=None, snap_kind="connect", redrawing_curve=None, ref_img=None, view_zoom=None, view_pan=None, pivot_pos=None, for_export=False, transform_handle_mode="scale", gradient_edit_info=None, export_scale=1.0, guides=None, smart_guides=None, bezier_pen=None, artboards=None, active_artboard=-1):
 
     # Backward compat: selected_index (single) or selected_indices (collection)
     if selected_indices is None and selected_index is not None:
@@ -207,7 +207,7 @@ def draw_scene(cairo_surface, brushpaths, active_brushpath=None, snap_point=None
         fill_pattern = brushpath.get("fill_pattern") if isinstance(brushpath, dict) else None
         hidden = set(brushpath.get("hidden_segs", set()) or set()) if isinstance(brushpath, dict) else set()
         is_selected_brushpath = (idx in sel_set and edit_mode)
-        show_hidden = edit_mode and selection_submode in ("curve", "nodes") and bool(hidden)
+        show_hidden = edit_mode and selection_submode in ("brushpath", "nodes") and bool(hidden)
 
         # Hint: show original/base (guide) shape for distorted curves so they remain selectable
         if (not for_export) and _brushpath_has_wave(brushpath):
@@ -364,10 +364,10 @@ def draw_scene(cairo_surface, brushpaths, active_brushpath=None, snap_point=None
         except Exception:
             pass
 
-    _draw_selection_overlays(ctx, brushpaths, sel_set, edit_mode, selection_submode, selected_curve, selected_curves, transform_handle_mode, pivot_pos)
+    _draw_selection_overlays(ctx, brushpaths, sel_set, edit_mode, selection_submode, selected_brushpath, selected_brushpaths, transform_handle_mode, pivot_pos)
 
     # The in-progress redraw path must sit above both the faded template and
-    # the selection overlay, otherwise it is hidden while dragging in Curve mode.
+    # the selection overlay, otherwise it is hidden while dragging in Brushpath mode.
     if not for_export and redrawing_curve is not None:
         try:
             _draw_redraw_preview(ctx, active_brushpath)

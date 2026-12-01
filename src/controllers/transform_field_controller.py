@@ -7,7 +7,7 @@ import math
 
 
 def _sel_bbox(selection, document, combined_bbox):
-    sel = sorted(i for i in selection.selected_brushpaths if 0 <= i < len(document.brushpaths))
+    sel = sorted(i for i in selection.selected_shapes if 0 <= i < len(document.brushpaths))
     if not sel:
         return sel, None
     return sel, combined_bbox(document.brushpaths, sel)

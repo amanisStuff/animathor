@@ -362,7 +362,7 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
     elif _dt == "cutter":
         help_lines = [
             "Split: drag across curves to break them.",
-            "Halves stay connected; select each in Curve mode.",
+            "Halves stay connected; select each in Brushpath mode.",
             "Shortcuts: Ctrl+Z/Ctrl+Y, C, Esc",
         ]
     elif _dt == "bucket":

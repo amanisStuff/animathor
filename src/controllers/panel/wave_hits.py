@@ -36,8 +36,8 @@ def _wave_hit_context(ctx):
         from controllers.app_state import AppState
         app_state = AppState()
         app_state.tools.tool_mode = getattr(ctx, "tool_mode", "draw")
-        app_state.selection.selected_brushpaths = getattr(ctx, "selected_brushpaths", set())
-        app_state.selection.selected_curve = getattr(ctx, "selected_curve", None)
+        app_state.selection.selected_shapes = getattr(ctx, "selected_shapes", set())
+        app_state.selection.selected_brushpath = getattr(ctx, "selected_brushpath", None)
         app_state.selection.selection_submode = getattr(ctx, "selection_submode", "transform")
         app_state.document.brushpaths = getattr(ctx, "brushpaths", [])
         app_state.ui.color_target = getattr(ctx, "color_target", "stroke")
@@ -62,7 +62,7 @@ def _b3_wave_hits(ctx, event, _w_hit):
     if not _w_hit:
         for key, r in (state.get("noise_affect_rects") or {}).items():
             if r.collidepoint(event.pos):
-                si, comp_i = selection.selected_curve
+                si, comp_i = selection.selected_brushpath
                 if 0 <= si < len(document.brushpaths):
                     comps = brushpath_components(document.brushpaths[si])
                     if 0 <= comp_i < len(comps):
@@ -77,7 +77,7 @@ def _b3_wave_hits(ctx, event, _w_hit):
     # formula input focus
     f_rect = state.get("wave_formula_rect", pygame.Rect(0,0,0,0))
     if (not _w_hit) and f_rect.collidepoint(event.pos) and f_rect.w > 0 and f_rect.h > 0:
-        si, comp_i = selection.selected_curve
+        si, comp_i = selection.selected_brushpath
         if 0 <= si < len(document.brushpaths):
             comps = brushpath_components(document.brushpaths[si])
             if 0 <= comp_i < len(comps):
@@ -89,7 +89,7 @@ def _b3_wave_hits(ctx, event, _w_hit):
     # Reverse direction toggle for the active distortion style
     rev_r = state.get("wave_reverse_rect", pygame.Rect(0, 0, 0, 0))
     if (not _w_hit) and rev_r.w > 0 and rev_r.h > 0 and rev_r.collidepoint(event.pos):
-        si, comp_i = selection.selected_curve
+        si, comp_i = selection.selected_brushpath
         if 0 <= si < len(document.brushpaths):
             comps = brushpath_components(document.brushpaths[si])
             if 0 <= comp_i < len(comps):
@@ -102,7 +102,7 @@ def _b3_wave_hits(ctx, event, _w_hit):
     # Clamp: apply the style on only one side or the other
     clamp_r = state.get("wave_clamp_rect", pygame.Rect(0, 0, 0, 0))
     if (not _w_hit) and clamp_r.w > 0 and clamp_r.h > 0 and clamp_r.collidepoint(event.pos):
-        si, comp_i = selection.selected_curve
+        si, comp_i = selection.selected_brushpath
         if 0 <= si < len(document.brushpaths):
             comps = brushpath_components(document.brushpaths[si])
             if 0 <= comp_i < len(comps):
@@ -121,7 +121,7 @@ def _b3_wave_hits(ctx, event, _w_hit):
     # Smooth button
     smooth_r = state.get("wave_smooth_rect", pygame.Rect(0, 0, 0, 0))
     if (not _w_hit) and smooth_r.w > 0 and smooth_r.h > 0 and smooth_r.collidepoint(event.pos):
-        si, comp_i = selection.selected_curve
+        si, comp_i = selection.selected_brushpath
         if 0 <= si < len(document.brushpaths):
             comps = brushpath_components(document.brushpaths[si])
             if 0 <= comp_i < len(comps):
@@ -146,7 +146,7 @@ def _b3_wave_hits(ctx, event, _w_hit):
     # Clear button
     clear_r = state.get("wave_clear_rect", pygame.Rect(0, 0, 0, 0))
     if (not _w_hit) and clear_r.w > 0 and clear_r.h > 0 and clear_r.collidepoint(event.pos):
-        si, comp_i = selection.selected_curve
+        si, comp_i = selection.selected_brushpath
         if 0 <= si < len(document.brushpaths):
             comps = brushpath_components(document.brushpaths[si])
             if 0 <= comp_i < len(comps):
@@ -165,8 +165,8 @@ def _b3_wave_hits(ctx, event, _w_hit):
     # Pick curve as repeat pattern
     pick_r = state.get("repeat_pick_curve_rect", pygame.Rect(0, 0, 0, 0))
     if (not _w_hit) and pick_r.w > 0 and pick_r.h > 0 and pick_r.collidepoint(event.pos):
-        if selection.selected_curve:
-            si, comp_i = selection.selected_curve
+        if selection.selected_brushpath:
+            si, comp_i = selection.selected_brushpath
         else:
             si, comp_i = getattr(ctx, "si", None), getattr(ctx, "comp_i", None)
         if state.get("repeat_pick_mode"):
@@ -183,7 +183,7 @@ def _b3_wave_hits(ctx, event, _w_hit):
     # custom wave draw mode: pressing inside the box starts a paint brushpath
     box = state.get("wave_custom_box_rect", pygame.Rect(0, 0, 0, 0))
     if (not _w_hit) and box.w > 0 and box.h > 0 and box.collidepoint(event.pos):
-        si, comp_i = selection.selected_curve
+        si, comp_i = selection.selected_brushpath
         if 0 <= si < len(document.brushpaths):
             comps = brushpath_components(document.brushpaths[si])
             if 0 <= comp_i < len(comps):
@@ -209,7 +209,7 @@ def _b3_wave_sliders(ctx, event, _w_hit):
     if not _w_hit:
         for key, (r, lo, hi) in (state.get("wave_slider_rects") or {}).items():
             if r.collidepoint(event.pos):
-                si, comp_i = selection.selected_curve
+                si, comp_i = selection.selected_brushpath
                 if 0 <= si < len(document.brushpaths):
                     comps = brushpath_components(document.brushpaths[si])
                     if 0 <= comp_i < len(comps):
@@ -234,7 +234,7 @@ def _b3_wave_sliders(ctx, event, _w_hit):
     ):
         _wsdir = -1 if state.get("wave_shape_prev_rect", pygame.Rect(0, 0, 0, 0)).collidepoint(event.pos) else 1
         _wshapes = [ctx.k for ctx.k, _ in WAVE_SHAPE_LABELS]
-        si, comp_i = selection.selected_curve
+        si, comp_i = selection.selected_brushpath
         if 0 <= si < len(document.brushpaths):
             comps = brushpath_components(document.brushpaths[si])
             if 0 <= comp_i < len(comps):

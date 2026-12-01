@@ -47,8 +47,8 @@ def _clamp(ctx, value, lo, hi):
 
 def _selected_component(ctx):
     """Return ``(si, comp_i, comps)`` for the active curve component."""
-    curve = getattr(ctx, "selected_curve", None)
-    selected = getattr(ctx, "selected_brushpaths", None) or set()
+    curve = getattr(ctx, "selected_brushpath", None)
+    selected = getattr(ctx, "selected_shapes", None) or set()
     if not curve or len(curve) < 2 or curve[0] not in selected:
         return None
     si, comp_i = curve[0], curve[1]
@@ -71,7 +71,7 @@ def _wave_value(ctx, comps, comp_i, key, lo):
 
 def _opacity_value(ctx, kind):
     brushpaths = getattr(ctx, "brushpaths", None) or []
-    selected = sorted(int(i) for i in (getattr(ctx, "selected_brushpaths", None) or set()))
+    selected = sorted(int(i) for i in (getattr(ctx, "selected_shapes", None) or set()))
     primary = selected[0] if selected else -1
     if not (0 <= primary < len(brushpaths)):
         return 1.0
@@ -88,11 +88,11 @@ def _alpha_value(ctx):
     brushpaths = getattr(ctx, "brushpaths", None) or []
     color_alpha_fn = getattr(ctx, "color_alpha", _default_color_alpha)
     target = state.get("color_target", getattr(ctx, "color_target", "stroke"))
-    selected = sorted(int(i) for i in (getattr(ctx, "selected_brushpaths", None) or set()))
+    selected = sorted(int(i) for i in (getattr(ctx, "selected_shapes", None) or set()))
     primary = selected[0] if selected else -1
     curve_style = None
-    if (getattr(ctx, "selection_submode", None) == "curve"
-            and getattr(ctx, "selected_curve", None)
+    if (getattr(ctx, "selection_submode", None) == "brushpath"
+            and getattr(ctx, "selected_brushpath", None)
             and len(selected) == 1 and selected[0] in selected):
         comp = _selected_component(ctx)
         if comp is not None:
@@ -179,7 +179,7 @@ def specifications(ctx):
                 identity=f"wave:{key}",
             ))
 
-    if _rect(state.get("obj_opacity_rect")).w > 0 and getattr(ctx, "selected_brushpaths", None):
+    if _rect(state.get("obj_opacity_rect")).w > 0 and getattr(ctx, "selected_shapes", None):
         specs.append(_make_spec(
             "obj_opacity", None, state["obj_opacity_rect"], 0.0, 1.0,
             _opacity_value(ctx, "obj_opacity"), decimals=0, scale=100.0,
@@ -194,7 +194,7 @@ def specifications(ctx):
             suffix="%", label="Opacity", identity="ref_opacity",
         ))
 
-    if _rect(state.get("alpha_rect")).w > 0 and getattr(ctx, "selected_brushpaths", None):
+    if _rect(state.get("alpha_rect")).w > 0 and getattr(ctx, "selected_shapes", None):
         specs.append(_make_spec(
             "alpha", None, state["alpha_rect"], 0.0, 1.0, _alpha_value(ctx),
             decimals=0, scale=100.0, suffix="%", label="Opacity", identity="alpha",
@@ -375,13 +375,13 @@ def _apply_stroke_width(ctx, value):
     if getattr(ctx, "tool_mode", None) != "edit":
         return
     brushpaths = getattr(ctx, "brushpaths", None) or []
-    selected = getattr(ctx, "selected_brushpaths", None) or set()
+    selected = getattr(ctx, "selected_shapes", None) or set()
     submode = getattr(ctx, "selection_submode", None)
 
     comp_target = None
-    if (submode == "curve" and getattr(ctx, "selected_curve", None)
-            and len(selected) == 1 and ctx.selected_curve[0] in selected):
-        comp_target = (ctx.selected_curve[0], ctx.selected_curve[1])
+    if (submode == "brushpath" and getattr(ctx, "selected_brushpath", None)
+            and len(selected) == 1 and ctx.selected_brushpath[0] in selected):
+        comp_target = (ctx.selected_brushpath[0], ctx.selected_brushpath[1])
 
     point_target = None
     if submode == "nodes" and getattr(ctx, "selected_point", None) and len(selected) == 1:
@@ -412,16 +412,16 @@ def _apply_stroke_width(ctx, value):
 def _apply_alpha(ctx, value):
     state = getattr(ctx, "state", None) or {}
     brushpaths = getattr(ctx, "brushpaths", None) or []
-    selected = sorted(int(i) for i in (getattr(ctx, "selected_brushpaths", None) or set()))
+    selected = sorted(int(i) for i in (getattr(ctx, "selected_shapes", None) or set()))
     target = state.get("color_target", getattr(ctx, "color_target", "stroke"))
     color_alpha_fn = getattr(ctx, "color_alpha", _default_color_alpha)
     set_alpha_fn = getattr(ctx, "set_color_alpha", _default_set_color_alpha)
     brushpath_comps = getattr(ctx, "_brushpath_components", _default_brushpath_components)
     curve_style = None
-    if (getattr(ctx, "selection_submode", None) == "curve"
-            and getattr(ctx, "selected_curve", None)
+    if (getattr(ctx, "selection_submode", None) == "brushpath"
+            and getattr(ctx, "selected_brushpath", None)
             and len(selected) == 1 and selected[0] in selected):
-        si, comp_i = ctx.selected_curve
+        si, comp_i = ctx.selected_brushpath
         if 0 <= si < len(brushpaths):
             comps = brushpath_comps(brushpaths[si])
             if 0 <= comp_i < len(comps):
@@ -490,7 +490,7 @@ def _apply(ctx, edit, value):
     elif kind == "obj_opacity":
         setter = getattr(ctx, "set_appearance", _default_set_appearance)
         brushpaths = getattr(ctx, "brushpaths", None) or []
-        for si in sorted(int(i) for i in (getattr(ctx, "selected_brushpaths", None) or set())):
+        for si in sorted(int(i) for i in (getattr(ctx, "selected_shapes", None) or set())):
             if 0 <= si < len(brushpaths):
                 brushpaths[si] = setter(brushpaths[si], opacity=value)
     elif kind == "ref_opacity":

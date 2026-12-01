@@ -84,9 +84,9 @@ def render_path_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_t
     else:
         for _k in PATH_KEYS:
             state[_k] = pygame.Rect(0, 0, 0, 0)
-    sel_curves_panel = set(state.get("selected_curves") or [])
-    if not sel_curves_panel and state.get("selected_curve"):
-        sel_curves_panel = {state.get("selected_curve")}
+    sel_curves_panel = set(state.get("selected_brushpaths") or [])
+    if not sel_curves_panel and state.get("selected_brushpath"):
+        sel_curves_panel = {state.get("selected_brushpath")}
     return {
         "y": y, "help_lines": help_lines, "sel_brushpath": sel_brushpath, "submode": submode,
         "sel_count": sel_count, "sel_brushpaths": sel_brushpaths, "sel_curves_panel": sel_curves_panel,
@@ -113,14 +113,14 @@ def _part_b2(c):
 def render_multi_curve_section(screen, fonts, state, x, y, _button, _queue_tip, submode, sel_curves_panel):
     """Explicit-contract render for multi-curve selection section."""
     font, font_small, font_title = fonts
-    if submode == "curve" and len(sel_curves_panel) > 1:
+    if submode == "brushpath" and len(sel_curves_panel) > 1:
         screen.blit(font_small.render(f"Selected curves: {len(sel_curves_panel)}", True, MUTED_COLOR), (x, y)); y += 22
         screen.blit(font_small.render("Shift+click to add or remove curves.", True, MUTED_COLOR), (x, y)); y += 20
         join_rect = pygame.Rect(x, y, PANEL_W - 40, 30)
-        publish_rect(state, "curve_join_rect", join_rect)
-        publish_rect(state, "curve_hide_rect", pygame.Rect(0,0,0,0))
-        publish_rect(state, "curve_redraw_rect", pygame.Rect(0,0,0,0))
-        publish_rect(state, "curve_cut_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "brushpath_join_rect", join_rect)
+        publish_rect(state, "brushpath_hide_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "brushpath_redraw_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "brushpath_cut_rect", pygame.Rect(0,0,0,0))
         _button(join_rect, "Join curves")
         _queue_tip(join_rect, None, "Join selected curves (adjacent components)")
         y += 38

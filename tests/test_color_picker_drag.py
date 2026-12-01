@@ -25,8 +25,8 @@ class TestColorPickerDrag(unittest.TestCase):
         }
         values = dict(
             state=state,
-            selected_brushpaths={0},
-            selected_curve=None,
+            selected_shapes={0},
+            selected_brushpath=None,
             selection_submode="transform",
             brushpaths=[{"fill_color": (0.1, 0.2, 0.3, 1.0)}],
             color_target="fill",

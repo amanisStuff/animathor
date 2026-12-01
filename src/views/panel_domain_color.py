@@ -112,8 +112,8 @@ def render_color_section(screen, fonts, mouse_pos, state, x, y, _button, _queue_
 
     comp_style_target = None
     point_style_target = None
-    if submode == "curve" and sel_count == 1 and state.get("selected_curve") and brushpath is not None:
-        scv = state.get("selected_curve")
+    if submode == "brushpath" and sel_count == 1 and state.get("selected_brushpath") and brushpath is not None:
+        scv = state.get("selected_brushpath")
         if scv and scv[0] in sel_brushpaths:
             comp_style_target = scv[1]
     if submode == "nodes" and sel_count == 1 and brushpath is not None:
@@ -349,9 +349,9 @@ def _part_c2(c):
     if isinstance(out, dict):
         for k, v in out.items():
             setattr(c, k, v)
-    # Curve mode keeps the picker folded by default so wave parameters are
+    # Brushpath mode keeps the picker folded by default so wave parameters are
     # immediately visible; transform mode keeps it open for quick restyling.
-    _color_key = "curve_color" if c.submode == "curve" else "selection_color"
+    _color_key = "curve_color" if c.submode == "brushpath" else "selection_color"
     c.y, _color_open = draw_section_header(
         c.screen, c.fonts[1], c.mouse_pos, c.state, c.x, c.y,
         _color_key, "Color", width=PANEL_W - 40)
@@ -406,9 +406,9 @@ def render_color_picker_section(screen, fonts, mouse_pos, state, x, y, _button, 
                 screen.blit(font_small.render("Stroke width applies to the selected node (segments between nodes)", True, MUTED_COLOR), (x, y)); y += 18
             else:
                 screen.blit(font_small.render("Select a node to set its stroke width", True, MUTED_COLOR), (x, y)); y += 18
-    elif submode == "curve" and not component_brushpath_enabled:
+    elif submode == "brushpath" and not component_brushpath_enabled:
             screen.blit(font_small.render("Select a curve to edit its brushpath", True, MUTED_COLOR), (x, y)); y += 18
-    elif submode == "curve" and component_brushpath_enabled:
+    elif submode == "brushpath" and component_brushpath_enabled:
             screen.blit(font_small.render("Stroke applies to the selected brushpath", True, MUTED_COLOR), (x, y)); y += 18
 
     # --- Modern color picker (grouped under the collapsible Color header) ---

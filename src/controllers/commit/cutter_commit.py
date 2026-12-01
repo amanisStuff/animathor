@@ -21,9 +21,9 @@ def commit_cutter_typed(drag, document, selection, tools, state, event,
         drag.cut_points.append(cpos)
     if len(drag.cut_points) >= 2:
         only = None
-        if (tools.tool_mode == "edit" and selection.selection_submode == "curve"
-                and selection.selected_brushpaths):
-            only = set(selection.selected_brushpaths)
+        if (tools.tool_mode == "edit" and selection.selection_submode == "brushpath"
+                and selection.selected_shapes):
+            only = set(selection.selected_shapes)
         new_brushpaths, cut_idx = cut_brushpaths_with_path(
             document.brushpaths, drag.cut_points, only_indices=only,
             gap=drag.cut_gap / 2.0,
@@ -32,14 +32,14 @@ def commit_cutter_typed(drag, document, selection, tools, state, event,
             push_undo()
             document.brushpaths[:] = new_brushpaths
             if tools.tool_mode == "edit":
-                selection.selected_brushpaths = {
+                selection.selected_shapes = {
                     i for i in cut_idx if 0 <= i < len(document.brushpaths)
                 }
-                selection.selected_curve = None
-                selection.selected_curves.clear()
-                if selection.selection_submode == "curve":
-                    tools.curve_cut_mode = False
-                    state["curve_cut_mode"] = False
+                selection.selected_brushpath = None
+                selection.selected_brushpaths.clear()
+                if selection.selection_submode == "brushpath":
+                    tools.brushpath_cut_mode = False
+                    state["brushpath_cut_mode"] = False
             selection.selected_point = None
             drag.transform_drag = None
     drag.cut_points = []
@@ -58,5 +58,5 @@ def commit_cutter(ctx, event):
     if result == 'continue':
         ctx.cutting = app_state.drag.cutting
         ctx.cut_points = app_state.drag.cut_points
-        ctx.curve_cut_mode = app_state.tools.curve_cut_mode
+        ctx.brushpath_cut_mode = app_state.tools.brushpath_cut_mode
     return result

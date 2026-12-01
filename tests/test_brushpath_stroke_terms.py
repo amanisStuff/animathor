@@ -87,7 +87,7 @@ class TestStrokeUserInterface(unittest.TestCase):
             "NORMAL_MAX_POINTS": 5, "BOOST_MAX_POINTS": 100,
             "slider": slider, "width_slider": width_slider, "cut_gap_slider": cut_slider,
             "buttons": {"boost": boost, "actions": []},
-            "brushpath_count": 1, "selected_brushpaths": {0}, "selected_obj": brushpath,
+            "brushpath_count": 1, "selected_shapes": {0}, "selected_obj": brushpath,
             "brushpath": brushpath, "selection_submode": "transform",
             "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in range(12)],
             "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in range(12)],

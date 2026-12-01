@@ -7,11 +7,11 @@ from views.widgets import drag_modifiers
 
 def wave_custom_drag_move(ctx, event):
 
-    if ctx.wave_custom_drag is not None and pygame.mouse.get_pressed()[0] and ctx.selected_curve and ctx.selected_curve[0] in ctx.selected_brushpaths:
+    if ctx.wave_custom_drag is not None and pygame.mouse.get_pressed()[0] and ctx.selected_brushpath and ctx.selected_brushpath[0] in ctx.selected_shapes:
         # hold-drag painting inside the custom wave/profile box
         box = ctx.state.get("wave_custom_box_rect", pygame.Rect(0, 0, 0, 0))
         if box.w > 0 and box.h > 0:
-            si, comp_i = ctx.selected_curve
+            si, comp_i = ctx.selected_brushpath
             if 0 <= si < len(ctx.brushpaths):
                 comps = ctx._brushpath_components(ctx.brushpaths[si])
                 if 0 <= comp_i < len(comps):
@@ -27,7 +27,7 @@ def wave_custom_drag_move(ctx, event):
 
 def wave_slider_drag_move(ctx, event):
 
-    if ctx.wave_slider_drag is not None and pygame.mouse.get_pressed()[0] and ctx.selected_curve and ctx.selected_curve[0] in ctx.selected_brushpaths:
+    if ctx.wave_slider_drag is not None and pygame.mouse.get_pressed()[0] and ctx.selected_brushpath and ctx.selected_brushpath[0] in ctx.selected_shapes:
         d = ctx.wave_slider_drag
         si, comp_i = d.get("si"), d.get("comp_i")
         key = d.get("key")
@@ -72,13 +72,13 @@ def _write_picker_hsv(ctx, picker_h, picker_s, picker_v):
 
 def color_picker_drag_move(ctx, event):
 
-    if (ctx.picker_drag_sv or ctx.picker_drag_hue or ctx.picker_drag_alpha) and ctx.selected_brushpaths and (ctx.selection_submode == "transform" or (ctx.selection_submode == "curve" and ctx.selected_curve)):
+    if (ctx.picker_drag_sv or ctx.picker_drag_hue or ctx.picker_drag_alpha) and ctx.selected_shapes and (ctx.selection_submode == "transform" or (ctx.selection_submode == "brushpath" and ctx.selected_brushpath)):
         picker_h, picker_s, picker_v = _read_picker_hsv(ctx)
         color_target = ctx.state.get("color_target", getattr(ctx, "color_target", "stroke"))
-        sel_list = sorted(ctx.selected_brushpaths)
+        sel_list = sorted(ctx.selected_shapes)
         comp_style_target = None
-        if ctx.selection_submode == "curve" and ctx.selected_curve and len(ctx.selected_brushpaths) == 1 and ctx.selected_curve[0] in ctx.selected_brushpaths:
-            comp_style_target = ctx.selected_curve
+        if ctx.selection_submode == "brushpath" and ctx.selected_brushpath and len(ctx.selected_shapes) == 1 and ctx.selected_brushpath[0] in ctx.selected_shapes:
+            comp_style_target = ctx.selected_brushpath
             color_target = "stroke"
             ctx.state["color_target"] = "stroke"
         def _apply_comp_stroke_color_drag(si, ci, rgb, alpha):
@@ -177,7 +177,7 @@ def color_picker_drag_move(ctx, event):
 def gradient_stop_drag_move(ctx, event):
 
     color_target = ctx.state.get("color_target", getattr(ctx, "color_target", "stroke"))
-    if ctx.fill_stop_pos_drag and ctx.selected_brushpaths and (ctx.selection_submode == "transform" or (ctx.selection_submode == "curve" and ctx.selected_curve and color_target == "fill")):
+    if ctx.fill_stop_pos_drag and ctx.selected_shapes and (ctx.selection_submode == "transform" or (ctx.selection_submode == "brushpath" and ctx.selected_brushpath and color_target == "fill")):
         pr = ctx.state.get("fill_stop_pos_rect", pygame.Rect(0, 0, 0, 0))
         if pr.w > 1:
             rel = (event.pos[0] - pr.x) / max(1, pr.w - 1)
@@ -185,7 +185,7 @@ def gradient_stop_drag_move(ctx, event):
             rel = 0.0
         rel = ctx.clamp(rel, 0.0, 1.0)
         cur_stop_i = int(ctx.state.get("fill_gradient_stop", 0) or 0)
-        sel_list = sorted(set(int(x) for x in (ctx.selected_brushpaths or [])))
+        sel_list = sorted(set(int(x) for x in (ctx.selected_shapes or [])))
         primary_si = sel_list[0] if sel_list else -1
         primary_obj = ctx.brushpaths[primary_si] if (0 <= primary_si < len(ctx.brushpaths)) else None
         if primary_obj is not None and callable(getattr(ctx, 'set_gradient_stop_pos', None)):
@@ -208,7 +208,7 @@ def gradient_stop_drag_move(ctx, event):
 
 
 
-def curve_redraw_drag_move(ctx, event):
+def brushpath_redraw_drag_move(ctx, event):
 
     if ctx.redrawing_curve is not None and ctx.redrawing_curve.get("started") and pygame.mouse.get_pressed()[0]:
         cpos = ctx.clamp_to_canvas(event.pos)
@@ -263,7 +263,7 @@ def freehand_draw_drag_move(ctx, event):
 
 def mm_part2(ctx, event):
 
-    for handler in (wave_custom_drag_move, wave_slider_drag_move, color_picker_drag_move, gradient_stop_drag_move, curve_redraw_drag_move, marquee_drag_move, bezier_preview_drag_move, freehand_draw_drag_move):
+    for handler in (wave_custom_drag_move, wave_slider_drag_move, color_picker_drag_move, gradient_stop_drag_move, brushpath_redraw_drag_move, marquee_drag_move, bezier_preview_drag_move, freehand_draw_drag_move):
 
         handler(ctx, event)
 

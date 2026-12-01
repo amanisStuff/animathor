@@ -62,7 +62,7 @@ class TestTypedBucketController(unittest.TestCase):
         )
         self.assertTrue(result)
         self.assertEqual(len(doc.brushpaths), 1)
-        self.assertEqual(sel.selected_brushpaths, {0})
+        self.assertEqual(sel.selected_shapes, {0})
         self.assertIsNone(ui.text_entry)
         self.assertEqual(calls, ["undo"])
 
@@ -84,7 +84,7 @@ class TestTypedBucketController(unittest.TestCase):
 
     def test_xform_value_from_typed_state(self):
         sel = SelectionState()
-        sel.selected_brushpaths = {0}
+        sel.selected_shapes = {0}
         doc = DocumentState()
         doc.brushpaths = [{"x": 0}]
         bbox = lambda brushpaths, indices: (5.0, 6.0, 15.0, 26.0)

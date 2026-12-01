@@ -26,7 +26,7 @@ def handle_draw_mode(ctx, event):
             ctx.brushpaths, _ = erase_curve_at(ctx.brushpaths, ctx.cpos)
         ctx.drawing = False
         ctx.current_points = []
-        ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
+        ctx.selected_shapes.clear(); ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear()
         return 'handled'
 
     if ctx.draw_tool == "bucket":
@@ -51,7 +51,7 @@ def handle_draw_mode(ctx, event):
             pass
         ctx.drawing = False
         ctx.current_points = []
-        ctx.selected_brushpaths.clear(); ctx.selected_point = None; ctx.selected_curve = None; ctx.selected_curves.clear()
+        ctx.selected_shapes.clear(); ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear()
         return 'handled'
 
     if ctx.draw_tool == "cutter":
@@ -74,8 +74,8 @@ def handle_draw_mode(ctx, event):
                       "family": ctx.text_family, "size": ctx.text_size}
         ctx.drawing = False
         ctx.current_points = []
-        ctx.selected_brushpaths.clear(); ctx.selected_point = None
-        ctx.selected_curve = None; ctx.selected_curves.clear()
+        ctx.selected_shapes.clear(); ctx.selected_point = None
+        ctx.selected_brushpath = None; ctx.selected_brushpaths.clear()
         return 'handled'
 
     if ctx.draw_tool == "brush" and ctx.draw_shape == "pen":

@@ -4,7 +4,7 @@ import config as cfg
 
 
 def gradient_drag_move(ctx, event):
-    if ctx.tool_mode == "edit" and ctx.gradient_drag is not None and ctx.selected_brushpaths and pygame.mouse.get_pressed()[0]:
+    if ctx.tool_mode == "edit" and ctx.gradient_drag is not None and ctx.selected_shapes and pygame.mouse.get_pressed()[0]:
         cpos = ctx.clamp_to_canvas(event.pos)
         gd = ctx.gradient_drag
         ghandle = gd.get("handle")
@@ -89,9 +89,9 @@ def gradient_drag_move(ctx, event):
                     pass
                 st["fill_gradient"] = fg2
         # keep UI fill ctx.state in sync for primary gradient
-        if ctx.selected_brushpaths:
+        if ctx.selected_shapes:
             try:
-                _ps = sorted(ctx.selected_brushpaths)[0]
+                _ps = sorted(ctx.selected_shapes)[0]
                 if 0 <= _ps < len(ctx.brushpaths):
                     ctx.refresh_selection_ui_state(_ps)
             except Exception:

@@ -365,7 +365,7 @@ def _insert_cut_nodes(brushpath, cuts):
     """Split a brushpath at every cut into separately selectable curve components.
 
     Each crossing becomes a new node and also starts a new component, so the
-    two resulting curves can be picked individually in Curve mode. The brushpath
+    two resulting brushpaths can be picked individually in Brushpath mode. The brushpath
     itself stays one object and the halves share the node, so anything joined to
     the brushpath stays joined. Returns the modified brushpath, or ``None`` when no
     interior cut was found."""

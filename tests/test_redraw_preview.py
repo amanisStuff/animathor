@@ -38,8 +38,8 @@ class TestRedrawPreview(unittest.TestCase):
         draw_scene(
             surface, [brushpath], active_brushpath=list(points or []),
             redrawing_curve=redrawing, edit_mode=True,
-            selection_submode="curve", selected_indices={0},
-            selected_curve=(0, 0), view_zoom=1.0, view_pan=(0.0, 0.0),
+            selection_submode="brushpath", selected_indices={0},
+            selected_brushpath=(0, 0), view_zoom=1.0, view_pan=(0.0, 0.0),
             for_export=for_export,
         )
         return surface_to_pygame(surface)

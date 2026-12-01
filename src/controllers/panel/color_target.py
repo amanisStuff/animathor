@@ -8,19 +8,19 @@ compat wrapper for the extracted ctx-based caller.
 def color_target_hit(ui, selection, document, state, event, was_hit,
                      ctx, brushpath_components, handlers):
     """Dispatch downstream color handlers when a brushpath selection is active."""
-    if (not was_hit and selection.selected_brushpaths
+    if (not was_hit and selection.selected_shapes
             and (selection.selection_submode == "transform"
-                 or (selection.selection_submode == "curve" and selection.selected_curve))):
+                 or (selection.selection_submode == "brushpath" and selection.selected_brushpath))):
         comp_target = None
-        if (selection.selection_submode == "curve" and selection.selected_curve
-                and len(selection.selected_brushpaths) == 1
-                and selection.selected_curve[0] in selection.selected_brushpaths):
-            comp_target = selection.selected_curve
+        if (selection.selection_submode == "brushpath" and selection.selected_brushpath
+                and len(selection.selected_shapes) == 1
+                and selection.selected_brushpath[0] in selection.selected_shapes):
+            comp_target = selection.selected_brushpath
         if comp_target is not None:
             ui.color_target = "stroke"
             state["color_target"] = "stroke"
-        if not (selection.selection_submode == "curve" and comp_target is None):
-            sel_list = sorted(selection.selected_brushpaths)
+        if not (selection.selection_submode == "brushpath" and comp_target is None):
+            sel_list = sorted(selection.selected_shapes)
             primary_i = sel_list[0]
             primary_obj = document.brushpaths[primary_i] if 0 <= primary_i < len(document.brushpaths) else None
 
@@ -60,8 +60,8 @@ def _b3_color(ctx, event, _w_hit):
         from controllers.app_state import AppState
         app_state = AppState()
         app_state.selection.selection_submode = getattr(ctx, "selection_submode", "transform")
-        app_state.selection.selected_brushpaths = getattr(ctx, "selected_brushpaths", set())
-        app_state.selection.selected_curve = getattr(ctx, "selected_curve", None)
+        app_state.selection.selected_shapes = getattr(ctx, "selected_shapes", set())
+        app_state.selection.selected_brushpath = getattr(ctx, "selected_brushpath", None)
         app_state.document.brushpaths = getattr(ctx, "brushpaths", [])
         app_state.ui.color_target = getattr(ctx, "color_target", "stroke")
     from controllers.panel.fill_picker import (

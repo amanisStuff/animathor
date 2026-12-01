@@ -3,7 +3,7 @@
 Each test reproduces the exact state that produced the traceback and asserts the
 call now completes. These paths are not covered by the existing suite: the panel
 domain tests replace the real handlers with fakes, and the render tests always
-supply ``selected_obj`` alongside ``selected_brushpaths``.
+supply ``selected_obj`` alongside ``selected_shapes``.
 """
 import os
 import sys
@@ -52,7 +52,7 @@ class TestPanelClickRegressions(unittest.TestCase):
         ctx = types.SimpleNamespace(
             tool_mode="edit",
             selection_submode="transform",
-            selected_brushpaths=set(),
+            selected_shapes=set(),
             state={},
         )
         self.assertIsNone(_handle_panel_click_a_p3(ctx, types.SimpleNamespace(pos=_FAR)))
@@ -94,8 +94,8 @@ class TestPanelClickRegressions(unittest.TestCase):
         ctx = types.SimpleNamespace(
             tool_mode="edit",
             selection_submode="transform",
-            selected_brushpaths={0},
-            selected_curve=None,
+            selected_shapes={0},
+            selected_brushpath=None,
             color_target="stroke",
             brushpaths=[{}],
             state=state,

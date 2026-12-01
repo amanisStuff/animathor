@@ -32,12 +32,12 @@ def commit(selection, document, ui, push_undo, hsv_to_rgb, new_text_brushpath):
                 if _k in brushpaths[edit_index]:
                     st[_k] = brushpaths[edit_index][_k]
             brushpaths[edit_index] = st
-            selection.selected_brushpaths = {edit_index}
+            selection.selected_shapes = {edit_index}
         else:
             brushpaths.append(st)
-            selection.selected_brushpaths = {len(brushpaths) - 1}
+            selection.selected_shapes = {len(brushpaths) - 1}
         selection.selected_point = None
-        selection.selected_curve = None
-        selection.selected_curves.clear()
+        selection.selected_brushpath = None
+        selection.selected_brushpaths.clear()
     ui.text_entry = None
     return True

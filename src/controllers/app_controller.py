@@ -103,7 +103,7 @@ def main():
     def do_redo():
         return _history.do_redo(app_state.document.undo_stack, app_state.document.redo_stack, app_state.document.brushpaths)
 
-    selected_brushpaths = set()
+    selected_shapes = set()
     selected_point = None
     from controllers.drag import DragManager
     from controllers.app_state import AppState
@@ -169,14 +169,14 @@ def main():
 
     def commit_text_entry():
         # Typed substates are passed directly; no SimpleNamespace ctx bag.
-        nonlocal text_entry, selected_brushpaths, selected_point
+        nonlocal text_entry, selected_shapes, selected_point
         r = _text_entry.commit(
             app_state.selection, app_state.document, app_state.ui,
             push_undo, hsv_to_rgb, new_text_brushpath,
         )
         # Mirror typed results into legacy locals for same-frame readers.
         text_entry = app_state.ui.text_entry
-        selected_brushpaths = app_state.selection.selected_brushpaths
+        selected_shapes = app_state.selection.selected_shapes
         selected_point = app_state.selection.selected_point
         return r
 
@@ -254,14 +254,14 @@ def main():
         stroke_swatch_rects = list(app_state.ui.swatch_rects_cache["stroke"])
         fill_swatch_rects = list(app_state.ui.swatch_rects_cache["fill"])
         # sanitize selection indices in typed state (sole owner), then mirror
-        selected_brushpaths = {i for i in app_state.selection.selected_brushpaths if 0 <= i < len(brushpaths)}
-        app_state.selection.selected_brushpaths = selected_brushpaths
-        sel_list = sorted(selected_brushpaths)
+        selected_shapes = {i for i in app_state.selection.selected_shapes if 0 <= i < len(brushpaths)}
+        app_state.selection.selected_shapes = selected_shapes
+        sel_list = sorted(selected_shapes)
         primary = sel_list[0] if len(sel_list) == 1 else (sel_list[0] if sel_list else None)
         sel_obj = brushpaths[primary] if primary is not None else None
         bb = combined_bbox(brushpaths, sel_list) if sel_list else None
         # reset custom pivot and transform mode when selection is cleared or membership changes
-        if not selected_brushpaths or selected_brushpaths != app_state.selection.prev_selection_set:
+        if not selected_shapes or selected_shapes != app_state.selection.prev_selection_set:
             app_state.drag.pivot_pos = None
             app_state.selection.transform_handle_mode = "scale"
             app_state.ui.xform_field_focus = None
@@ -270,21 +270,21 @@ def main():
             transform_handle_mode = "scale"
             xform_field_focus = None
             xform_field_buffer = ""
-        app_state.selection.prev_selection_set = set(selected_brushpaths)
+        app_state.selection.prev_selection_set = set(selected_shapes)
         prev_selection_set = app_state.selection.prev_selection_set
         # Sanitize curve selection in typed AppState (sole owner; no mirrors).
-        if app_state.selection.selected_curve is not None:
-            si, comp_i = app_state.selection.selected_curve
+        if app_state.selection.selected_brushpath is not None:
+            si, comp_i = app_state.selection.selected_brushpath
             comps = _brushpath_components(app_state.document.brushpaths[si]) if 0 <= si < len(app_state.document.brushpaths) else []
-            if (si not in selected_brushpaths or not (0 <= si < len(app_state.document.brushpaths))
+            if (si not in selected_shapes or not (0 <= si < len(app_state.document.brushpaths))
                     or not (0 <= comp_i < len(comps))):
-                app_state.selection.selected_curve = None
+                app_state.selection.selected_brushpath = None
                 app_state.drag.redrawing_curve = None
         if app_state.drag.redrawing_curve is not None:
             rsi = app_state.drag.redrawing_curve.get("brushpath_idx")
             rcomp = app_state.drag.redrawing_curve.get("comp_idx", app_state.drag.redrawing_curve.get("seg_idx"))
             comps = _brushpath_components(app_state.document.brushpaths[rsi]) if 0 <= rsi < len(app_state.document.brushpaths) else []
-            if (rsi not in selected_brushpaths or not (0 <= rsi < len(app_state.document.brushpaths))
+            if (rsi not in selected_shapes or not (0 <= rsi < len(app_state.document.brushpaths))
                     or not (0 <= rcomp < len(comps))):
                 app_state.drag.redrawing_curve = None
         if app_state.tools.draw_shape in ("rect", "square"):
@@ -305,7 +305,7 @@ def main():
             "guide_count": len(app_state.drag.guides),
             "NORMAL_MAX_POINTS": NORMAL_MAX_POINTS, "BOOST_MAX_POINTS": BOOST_MAX_POINTS,
             "slider": slider, "width_slider": width_slider, "buttons": buttons,
-            "brushpath_count": len(brushpaths), "brushpaths": app_state.document.brushpaths, "selected_brushpaths": set(app_state.selection.selected_brushpaths), "selected_obj": sel_obj,
+            "brushpath_count": len(brushpaths), "brushpaths": app_state.document.brushpaths, "selected_shapes": set(app_state.selection.selected_shapes), "selected_obj": sel_obj,
             "text_edit_rect": app_state.ui.text_edit_rect_cache,
             "text_font_rect": app_state.ui.text_font_rect_cache,
             "text_size_minus_rect": app_state.ui.text_size_minus_rect_cache,
@@ -437,15 +437,15 @@ def main():
             "bucket_swatch_rects": app_state.ui.bucket_swatch_rects_cache,
             "snap_toggle_rect": app_state.ui.snap_toggle_rect_cache,
             "join_snap_toggle_rect": app_state.ui.join_snap_toggle_rect_cache,
-            "selected_curve": app_state.selection.selected_curve,
-            "selected_curves": set(app_state.selection.selected_curves),
+            "selected_brushpath": app_state.selection.selected_brushpath,
+            "selected_brushpaths": set(app_state.selection.selected_brushpaths),
             "selected_point": app_state.selection.selected_point,
             "redrawing_curve": app_state.drag.redrawing_curve,
-            "curve_hide_rect": app_state.ui.curve_hide_rect_cache,
-            "curve_redraw_rect": app_state.ui.curve_redraw_rect_cache,
-            "curve_cut_rect": app_state.ui.curve_cut_rect_cache,
-            "curve_join_rect": app_state.ui.curve_join_rect_cache,
-            "curve_cut_mode": app_state.tools.curve_cut_mode,
+            "brushpath_hide_rect": app_state.ui.brushpath_hide_rect_cache,
+            "brushpath_redraw_rect": app_state.ui.brushpath_redraw_rect_cache,
+            "brushpath_cut_rect": app_state.ui.brushpath_cut_rect_cache,
+            "brushpath_join_rect": app_state.ui.brushpath_join_rect_cache,
+            "brushpath_cut_mode": app_state.tools.brushpath_cut_mode,
             "eyedropper_pick": app_state.tools.eyedropper_pick,
             "eyedropper_rect": app_state.ui.eyedropper_rect_cache,
             "cut_gap": app_state.drag.cut_gap,
@@ -504,7 +504,7 @@ def main():
                 _shape_state_counter=doc._shape_state_counter, _symbol_counter=doc._symbol_counter,
                 active_artboard=doc.active_artboard, artboards=doc.artboards,
                 clipboard_brushpaths=doc.clipboard_brushpaths,
-                current_points=drag.current_points, curve_cut_mode=tools.curve_cut_mode,
+                current_points=drag.current_points, brushpath_cut_mode=tools.brushpath_cut_mode,
                 cut_points=drag.cut_points, cutting=drag.cutting,
                 document_path=doc.document_path, drag_last=drag.drag_last,
                 draw_tool=tools.draw_tool, drawing=drag.drawing,
@@ -512,8 +512,8 @@ def main():
                 eyedropper_pick=tools.eyedropper_pick, help_open=ui.help_open,
                 panel_collapsed=app_state.viewport.panel_collapsed,
                 redrawing_curve=drag.redrawing_curve, running=ui.running,
-                selected_curve=sel.selected_curve, selected_curves=sel.selected_curves,
-                selected_point=sel.selected_point, selected_brushpaths=sel.selected_brushpaths,
+                selected_brushpath=sel.selected_brushpath, selected_brushpaths=sel.selected_brushpaths,
+                selected_point=sel.selected_point, selected_shapes=sel.selected_shapes,
                 selection_submode=sel.selection_submode, shape_states=doc.shape_states,
                 snap_enabled=tools.snap_enabled, symbols=doc.symbols,
                 text_entry=ui.text_entry, text_family=tools.text_family, text_size=tools.text_size,

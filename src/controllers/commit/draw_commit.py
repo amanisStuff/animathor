@@ -97,10 +97,10 @@ def commit_draw_typed(drag, document, selection, tools, event,
                     document.brushpaths.append(st)
                     if tools.join_on_snap:
                         document.brushpaths = join_brushpaths(document.brushpaths)
-            selection.selected_brushpaths.clear()
+            selection.selected_shapes.clear()
             selection.selected_point = None
-            selection.selected_curve = None
-            selection.selected_curves.clear()
+            selection.selected_brushpath = None
+            selection.selected_brushpaths.clear()
             drag.redrawing_curve = None
         drag.current_points = []
         return 'handled'
@@ -125,5 +125,5 @@ def commit_draw(ctx, event):
         ctx.drawing = app_state.drag.drawing
         ctx.current_points = app_state.drag.current_points
         ctx.brushpaths = app_state.document.brushpaths
-        ctx.selected_brushpaths = app_state.selection.selected_brushpaths
+        ctx.selected_shapes = app_state.selection.selected_shapes
     return result

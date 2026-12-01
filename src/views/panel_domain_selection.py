@@ -135,11 +135,11 @@ def render_selection_a(screen, fonts, mouse_pos, state, x, y, _button, _queue_ti
     font, font_small, font_title = fonts
     help_lines = []
     # Edit mode: transform operations and colour selection
-    sel_brushpaths = state.get("selected_brushpaths", set())
+    sel_brushpaths = state.get("selected_shapes", set())
     sel_count = len(sel_brushpaths)
     # Submode: Transform / Edit Nodes / Curve
     submode = state.get("selection_submode", "transform")
-    modes = (("Transform", "transform"), ("Nodes", "nodes"), ("Curve", "curve"))
+    modes = (("Transform", "transform"), ("Nodes", "nodes"), ("Brushpath", "brushpath"))
     mode_labels = {k: lbl for lbl, k in modes}
     screen.blit(font_small.render("Mode", True, MUTED_COLOR), (x, y + 5))
     btn_w = 28
@@ -453,10 +453,10 @@ def render_distribute_and_path_section(screen, fonts, state, x, y, _button, _que
     else:
         for _k in DIST_KEYS:
             state[_k] = pygame.Rect(0, 0, 0, 0)
-    state.setdefault("curve_hide_rect", pygame.Rect(0,0,0,0))
-    state.setdefault("curve_redraw_rect", pygame.Rect(0,0,0,0))
-    state.setdefault("curve_cut_rect", pygame.Rect(0,0,0,0))
-    state.setdefault("curve_join_rect", pygame.Rect(0,0,0,0))
+    state.setdefault("brushpath_hide_rect", pygame.Rect(0,0,0,0))
+    state.setdefault("brushpath_redraw_rect", pygame.Rect(0,0,0,0))
+    state.setdefault("brushpath_cut_rect", pygame.Rect(0,0,0,0))
+    state.setdefault("brushpath_join_rect", pygame.Rect(0,0,0,0))
     PATH_KEYS_LOCAL = ("path_close_rect", "path_reverse_rect", "path_add_rect",
                        "path_delete_rect", "path_smooth_rect", "path_corner_rect",
                        "path_expand_rect")

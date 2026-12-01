@@ -119,25 +119,25 @@ def process_events(ctx):
         if ctx.slider.handle_event(ctx.event):
             ctx.max_points_per_curve = ctx.slider.value
         _cut_gap_active = ((ctx.tool_mode == "draw" and ctx.draw_tool == "cutter")
-                           or (ctx.tool_mode == "edit" and ctx.curve_cut_mode))
+                           or (ctx.tool_mode == "edit" and ctx.brushpath_cut_mode))
         if (_cut_gap_active and ctx.cut_gap_slider.track.width > 0
                 and ctx.cut_gap_slider.handle_event(ctx.event)):
             ctx.cut_gap = ctx.cut_gap_slider.value
             ctx.state["cut_gap"] = ctx.cut_gap
         comp_style_target = None
-        if ctx.tool_mode == "edit" and ctx.selection_submode == "curve" and ctx.selected_curve and len(ctx.selected_brushpaths) == 1:
-            scv = ctx.selected_curve
-            if scv and scv[0] in ctx.selected_brushpaths:
+        if ctx.tool_mode == "edit" and ctx.selection_submode == "brushpath" and ctx.selected_brushpath and len(ctx.selected_shapes) == 1:
+            scv = ctx.selected_brushpath
+            if scv and scv[0] in ctx.selected_shapes:
                 comp_style_target = (scv[0], scv[1])
         point_style_target = None
-        if ctx.tool_mode == "edit" and ctx.selection_submode == "nodes" and ctx.selected_point and len(ctx.selected_brushpaths) == 1:
-            ctx.si = next(iter(ctx.selected_brushpaths))
+        if ctx.tool_mode == "edit" and ctx.selection_submode == "nodes" and ctx.selected_point and len(ctx.selected_shapes) == 1:
+            ctx.si = next(iter(ctx.selected_shapes))
             seg_i, pname = ctx.selected_point
             if pname in ("p0", "p3") and 0 <= ctx.si < len(ctx.brushpaths):
                 point_style_target = (ctx.si, seg_i, pname)
-        if ctx.tool_mode == "edit" and ctx.selected_brushpaths and ctx.width_slider.handle_event(ctx.event):
+        if ctx.tool_mode == "edit" and ctx.selected_shapes and ctx.width_slider.handle_event(ctx.event):
             if ctx.selection_submode == "transform":
-                for ctx.si in ctx.selected_brushpaths:
+                for ctx.si in ctx.selected_shapes:
                     if 0 <= ctx.si < len(ctx.brushpaths):
                         ctx.brushpaths[ctx.si]["stroke_width"] = float(ctx.width_slider.value)
             elif comp_style_target is not None:

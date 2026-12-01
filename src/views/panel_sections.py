@@ -82,7 +82,7 @@ SECTION_RECT_KEYS = {
         "stroke_swatch_rects", "fill_swatch_rects",
     ),
     "curve_actions": (
-        "curve_hide_rect", "curve_redraw_rect", "curve_cut_rect", "curve_join_rect",
+        "brushpath_hide_rect", "brushpath_redraw_rect", "brushpath_cut_rect", "brushpath_join_rect",
     ),
     "curve_styles": (
         "wave_list_header_rect", "wave_toggle_rect", "wave_add_rect",

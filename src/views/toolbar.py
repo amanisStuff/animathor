@@ -105,7 +105,7 @@ def draw_bottom_shape_toolbar(screen, fonts, mouse_pos, state):
             ]
             n = max(1, len(entries))
             bw = (bar.w - pad * 2 - gap * (n - 1)) // n
-            has_sel = bool(state.get("selected_brushpaths"))
+            has_sel = bool(state.get("selected_shapes"))
             for i, (key, icon_name, label) in enumerate(entries):
                 r = pygame.Rect(bar.x + pad + i * (bw + gap), bar.y + SPACE_SM, bw, bar.h - SPACE_SM * 2)
                 rects[key] = r
@@ -117,7 +117,7 @@ def draw_bottom_shape_toolbar(screen, fonts, mouse_pos, state):
         elif submode == "nodes":
             msg = font_small.render("Nodes view: drag nodes and inner controls on the canvas", True, MUTED_COLOR)
             screen.blit(msg, msg.get_rect(midleft=(bar.x + pad, bar.centery)))
-        elif submode == "curve":
+        elif submode == "brushpath":
             msg = font_small.render("Curve view: select curves and use Tool options to split, join, or redraw", True, MUTED_COLOR)
             screen.blit(msg, msg.get_rect(midleft=(bar.x + pad, bar.centery)))
         else:

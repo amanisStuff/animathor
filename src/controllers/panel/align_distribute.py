@@ -26,13 +26,13 @@ def align_distribute_typed(tools, selection, document, drag, ui, state, event,
     _matched = False
     if text_actions_click(tools, selection, document, state, event, push_undo):
         _matched = True
-    elif tools.tool_mode == "edit" and selection.selected_brushpaths and state.get(
+    elif tools.tool_mode == "edit" and selection.selected_shapes and state.get(
         "obj_opacity_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         _matched = True
         # Drag field: remember the current value; mouse motion scrubs from here.
         bar = state["obj_opacity_rect"]
         start_opacity = 0.5
-        for si in sorted(selection.selected_brushpaths):
+        for si in sorted(selection.selected_shapes):
             if 0 <= si < len(document.brushpaths) and isinstance(document.brushpaths[si], dict):
                 start_opacity = get_appearance(document.brushpaths[si])["opacity"]
                 break
@@ -40,7 +40,7 @@ def align_distribute_typed(tools, selection, document, drag, ui, state, event,
         push_undo()
         ui.obj_opacity_drag = True
         state["obj_opacity_drag"] = True
-    elif tools.tool_mode == "edit" and selection.selected_brushpaths and any(
+    elif tools.tool_mode == "edit" and selection.selected_shapes and any(
         state.get(k, pygame.Rect(0,0,0,0)).collidepoint(event.pos)
         for k in ("shadow_toggle_rect", "shadow_blur_minus_rect", "shadow_blur_plus_rect")
     ):
@@ -49,7 +49,7 @@ def align_distribute_typed(tools, selection, document, drag, ui, state, event,
         appear_key = next(k for k in appear_keys
                           if state.get(k, pygame.Rect(0,0,0,0)).collidepoint(event.pos))
         push_undo()
-        for si in sorted(selection.selected_brushpaths):
+        for si in sorted(selection.selected_shapes):
             if not (0 <= si < len(document.brushpaths)) or not isinstance(document.brushpaths[si], dict):
                 continue
             app = get_appearance(document.brushpaths[si])
@@ -79,7 +79,7 @@ def align_distribute_typed(tools, selection, document, drag, ui, state, event,
                      "path_expand_rect")
         path_key = next(k for k in path_keys
                         if state.get(k, pygame.Rect(0,0,0,0)).collidepoint(event.pos))
-        sel_idx = sorted(i for i in selection.selected_brushpaths if 0 <= i < len(document.brushpaths))
+        sel_idx = sorted(i for i in selection.selected_shapes if 0 <= i < len(document.brushpaths))
         if sel_idx:
             si = sel_idx[0]
             st = document.brushpaths[si]
@@ -118,11 +118,11 @@ def align_distribute_typed(tools, selection, document, drag, ui, state, event,
         tools.eyedropper_pick = not tools.eyedropper_pick
         state["eyedropper_pick"] = tools.eyedropper_pick
         drag.cutting = False; drag.cut_points = []
-    elif tools.tool_mode == "edit" and selection.selection_submode == "curve" and state.get("curve_join_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
+    elif tools.tool_mode == "edit" and selection.selection_submode == "brushpath" and state.get("brushpath_join_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         _matched = True
-        if len(selection.selected_curves) >= 2:
+        if len(selection.selected_brushpaths) >= 2:
             by_brushpath = {}
-            for si, ci in list(selection.selected_curves):
+            for si, ci in list(selection.selected_brushpaths):
                 by_brushpath.setdefault(si, set()).add(int(ci))
             results = {}
             for si, idxs in by_brushpath.items():
@@ -132,32 +132,32 @@ def align_distribute_typed(tools, selection, document, drag, ui, state, event,
                         results[si] = (new_st, index_map, idxs)
             if results:
                 push_undo()
-                new_selected_curves = set()
+                new_selected_brushpaths = set()
                 for si, idxs in by_brushpath.items():
                     if si in results:
                         new_st, index_map, _idxs2 = results[si]
                         document.brushpaths[si] = new_st
                         for ci in idxs:
-                            new_selected_curves.add((si, int(index_map.get(ci, ci))))
+                            new_selected_brushpaths.add((si, int(index_map.get(ci, ci))))
                     elif 0 <= si < len(document.brushpaths):
                         for ci in idxs:
-                            new_selected_curves.add((si, int(ci)))
-                selection.selected_curves = new_selected_curves
-                selection.selected_curve = next(iter(selection.selected_curves), None)
-                selection.selected_brushpaths = {si for si, _ in selection.selected_curves}
+                            new_selected_brushpaths.add((si, int(ci)))
+                selection.selected_brushpaths = new_selected_brushpaths
+                selection.selected_brushpath = next(iter(selection.selected_brushpaths), None)
+                selection.selected_shapes = {si for si, _ in selection.selected_brushpaths}
         selection.selected_point = None; drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False
         tools.eyedropper_pick = False
-    elif tools.tool_mode == "edit" and selection.selection_submode == "curve" and state.get("curve_cut_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
+    elif tools.tool_mode == "edit" and selection.selection_submode == "brushpath" and state.get("brushpath_cut_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         _matched = True
-        tools.curve_cut_mode = not tools.curve_cut_mode
-        state["curve_cut_mode"] = tools.curve_cut_mode
+        tools.brushpath_cut_mode = not tools.brushpath_cut_mode
+        state["brushpath_cut_mode"] = tools.brushpath_cut_mode
         drag.cutting = False; drag.cut_points = []
         selection.selected_point = None; drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False
         tools.eyedropper_pick = False
-    elif tools.tool_mode == "edit" and selection.selection_submode == "curve" and state.get("curve_redraw_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
+    elif tools.tool_mode == "edit" and selection.selection_submode == "brushpath" and state.get("brushpath_redraw_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos):
         _matched = True
-        if selection.selected_curve and selection.selected_curve[0] in selection.selected_brushpaths:
-            si, comp_i = selection.selected_curve
+        if selection.selected_brushpath and selection.selected_brushpath[0] in selection.selected_shapes:
+            si, comp_i = selection.selected_brushpath
             fixed_start = fixed_end = None
             if 0 <= si < len(document.brushpaths):
                 segs = segs_of(document.brushpaths[si])
@@ -186,10 +186,10 @@ def _handle_panel_click_a_p3(ctx, event):
         from controllers.app_state import AppState
         s = AppState()
         for obj, names in (
-            (s.tools, ('tool_mode', 'selection_submode', 'curve_cut_mode',
+            (s.tools, ('tool_mode', 'selection_submode', 'brushpath_cut_mode',
                        'eyedropper_pick', 'text_size')),
-            (s.selection, ('selected_brushpaths', 'selected_point', 'selected_curve',
-                           'selected_curves')),
+            (s.selection, ('selected_shapes', 'selected_point', 'selected_brushpath',
+                           'selected_brushpaths')),
             (s.document, ('brushpaths', 'undo_stack')),
             (s.drag, ('cutting', 'cut_points', 'drag_last', 'transform_drag',
                       'pending_transform_toggle', 'redrawing_curve')),

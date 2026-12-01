@@ -22,11 +22,11 @@ def commit_marquee_typed(drag, selection, document, tools, normalize_rect, brush
         picked = {i for i, st in enumerate(document.brushpaths) if rects_intersect(r, brushpath_bbox(st))}
         picked = expand_group_selection(document.brushpaths, picked)
         if marquee.get("add"):
-            selection.selected_brushpaths |= picked
+            selection.selected_shapes |= picked
         else:
-            selection.selected_brushpaths = picked
+            selection.selected_shapes = picked
     elif not marquee.get("add"):
-        selection.selected_brushpaths.clear()
+        selection.selected_shapes.clear()
     drag.marquee_select = None
     return 'handled'
 
@@ -42,7 +42,7 @@ def commit_marquee(ctx, event):
     )
     if result == 'handled':
         ctx.marquee_select = app_state.drag.marquee_select
-        ctx.selected_brushpaths = app_state.selection.selected_brushpaths
+        ctx.selected_shapes = app_state.selection.selected_shapes
     return result
 
 

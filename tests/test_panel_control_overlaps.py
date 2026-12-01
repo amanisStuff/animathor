@@ -42,7 +42,7 @@ def _base_state(obj=None, submode="transform", curve=None):
         "cut_gap_slider": cut_slider,
         "buttons": {"boost": boost, "actions": []},
         "brushpath_count": 1 if obj is not None else 0,
-        "selected_brushpaths": {0} if obj is not None else set(),
+        "selected_shapes": {0} if obj is not None else set(),
         "selected_obj": obj,
         "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.COLOR_SWATCHES],
         "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.FILL_SWATCHES],
@@ -69,7 +69,7 @@ def _base_state(obj=None, submode="transform", curve=None):
         "cut_gap": 0,
         "panel_scroll": 0,
         "selection_bbox": None,
-        "selected_curve": curve,
+        "selected_brushpath": curve,
     }
 
 
@@ -128,7 +128,7 @@ class TestShadowStepperLayout(unittest.TestCase):
 class TestCurveStyleSliderLayout(unittest.TestCase):
     def _curve_state(self, factory):
         obj = _styled_brushpath(factory)
-        return _render(_base_state(obj=obj, submode="curve", curve=(0, 0)))
+        return _render(_base_state(obj=obj, submode = "brushpath", curve=(0, 0)))
 
     def test_repeat_sliders_start_below_the_drawing_box(self):
         state = self._curve_state(default_repeat_params)

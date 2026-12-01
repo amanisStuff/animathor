@@ -339,7 +339,7 @@ class TestRenderingAndUI(unittest.TestCase):
             "NORMAL_MAX_POINTS": 5, "BOOST_MAX_POINTS": 100,
             "slider": slider, "width_slider": width_slider,
             "buttons": {"boost": btn_boost, "actions": [btn_undo, btn_clear]},
-            "brushpath_count": 1 if obj else 0, "selected_brushpaths": ({selected} if selected is not None else set()), "selected_obj": obj,
+            "brushpath_count": 1 if obj else 0, "selected_shapes": ({selected} if selected is not None else set()), "selected_obj": obj,
             "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.COLOR_SWATCHES],
             "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.FILL_SWATCHES],
             "color_target": color_target, "picker_h": 10.0, "picker_s": 0.5, "picker_v": 0.8,
@@ -607,7 +607,7 @@ class TestCurveEdit(unittest.TestCase):
         st["hidden_segs"] = {1}
         surf = app.make_cairo_surface(200, 100)
         # should not crash and should draw remaining visible segment
-        app.draw_scene(surf, [st], selected_indices={0}, edit_mode=True, selection_submode="curve", selected_curve=(0, 0))
+        app.draw_scene(surf, [st], selected_indices={0}, edit_mode=True, selection_submode="brushpath", selected_brushpath=(0, 0))
         self.assertIn(1, st["hidden_segs"])
 
     def test_redraw_curve_segment_preserves_count_and_endpoints(self):
@@ -730,7 +730,7 @@ class TestMultiSelectUI(unittest.TestCase):
             "slider": slider, "width_slider": width_slider,
             "buttons": {"boost": btn_boost, "actions": [btn_undo, btn_clear]},
             "brushpath_count": 2 if len(sel_set) > 1 else (1 if obj else 0),
-            "selected_brushpaths": sel_set, "selected_obj": obj,
+            "selected_shapes": sel_set, "selected_obj": obj,
             "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.COLOR_SWATCHES],
             "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.COLOR_SWATCHES],
             "color_target": color_target, "picker_h": 10.0, "picker_s": 0.5, "picker_v": 0.8,
@@ -768,7 +768,7 @@ class TestCustomWaveShape(unittest.TestCase):
     def tearDown(self):
         pygame.quit()
 
-    def _panel_state(self, brushpath, submode="curve"):
+    def _panel_state(self, brushpath, submode = "brushpath"):
         btn_boost = app.Button((0, 0, app.PANEL_W - 40, 34), "Boost limit")
         btn_undo = app.Button((0, 0, app.PANEL_W - 40, 36), "Undo")
         btn_clear = app.Button((0, 0, app.PANEL_W - 40, 36), "Clear")
@@ -779,8 +779,8 @@ class TestCustomWaveShape(unittest.TestCase):
             "NORMAL_MAX_POINTS": 5, "BOOST_MAX_POINTS": 100,
             "slider": slider, "width_slider": width_slider,
             "buttons": {"boost": btn_boost, "actions": [btn_undo, btn_clear]},
-            "brushpath_count": 1, "selected_brushpaths": {0}, "selected_obj": brushpath,
-            "selected_curve": (0, 0),
+            "brushpath_count": 1, "selected_shapes": {0}, "selected_obj": brushpath,
+            "selected_brushpath": (0, 0),
             "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.COLOR_SWATCHES],
             "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.FILL_SWATCHES],
             "color_target": "stroke", "picker_h": 10.0, "picker_s": 0.5, "picker_v": 0.8,
@@ -1029,7 +1029,7 @@ class TestWaveStackUI(unittest.TestCase):
         st["components"] = comps
         return st
 
-    def _panel_state(self, brushpath, active=0, scroll=0, submode="curve"):
+    def _panel_state(self, brushpath, active=0, scroll=0, submode = "brushpath"):
         return {
             "tool_mode": "edit", "max_points": 4, "boost_points": False,
             "NORMAL_MAX_POINTS": 5, "BOOST_MAX_POINTS": 100,
@@ -1040,8 +1040,8 @@ class TestWaveStackUI(unittest.TestCase):
                 "actions": [app.Button((0, 0, app.PANEL_W - 40, 36), "Undo"),
                             app.Button((0, 0, app.PANEL_W - 40, 36), "Clear")],
             },
-            "brushpath_count": 1, "selected_brushpaths": {0}, "selected_obj": brushpath,
-            "selected_curve": (0, 0),
+            "brushpath_count": 1, "selected_shapes": {0}, "selected_obj": brushpath,
+            "selected_brushpath": (0, 0),
             "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.COLOR_SWATCHES],
             "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in app.FILL_SWATCHES],
             "color_target": "stroke", "picker_h": 10.0, "picker_s": 0.5, "picker_v": 0.8,

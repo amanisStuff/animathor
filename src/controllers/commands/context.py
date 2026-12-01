@@ -26,17 +26,17 @@ class CommandContext:
 
     # Interaction / selection state
     current_points: list | None = None
-    curve_cut_mode: bool = False
+    brushpath_cut_mode: bool = False
     cut_points: list | None = None
     cutting: bool = False
     drag_last: Any = None
     drawing: bool = False
     eyedropper_pick: bool = False
     redrawing_curve: Any = None
-    selected_curve: Any = None
-    selected_curves: set | None = None
-    selected_point: Any = None
+    selected_brushpath: Any = None
     selected_brushpaths: set | None = None
+    selected_point: Any = None
+    selected_shapes: set | None = None
     selection_submode: str = "transform"
     transform_drag: Any = None
 

@@ -8,7 +8,7 @@ is a compat wrapper for the extracted ctx-based caller.
 def gradient_panel_hit(tools, selection, document, ui, state, event, ctx,
                        brushpath_components, handlers):
     """Dispatch gradient/fill handlers for an active brushpath selection."""
-    if tools.tool_mode == "edit" and not selection.selected_brushpaths:
+    if tools.tool_mode == "edit" and not selection.selected_shapes:
         # The empty-selection view still publishes a Fill tab. Keep it usable
         # so switching the target does not require selecting a shape first.
         fill_tab = state.get("tab_fill_rect")
@@ -18,18 +18,18 @@ def gradient_panel_hit(tools, selection, document, ui, state, event, ctx,
             state["color_target"] = "fill"
             ctx.color_target = "fill"
             return None
-    if (tools.tool_mode == "edit" and selection.selected_brushpaths
+    if (tools.tool_mode == "edit" and selection.selected_shapes
             and selection.selection_submode == "transform"):
         comp_target = None
-        if (selection.selection_submode == "curve" and selection.selected_curve
-                and len(selection.selected_brushpaths) == 1
-                and selection.selected_curve[0] in selection.selected_brushpaths):
-            comp_target = selection.selected_curve
+        if (selection.selection_submode == "brushpath" and selection.selected_brushpath
+                and len(selection.selected_shapes) == 1
+                and selection.selected_brushpath[0] in selection.selected_shapes):
+            comp_target = selection.selected_brushpath
         if comp_target is not None:
             ui.color_target = "stroke"
             state["color_target"] = "stroke"
-        if not (selection.selection_submode == "curve" and comp_target is None):
-            sel_list = sorted(selection.selected_brushpaths)
+        if not (selection.selection_submode == "brushpath" and comp_target is None):
+            sel_list = sorted(selection.selected_shapes)
             primary_i = sel_list[0]
             primary_obj = document.brushpaths[primary_i] if 0 <= primary_i < len(document.brushpaths) else None
 
@@ -62,8 +62,8 @@ def _handle_panel_click_c(ctx, event):
         app_state = AppState()
         app_state.tools.tool_mode = getattr(ctx, "tool_mode", "draw")
         app_state.selection.selection_submode = getattr(ctx, "selection_submode", "transform")
-        app_state.selection.selected_brushpaths = getattr(ctx, "selected_brushpaths", set())
-        app_state.selection.selected_curve = getattr(ctx, "selected_curve", None)
+        app_state.selection.selected_shapes = getattr(ctx, "selected_shapes", set())
+        app_state.selection.selected_brushpath = getattr(ctx, "selected_brushpath", None)
         app_state.document.brushpaths = getattr(ctx, "brushpaths", [])
         app_state.ui.color_target = getattr(ctx, "color_target", "stroke")
     from controllers.panel.gradient_stops import (

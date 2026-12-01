@@ -31,25 +31,25 @@ def eyedropper_hit(tools, document, selection, state, event, to_canvas,
             src_dists = copy.deepcopy(_get_distortion_styles(src_comps[src_comp_i]))
         else:
             src_dists = []
-        had_sel = bool(selection.selected_brushpaths)
+        had_sel = bool(selection.selected_shapes)
         if not had_sel:
-            selection.selected_brushpaths = {hit}
-            if selection.selection_submode == "curve":
-                selection.selected_curve = (hit, src_comp_i)
+            selection.selected_shapes = {hit}
+            if selection.selection_submode == "brushpath":
+                selection.selected_brushpath = (hit, src_comp_i)
             else:
-                selection.selected_curve = None
+                selection.selected_brushpath = None
         else:
             push_undo()
-            for si in list(selection.selected_brushpaths):
+            for si in list(selection.selected_shapes):
                 if not (0 <= si < len(brushpaths)):
                     continue
                 st = brushpaths[si]
                 st["stroke_width"] = float(src_sw)
                 st["fill_color"] = copy.deepcopy(src_fc) if src_fc is not None else None
                 st["fill_gradient"] = copy.deepcopy(src_fg) if src_fg is not None else None
-                if (selection.selection_submode == "curve" and selection.selected_curve
-                        and selection.selected_curve[0] == si and len(selection.selected_brushpaths) == 1):
-                    ci = selection.selected_curve[1]
+                if (selection.selection_submode == "brushpath" and selection.selected_brushpath
+                        and selection.selected_brushpath[0] == si and len(selection.selected_shapes) == 1):
+                    ci = selection.selected_brushpath[1]
                     comps = brushpath_components(st)
                     if 0 <= ci < len(comps):
                         comps[ci] = copy.deepcopy(comps[ci])

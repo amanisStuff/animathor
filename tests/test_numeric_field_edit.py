@@ -74,7 +74,7 @@ class _FieldHarness(unittest.TestCase):
                 rect=pygame.Rect(0, 0, 0, 0), value=3, min_v=1, max_v=20,
                 enabled=False),
             max_points_per_curve=4, cut_gap=0, tool_mode="draw",
-            selected_brushpaths=set(), selected_curve=None, selected_point=None,
+            selected_shapes=set(), selected_brushpath=None, selected_point=None,
             selection_submode="transform", brushpaths=[], reference_image=None,
             drag_field_edit=None, drag_field_last_click=None,
             wave_slider_drag=None, wave_custom_drag=None,
@@ -216,7 +216,7 @@ class TestNumericEntry(_FieldHarness):
     def test_stroke_width_commit_updates_the_selected_brushpath(self):
         brushpath = {"stroke_width": 3.0}
         self.ctx.brushpaths = [brushpath]
-        self.ctx.selected_brushpaths = {0}
+        self.ctx.selected_shapes = {0}
         self.ctx.tool_mode = "edit"
         width = types.SimpleNamespace(
             rect=pygame.Rect(200, 200, 200, cfg.DRAG_FIELD_H),
@@ -235,7 +235,7 @@ class TestNumericEntry(_FieldHarness):
     def test_opacity_fields_interpret_typed_numbers_as_percent(self):
         brushpath = {"stroke_width": 3.0}
         self.ctx.brushpaths = [brushpath]
-        self.ctx.selected_brushpaths = {0}
+        self.ctx.selected_shapes = {0}
         self.state["obj_opacity_rect"] = pygame.Rect(
             400, 400, 200, cfg.DRAG_FIELD_H)
         self.ctx.slider.rect = pygame.Rect(0, 0, 0, 0)
@@ -253,8 +253,8 @@ class TestNumericEntry(_FieldHarness):
     def test_wave_field_commit_updates_the_active_style(self):
         brushpath = {"components": [default_wave_params()]}
         self.ctx.brushpaths = [brushpath]
-        self.ctx.selected_brushpaths = {0}
-        self.ctx.selected_curve = (0, 0)
+        self.ctx.selected_shapes = {0}
+        self.ctx.selected_brushpath = (0, 0)
         self.ctx.state["wave_slider_rects"]["frequency"] = (
             pygame.Rect(500, 500, 200, cfg.DRAG_FIELD_H), 0.01, 1.0)
         self.ctx.slider.rect = pygame.Rect(0, 0, 0, 0)

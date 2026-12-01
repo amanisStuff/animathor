@@ -12,7 +12,7 @@ class GradientDragSession(DragSession):
         pass
 
     def move(self, ctx, event):
-        if not (ctx.tool_mode == "edit" and ctx.gradient_drag is not None and ctx.selected_brushpaths and pygame.mouse.get_pressed()[0]):
+        if not (ctx.tool_mode == "edit" and ctx.gradient_drag is not None and ctx.selected_shapes and pygame.mouse.get_pressed()[0]):
             return False
         cpos = ctx.clamp_to_canvas(event.pos)
         gd = ctx.gradient_drag

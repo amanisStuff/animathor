@@ -55,7 +55,7 @@ def _base_state(tool_mode="draw", selected=None, obj=None, color_target="stroke"
         "slider": slider, "width_slider": width_slider, "cut_gap_slider": cut_slider,
         "buttons": {"boost": boost, "actions": []},
         "brushpath_count": 1 if obj else 0,
-        "selected_brushpaths": ({selected} if selected is not None else set()),
+        "selected_shapes": ({selected} if selected is not None else set()),
         "selected_obj": obj,
         "stroke_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.COLOR_SWATCHES],
         "fill_swatch_rects": [pygame.Rect(0, 0, 0, 0) for _ in panel_view.FILL_SWATCHES],
@@ -185,20 +185,20 @@ class TestRenderedSpacing(unittest.TestCase):
                 _base_state("edit", 0, _brushpath(fill=(0.2, 0.3, 0.4)), color_target="fill"),
                 brushpath=_brushpath(fill=(0.2, 0.3, 0.4))),
             "selection/transform/two": lambda: dict(
-                _base_state("edit", 0, _brushpath()), selected_brushpaths={0, 1}, brushpath_count=2),
+                _base_state("edit", 0, _brushpath()), selected_shapes={0, 1}, brushpath_count=2),
             "selection/transform/three": lambda: dict(
-                _base_state("edit", 0, _brushpath()), selected_brushpaths={0, 1, 2}, brushpath_count=3),
+                _base_state("edit", 0, _brushpath()), selected_shapes={0, 1, 2}, brushpath_count=3),
             "selection/transform/text": lambda: _base_state("edit", 0, _brushpath(text=True)),
             "selection/nodes": lambda: _base_state("edit", 0, _brushpath(), submode="nodes"),
-            "selection/curve": lambda: _base_state("edit", 0, _brushpath(), submode="curve"),
+            "selection/curve": lambda: _base_state("edit", 0, _brushpath(), submode = "brushpath"),
             "selection/shadow": lambda: dict(
                 _base_state("edit", 0, set_appearance(_brushpath(), shadow={"blur": 8})),
                 selection_bbox=(10, 10, 70, 40)),
         }
         for style_type in ("repeat", "thickness", "noise", "wave"):
             scenarios[f"selection/curve/{style_type}"] = lambda st=style_type: dict(
-                _base_state("edit", 0, _styled_brushpath(st), submode="curve"),
-                selected_curve=(0, 0))
+                _base_state("edit", 0, _styled_brushpath(st), submode = "brushpath"),
+                selected_brushpath=(0, 0))
         return scenarios
 
     def assert_no_spacing_violations(self, state, label):

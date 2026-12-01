@@ -65,8 +65,8 @@ def _part_b2b_main(c):
     font, font_small, font_title = fonts
     sel_brushpaths=c.sel_brushpaths; sel_count=c.sel_count; submode=c.submode; sel_brushpath=c.sel_brushpath
     _sel_curves_panel=getattr(c,'_sel_curves_panel',set())
-    if submode == "curve" and sel_count == 1 and sel_brushpath is not None:
-        sc = state.get("selected_curve")
+    if submode == "brushpath" and sel_count == 1 and sel_brushpath is not None:
+        sc = state.get("selected_brushpath")
         if sc and sc[0] in sel_brushpaths:
             comp_i = sc[1]
             comps = _brushpath_components(sel_brushpath)
@@ -90,14 +90,14 @@ def _part_b2b_main(c):
             btn_w = (total_w - btn_gap) // 2
             redraw_rect = pygame.Rect(x, y, btn_w, 30)
             cut_rect = pygame.Rect(x + btn_w + btn_gap, y, total_w - btn_w - btn_gap, 30)
-            publish_rect(state, "curve_hide_rect", pygame.Rect(0,0,0,0))
-            publish_rect(state, "curve_redraw_rect", redraw_rect)
-            publish_rect(state, "curve_cut_rect", cut_rect)
-            _button(redraw_rect, "Redraw", icon="curve_redraw")
-            _queue_tip(redraw_rect, "curve_redraw")
-            cut_active = bool(state.get("curve_cut_mode"))
+            publish_rect(state, "brushpath_hide_rect", pygame.Rect(0,0,0,0))
+            publish_rect(state, "brushpath_redraw_rect", redraw_rect)
+            publish_rect(state, "brushpath_cut_rect", cut_rect)
+            _button(redraw_rect, "Redraw", icon="brushpath_redraw")
+            _queue_tip(redraw_rect, "brushpath_redraw")
+            cut_active = bool(state.get("brushpath_cut_mode"))
             _button(cut_rect, "Split curve", active=cut_active, icon="cutter")
-            _queue_tip(cut_rect, "curve_cut")
+            _queue_tip(cut_rect, "brushpath_cut")
             y += 38
             if cut_active:
                 screen.blit(font_small.render("Drag across the selected curve to cut it.",
@@ -296,10 +296,10 @@ def _part_b2b_main(c):
                 screen.blit(font_small.render("No curve styles added", True, MUTED_COLOR), (x, y)); y += 18
         else:
             screen.blit(font_small.render("Click a brushpath to edit separately", True, MUTED_COLOR), (x, y)); y += 24
-            publish_rect(state, "curve_hide_rect", pygame.Rect(0,0,0,0))
-            publish_rect(state, "curve_redraw_rect", pygame.Rect(0,0,0,0))
-            publish_rect(state, "curve_cut_rect", pygame.Rect(0,0,0,0))
-            publish_rect(state, "curve_join_rect", pygame.Rect(0,0,0,0))
+            publish_rect(state, "brushpath_hide_rect", pygame.Rect(0,0,0,0))
+            publish_rect(state, "brushpath_redraw_rect", pygame.Rect(0,0,0,0))
+            publish_rect(state, "brushpath_cut_rect", pygame.Rect(0,0,0,0))
+            publish_rect(state, "brushpath_join_rect", pygame.Rect(0,0,0,0))
             _gap_slider = state.get("cut_gap_slider")
             if _gap_slider is not None:
                 _gap_slider.track.width = 0
@@ -313,12 +313,12 @@ def _part_b2b_main(c):
             publish_rect(state, "noise_profile_rects", {})
             publish_rect(state, "wave_row_rects", [])
 
-    elif submode == "curve":
+    elif submode == "brushpath":
         screen.blit(font_small.render("Click a brushpath to edit separately", True, MUTED_COLOR), (x, y)); y += 24
-        publish_rect(state, "curve_hide_rect", pygame.Rect(0,0,0,0))
-        publish_rect(state, "curve_redraw_rect", pygame.Rect(0,0,0,0))
-        publish_rect(state, "curve_cut_rect", pygame.Rect(0,0,0,0))
-        publish_rect(state, "curve_join_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "brushpath_hide_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "brushpath_redraw_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "brushpath_cut_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "brushpath_join_rect", pygame.Rect(0,0,0,0))
         _gap_slider = state.get("cut_gap_slider")
         if _gap_slider is not None:
             _gap_slider.track.width = 0
@@ -332,10 +332,10 @@ def _part_b2b_main(c):
         publish_rect(state, "noise_profile_rects", {})
         publish_rect(state, "wave_row_rects", [])
     else:
-        publish_rect(state, "curve_hide_rect", pygame.Rect(0,0,0,0))
-        publish_rect(state, "curve_redraw_rect", pygame.Rect(0,0,0,0))
-        publish_rect(state, "curve_cut_rect", pygame.Rect(0,0,0,0))
-        publish_rect(state, "curve_join_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "brushpath_hide_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "brushpath_redraw_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "brushpath_cut_rect", pygame.Rect(0,0,0,0))
+        publish_rect(state, "brushpath_join_rect", pygame.Rect(0,0,0,0))
         _gap_slider = state.get("cut_gap_slider")
         if _gap_slider is not None:
             _gap_slider.track.width = 0

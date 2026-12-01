@@ -211,7 +211,7 @@ def init_ui_caches(frame_locals=None):
         mirror_h_rect_cache=R(0,0,0,0), mirror_v_rect_cache=R(0,0,0,0),
         align_left_rect_cache=R(0,0,0,0), align_hcenter_rect_cache=R(0,0,0,0), align_right_rect_cache=R(0,0,0,0),
         align_top_rect_cache=R(0,0,0,0), align_vmiddle_rect_cache=R(0,0,0,0), align_bottom_rect_cache=R(0,0,0,0),
-        curve_hide_rect_cache=R(0,0,0,0), curve_redraw_rect_cache=R(0,0,0,0), curve_cut_rect_cache=R(0,0,0,0), curve_join_rect_cache=R(0,0,0,0),
+        brushpath_hide_rect_cache=R(0,0,0,0), brushpath_redraw_rect_cache=R(0,0,0,0), brushpath_cut_rect_cache=R(0,0,0,0), brushpath_join_rect_cache=R(0,0,0,0),
         eyedropper_rect_cache=R(0,0,0,0),
         wave_toggle_rect_cache=R(0,0,0,0), wave_add_rect_cache=R(0,0,0,0), noise_add_rect_cache=R(0,0,0,0), repeat_add_rect_cache=R(0,0,0,0), thickness_add_rect_cache=R(0,0,0,0),
         wave_remove_rect_cache=R(0,0,0,0), wave_bake_rect_cache=R(0,0,0,0),

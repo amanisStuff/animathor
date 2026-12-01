@@ -6,9 +6,9 @@ from models.waves import _get_distortion_style, _set_distortion_style  # noqa: F
 
 def handle_wave_keys(ctx, event):
     if (ctx.wave_formula_focus and ctx.tool_mode == "edit"
-            and ctx.selection_submode == "curve" and ctx.selected_curve
-            and ctx.selected_curve[0] in ctx.selected_brushpaths):
-        ctx.si, ctx.comp_i = ctx.selected_curve
+            and ctx.selection_submode == "brushpath" and ctx.selected_brushpath
+            and ctx.selected_brushpath[0] in ctx.selected_shapes):
+        ctx.si, ctx.comp_i = ctx.selected_brushpath
         if 0 <= ctx.si < len(ctx.brushpaths):
             ctx.comps = ctx._brushpath_components(ctx.brushpaths[ctx.si])
             if 0 <= ctx.comp_i < len(ctx.comps):
@@ -39,10 +39,10 @@ def handle_wave_keys(ctx, event):
         return 'continue'
 
     if (ctx.state.get("wave_custom_draw") and ctx.tool_mode == "edit"
-            and ctx.selection_submode == "curve" and ctx.selected_curve
-            and ctx.selected_curve[0] in ctx.selected_brushpaths):
+            and ctx.selection_submode == "brushpath" and ctx.selected_brushpath
+            and ctx.selected_brushpath[0] in ctx.selected_shapes):
         # custom wave draw mode key handling: Esc/Enter finishes
-        ctx.si, ctx.comp_i = ctx.selected_curve
+        ctx.si, ctx.comp_i = ctx.selected_brushpath
         if 0 <= ctx.si < len(ctx.brushpaths):
             ctx.comps = ctx._brushpath_components(ctx.brushpaths[ctx.si])
             if 0 <= ctx.comp_i < len(ctx.comps):

@@ -44,10 +44,10 @@ class DocumentState:
 
 @dataclass
 class SelectionState:
-    selected_brushpaths: set = field(default_factory=set)
+    selected_shapes: set = field(default_factory=set)
     selected_point: Any = None
-    selected_curve: Any = None
-    selected_curves: set = field(default_factory=set)
+    selected_brushpath: Any = None
+    selected_brushpaths: set = field(default_factory=set)
     selection_submode: str = "transform"
     transform_handle_mode: str = "scale"
     prev_selection_set: set = field(default_factory=set)
@@ -61,7 +61,7 @@ class ToolState:
     snap_enabled: bool = True
     join_on_snap: bool = True
     eyedropper_pick: bool = False
-    curve_cut_mode: bool = False
+    brushpath_cut_mode: bool = False
     bucket_fill_color: tuple = (0.45, 0.72, 1.0)
     bucket_picker_h: float = 0.0
     bucket_picker_s: float = 0.0
@@ -169,10 +169,10 @@ class UiCacheState:
     bucket_swatch_rects_cache: dict = field(default_factory=dict)
     cap_next_rect_cache: Any = None
     cap_prev_rect_cache: Any = None
-    curve_cut_rect_cache: Any = None
-    curve_hide_rect_cache: Any = None
-    curve_join_rect_cache: Any = None
-    curve_redraw_rect_cache: Any = None
+    brushpath_cut_rect_cache: Any = None
+    brushpath_hide_rect_cache: Any = None
+    brushpath_join_rect_cache: Any = None
+    brushpath_redraw_rect_cache: Any = None
     dash_next_rect_cache: Any = None
     dash_prev_rect_cache: Any = None
     noise_add_rect_cache: Any = None

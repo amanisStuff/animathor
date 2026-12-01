@@ -39,7 +39,7 @@ class TestGradientStopPreservation(unittest.TestCase):
         app_state = AppState()
         app_state.tools.tool_mode = "edit"
         app_state.selection.selection_submode = "transform"
-        app_state.selection.selected_brushpaths = {0}
+        app_state.selection.selected_shapes = {0}
         app_state.ui.color_target = "fill"
         brushpath = {
             "fill_color": None,
@@ -70,8 +70,8 @@ class TestGradientStopPreservation(unittest.TestCase):
             "state": state,
             "tool_mode": "edit",
             "selection_submode": "transform",
-            "selected_brushpaths": {0},
-            "selected_curve": None,
+            "selected_shapes": {0},
+            "selected_brushpath": None,
             "brushpaths": app_state.document.brushpaths,
             "color_target": "fill",
             "_brushpath_components": _brushpath_components,
@@ -129,8 +129,8 @@ class TestGradientStopPreservation(unittest.TestCase):
             picker_drag_sv=False,
             picker_drag_hue=True,
             picker_drag_alpha=False,
-            selected_brushpaths={0},
-            selected_curve=None,
+            selected_shapes={0},
+            selected_brushpath=None,
             selection_submode="transform",
             brushpaths=[brushpath],
             color_target="fill",

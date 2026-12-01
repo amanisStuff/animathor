@@ -102,21 +102,21 @@ def tool_options_typed(tools, selection, document, drag, ui, state, event,
     ):
         _matched = True
         _mdir = -1 if rects.get("nodes_mode_prev_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) else 1
-        _modes = ["transform", "nodes", "curve"]
+        _modes = ["transform", "nodes", "brushpath"]
         _cur = selection.selection_submode if selection.selection_submode in _modes else "transform"
         selection.selection_submode = _modes[(_modes.index(_cur) + _mdir) % len(_modes)]
-        selection.selected_point = None; selection.selected_curve = None; selection.selected_curves.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False; drag.redrawing_curve = None
-        tools.curve_cut_mode = False
+        selection.selected_point = None; selection.selected_brushpath = None; selection.selected_brushpaths.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False; drag.redrawing_curve = None
+        tools.brushpath_cut_mode = False
     elif elevation_click(tools, selection, document, drag, rects, event, push_undo):
         _matched = True
-    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and len(selection.selected_brushpaths) >= 2 and (
+    elif tools.tool_mode == "edit" and selection.selection_submode == "transform" and len(selection.selected_shapes) >= 2 and (
         rects.get("bool_union_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) or
         rects.get("bool_intersect_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) or
         rects.get("bool_subtract_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos) or
         rects.get("bool_exclude_rect", pygame.Rect(0,0,0,0)).collidepoint(event.pos)
     ):
         _matched = True
-        sel = sorted(i for i in selection.selected_brushpaths if 0 <= i < len(document.brushpaths))
+        sel = sorted(i for i in selection.selected_shapes if 0 <= i < len(document.brushpaths))
         if len(sel) >= 2:
             bool_key = next(
                 k for k in ("bool_union_rect", "bool_intersect_rect",
@@ -159,8 +159,8 @@ def tool_options_typed(tools, selection, document, drag, ui, state, event,
                 for i in reversed(sel):
                     del document.brushpaths[i]
                 document.brushpaths.append(new_st)
-                selection.selected_brushpaths = {len(document.brushpaths) - 1}
-                selection.selected_point = None; selection.selected_curve = None; selection.selected_curves.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False; drag.pending_transform_toggle = None
+                selection.selected_shapes = {len(document.brushpaths) - 1}
+                selection.selected_point = None; selection.selected_brushpath = None; selection.selected_brushpaths.clear(); drag.transform_drag = None; drag.drag_last = None; drag.move_undo_pending = False; drag.pending_transform_toggle = None
     return 'continue' if _matched else None
 
 
@@ -173,10 +173,10 @@ def _handle_panel_click_a_p1(ctx, event):
         for obj, names in (
             (s.tools, ('tool_mode', 'draw_tool', 'draw_shape', 'rect_variant',
                        'ellipse_variant', 'max_points_per_curve', 'boost_points',
-                       'snap_enabled', 'join_on_snap', 'curve_cut_mode', 'trace_algorithm',
+                       'snap_enabled', 'join_on_snap', 'brushpath_cut_mode', 'trace_algorithm',
                        'bezier_pen')),
-            (s.selection, ('selected_brushpaths', 'selected_point', 'selected_curve',
-                           'selected_curves', 'selection_submode')),
+            (s.selection, ('selected_shapes', 'selected_point', 'selected_brushpath',
+                           'selected_brushpaths', 'selection_submode')),
             (s.document, ('brushpaths', 'reference_image', 'reference_error')),
             (s.drag, ('drag_last', 'pending_transform_toggle', 'cut_points',
                       'cutting', 'transform_drag', 'redrawing_curve')),

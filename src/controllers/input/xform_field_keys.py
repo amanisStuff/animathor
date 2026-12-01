@@ -7,7 +7,7 @@ from models.interaction import xform_step
 
 def handle_xform_field_keys(ctx, event):
     if not (ctx.xform_field_focus is not None and ctx.tool_mode == "edit"
-            and ctx.selection_submode == "transform" and ctx.selected_brushpaths):
+            and ctx.selection_submode == "transform" and ctx.selected_shapes):
         if ctx.xform_field_focus is not None:
             # Focus is stale (wrong mode/selection) — clear so keys aren't trapped.
             ctx._cancel_xform_field()

@@ -28,7 +28,7 @@ class TestSliderDragSync(unittest.TestCase):
         app_state = AppState()
         app_state.tools.tool_mode = "edit"
         app_state.selection.selection_submode = "transform"
-        app_state.selection.selected_brushpaths = {0}
+        app_state.selection.selected_shapes = {0}
         app_state.document.brushpaths = [
             set_appearance({"stroke_color": (0.1, 0.1, 0.15, 1.0)}, opacity=1.0)
         ]
@@ -43,7 +43,7 @@ class TestSliderDragSync(unittest.TestCase):
             ),
             "push_undo": lambda: None,
             "clamp": clamp,
-            "selected_brushpaths": {0},
+            "selected_shapes": {0},
             "brushpaths": app_state.document.brushpaths,
             "selection_submode": "transform",
             "reference_image": None,
@@ -60,7 +60,7 @@ class TestSliderDragSync(unittest.TestCase):
             "fill_stop_pos_drag": False,
             "ref_opacity_drag": False,
             "bucket_picker_drag": None,
-            "selected_curve": None,
+            "selected_brushpath": None,
             "redrawing_curve": None,
             "marquee_select": None,
             "tool_mode": "edit",
