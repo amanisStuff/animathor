@@ -48,6 +48,7 @@ BUTTON_TIPS = {
     "ref_load": "Load Reference Image",
     "ref_visible": "Toggle Reference Visibility",
     "ref_hidden": "Show Reference Image",
+    "ref_fit": "Fit Reference Image to View",
     "ref_clear": "Clear Reference Image",
     "open": "Open (Ctrl+O)",
     "save": "Save (Ctrl+S)",

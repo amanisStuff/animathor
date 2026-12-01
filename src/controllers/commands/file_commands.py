@@ -1,6 +1,15 @@
 """File menu commands."""
 
 from controllers.commands import ids as CMD  # noqa: E402
+from controllers.shape_state_controller import merge_library_states  # noqa: E402
+from controllers.workspace_controller import (  # noqa: E402
+    IMPORT_EMPTY_NOTICE,
+    IMPORT_ERROR_NOTICE,
+    SAVE_ERROR_NOTICE,
+    SAVE_NOTICE,
+    library_import_notice,
+    set_notice,
+)
 import copy
 import config as cfg
 
@@ -27,8 +36,9 @@ def handle_file_command(ctx, key):
                 ctx.document_path = ctx.pick_save_document_path()
             if ctx.document_path:
                 ctx.save_document(ctx.document_path, ctx.brushpaths, {"view": {"zoom": ctx.cfg.VIEW_ZOOM, "pan": [ctx.cfg.VIEW_PAN_X, ctx.cfg.VIEW_PAN_Y]}, "artboards": list(ctx.artboards or []), "active_artboard": int(ctx.active_artboard), "symbols": copy.deepcopy(ctx.symbols), "shape_states": copy.deepcopy(ctx.shape_states)})
+                set_notice(ctx, SAVE_NOTICE)
         except Exception:
-            pass
+            set_notice(ctx, SAVE_ERROR_NOTICE)
         return True
     if key == CMD.SAVE_AS:
         try:
@@ -36,8 +46,9 @@ def handle_file_command(ctx, key):
             if path:
                 ctx.document_path = path
                 ctx.save_document(ctx.document_path, ctx.brushpaths, {"view": {"zoom": ctx.cfg.VIEW_ZOOM, "pan": [ctx.cfg.VIEW_PAN_X, ctx.cfg.VIEW_PAN_Y]}, "artboards": list(ctx.artboards or []), "active_artboard": int(ctx.active_artboard), "symbols": copy.deepcopy(ctx.symbols), "shape_states": copy.deepcopy(ctx.shape_states)})
+                set_notice(ctx, SAVE_NOTICE)
         except Exception:
-            pass
+            set_notice(ctx, SAVE_ERROR_NOTICE)
         return True
     if key == CMD.OPEN:
         try:
@@ -116,23 +127,26 @@ def handle_file_command(ctx, key):
         try:
             path = ctx.pick_import_library_path()
             if path:
-                loaded, meta = ctx.load_document_with_meta(path)
+                _loaded, meta = ctx.load_document_with_meta(path)
                 meta = meta or {}
                 src_states = meta.get("shape_states")
                 if isinstance(src_states, dict) and src_states:
-                    ctx.push_undo()
                     if not isinstance(ctx.shape_states, dict):
                         ctx.shape_states = {}
-                    for _sid, _sdef in src_states.items():
-                        if not isinstance(_sdef, dict):
-                            continue
-                        ctx._shape_state_counter = int(getattr(ctx, "_shape_state_counter", 0) or 0) + 1
-                        new_id = f"shape{ctx._shape_state_counter}"
-                        new_def = copy.deepcopy(_sdef)
-                        new_def["name"] = new_def.get("name") or f"Shape State {ctx._shape_state_counter}"
-                        ctx.shape_states[new_id] = new_def
+                    added, duplicate_names, counter = merge_library_states(
+                        ctx.shape_states, src_states,
+                        getattr(ctx, "_shape_state_counter", 0),
+                    )
+                    if added:
+                        ctx.push_undo()
+                        ctx._shape_state_counter = counter
+                        set_notice(ctx, library_import_notice(len(added), duplicate_names))
+                    else:
+                        set_notice(ctx, IMPORT_EMPTY_NOTICE)
+                else:
+                    set_notice(ctx, IMPORT_EMPTY_NOTICE)
         except Exception:
-            pass
+            set_notice(ctx, IMPORT_ERROR_NOTICE)
         return True
     if key == CMD.EXPORT:
         ctx.export_dialog_open = True

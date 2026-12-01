@@ -3,7 +3,7 @@
 > This file is the single authority for current test counts, per `docs/GLOSSARY.md#Doc authority`.
 > Historical counts in `docs/SEMANTIC_SPLIT_ANALYSIS.md`, `docs/SEMANTIC_SPLIT_PLAN.md` and `BUG_REPORT.md` are superseded.
 
-## Current result (2026-11-30)
+## Current result (2026-12-01)
 
 Command:
 
@@ -11,9 +11,9 @@ Command:
 python -m unittest discover -s tests -t .
 ```
 
-Result: **487 tests ran in 6.125s — OK**.
+Result: **500 tests ran in 6.631s — OK** (final verification after the Library import/save feedback, expanded workspace tests and docs updates; prior count 493 — OK).
 
-Baseline before the implementation was **432 tests — OK**. New tests cover document migration, canonical polar inner-control storage, Noise style migration and sampled-point offsets, snapping/joining/undo behaviour, node-revisit closure, panel event sync, the vocabulary guard, the brushpath/stroke distinction, the Bake styles fix (fidelity + destructive warning), and the `anchor` → **node** vocabulary sweep.
+Baseline before the implementation was **432 tests — OK**. New tests cover document migration, canonical polar inner-control storage, Noise style migration and sampled-point offsets, snapping/joining/undo behaviour, node-revisit closure, panel event sync, the vocabulary guard, the brushpath/stroke distinction, the Bake styles fix (fidelity + destructive warning), the `anchor` → **node** vocabulary sweep, and the Library workspace boundary, import/merge and persistence contract.
 
 ## Focused gates
 
@@ -37,6 +37,12 @@ Ran 9 tests in 0.005s — OK
 
 python -m unittest tests.test_duplicate_functions
 Ran 8 tests in 0.030s — OK
+
+python -m unittest tests.test_library_workspace -v
+Ran 13 tests in 0.024s — OK
+
+python -m unittest tests.test_ui_spacing tests.test_panel_control_overlaps tests.test_icons tests.test_vocabulary_guard tests.test_document_migration tests.test_command_registry_dispatch tests.test_all_features.TestShapeStateLibrary tests.test_library_workspace
+Ran 51 tests in 0.795s — OK (final verification after the last save-failure test and docs updates; supersedes the earlier 50-test run)
 ```
 
 Notes:
@@ -95,3 +101,17 @@ The decided term **node** (the draggable on-curve dot) was still leaking through
 - **Guard:** `tests/test_vocabulary_guard.py` gained two tests — `anchor` is banned in domain code and tests (with the allowlist above), and user-facing strings may not use `merge`, `apply`, `anchor`, `finish`, `commit`, `point handle`, `nodes and handles`, `point limit` or "points / curve".
 - **README (behaviour authority):** "Points / curve" → "Nodes / curve", "points per curve" → "nodes per curve", "move on-curve points" → "move a node along the curve", the "freehand sketch" wording is now "your pointer movement as a **sketch**", and the terminology note states that "anchor" and "Selection" are no longer on screen.
 - Verified: `python -m unittest discover -s tests -t .` → **Ran 487 tests in 6.125s OK**; UI spacing/overlap/icon/vocabulary/bake gates → **Ran 32 tests in 0.999s OK**. Ruff remains unavailable in this environment.
+
+## Library workspace boundary (2026-12-01)
+
+`docs/LIBRARY_WORKSPACE_PLAN.md` Phases 1–2 and the non-gated Phase 5 consolidation are implemented.
+
+- `src/controllers/workspace_controller.py` is the single switching/gate owner: shared empty-Library routing, view-only command allowlist, notice text and workspace-safe scene selection.
+- `src/controllers/commands/registry.py` refuses document commands while `workspace == "library"`; `src/controllers/mouse_button_down.py`, `src/controllers/menu_pre_dispatch.py` and `src/controllers/event_loop.py` gate canvas/panel/slider input.
+- `src/controllers/render/scene_state.py` renders stored definitions only in Library — no document fallback, selection, edit overlays or live sketch.
+- `src/controllers/shape_state_controller.py` and `src/controllers/commands/view_commands.py` remove the implicit "last Library entry" target; a missing target produces a notice and no undo step.
+- `merge_library_states(...)` reassigns IDs with collision avoidance while preserving current entries and names; Import Library reports added entries, duplicate names, empty sources and read errors. Save/Save As reports success or failure.
+- `tests/test_library_workspace.py` (13 tests) pins both entry paths, view-only refusal, allowed view commands, explicit targets, scene separation, import merge/feedback, save/open round trips, the ID counter and one-step undo.
+- Verified: `python -m unittest discover -s tests -t .` → **Ran 500 tests in 6.631s OK**; focused Library suite → **Ran 13 tests in 0.024s OK**; combined UI/vocabulary/migration/command/shape-state/Library gate → **Ran 51 tests in 0.795s OK**.
+- `python tools/complexity_score.py` completed (mean 4, median 4, max 8; the pre-existing `app_broken_wave.py` fixture still fails to parse). `python tools/duplicate_functions.py --all` completed as a diagnostic (pre-existing duplicate clusters remain). Ruff remains unavailable in this environment.
+- D-1/D-2/D-4 were answered on 2026-12-01 (recorded in `docs/UBIQUITOUS_LANGUAGE_INTERVIEW.md`): default entry names are `untitled-N` until user-renamed, the local Library contains the Canvas document's shapes, and artboards are not the Library. D-3 remains deferred; no master/detach semantics were guessed.

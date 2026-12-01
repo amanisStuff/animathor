@@ -224,7 +224,7 @@ def init_ui_caches(frame_locals=None):
         wave_custom_drag=None, wave_active_index=0, wave_row_rects_cache=[], wave_custom_finished=False, wave_slider_rects_cache={}, wave_slider_drag=None,
         panel_scroll=0,
         export_scale=1.0, export_dpi=300, export_dialog_open=False, export_dialog_format="png",
-        ref_load_rect_cache=R(0,0,0,0), ref_vis_rect_cache=R(0,0,0,0), ref_clear_rect_cache=R(0,0,0,0), ref_opacity_rect_cache=R(0,0,0,0),
+        ref_load_rect_cache=R(0,0,0,0), ref_vis_rect_cache=R(0,0,0,0), ref_fit_rect_cache=R(0,0,0,0), ref_clear_rect_cache=R(0,0,0,0), ref_opacity_rect_cache=R(0,0,0,0),
         bucket_fill_color=(0.45, 0.72, 1.0),
         bucket_picker_drag=None, bucket_sv_rect_cache=R(0,0,0,0), bucket_hue_rect_cache=R(0,0,0,0),
         bucket_swatch_rects_cache=[R(0,0,0,0) for _ in loc.get("BUCKET_SWATCHES", [])],

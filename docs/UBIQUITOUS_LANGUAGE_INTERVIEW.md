@@ -509,6 +509,23 @@ Domain expert's wording, recorded verbatim:
 - **Unchanged:** Q7's style scope — a colour change applies to the whole **shape** in transform mode and to one **brushpath** in brushpath mode; what it writes is that brushpath's **stroke** colour.
 - This correction amends the Q1/Q7 wording recorded on 2026-11-29; the earlier wording is kept as history.
 
+### Library workspace follow-up gates (2026-12-01; D-1/D-2/D-4 answered, D-3 deferred)
+
+The `docs/LIBRARY_WORKSPACE_ANALYSIS.md` review raised four questions that only the domain expert can answer. The domain expert supplied the following answers, recorded verbatim:
+
+- **D-1:** *"untitled-n untill they name it themselves"*
+- **D-2:** *"all the shapes found in the canvas are part of the local library"*
+- **D-3:** deferred.
+- **D-4:** *"actually an art board is not the same thing as the library"*
+
+Interpretation for implementation:
+
+- **D-1:** a Library entry's default user-facing name is **`untitled-N`** (`untitled-1`, `untitled-2`, …), where `N` is assigned by the app. The user may replace that name with their own; until then the generated name is shown.
+- **D-2:** the local Library is made up of the shapes found in the Canvas document. The Library browse view lists those shapes, and selecting one supplies the target for insert/delete. This does not change master update/detach behaviour (D-3).
+- **D-4:** an **artboard** and the **Library** are distinct concepts. Artboards stay Canvas layout regions in `meta.artboards`; they are not Library entries and do not choose Library membership. No artboard/Library alias remains in user-facing wording.
+
+Previously implemented without guessing those answers: one workspace-switching helper, a view-only command/input boundary, explicit insert/delete targets, scene selection suppression in Library, collision-safe import merge with added/duplicate/empty/error feedback, Save/Save As success/failure feedback, and 13 focused tests in `tests/test_library_workspace.py`.
+
 ---
 
 ## 6. Definition of done — current status (2026-11-29)
@@ -520,3 +537,4 @@ Domain expert's wording, recorded verbatim:
 5. **No source-code changes:** all renames and fixes are follow-up work. Only interview/glossary/backlog/docs were added or updated (this addendum included).
 6. **Still open:** owners and due dates for doc corrections and blocked items; the bounded-context table in §3 is provisional until remaining open terms are decided.
 7. **Amended after the interview (2026-11-30):** the brushpath/stroke correction in §5 was recorded and implemented as R-14 in `docs/RENAME_BACKLOG.md`.
+8. **Library gates (2026-12-01):** D-1/D-2/D-4 were answered and recorded above; D-3 remains deferred.

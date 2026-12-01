@@ -81,6 +81,9 @@ RECT_DOMAINS = {
     "draw_shape_rects": "tool_options", "snap_toggle_rect": "tool_options",
     "join_snap_toggle_rect": "tool_options",
     "trace_algo_prev_rect": "tool_options", "trace_algo_next_rect": "tool_options",
+    "ref_load_rect": "tool_options", "ref_vis_rect": "tool_options",
+    "ref_fit_rect": "tool_options", "ref_clear_rect": "tool_options",
+    "ref_opacity_rect": "tool_options",
     # transform inspector
     "xform_x_rect": "transform_inspector", "xform_y_rect": "transform_inspector",
     "xform_w_rect": "transform_inspector", "xform_h_rect": "transform_inspector",

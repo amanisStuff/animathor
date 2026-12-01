@@ -56,6 +56,7 @@ ICONS = {
     'ref_load': 'image-plus',
     'ref_visible': 'eye',
     'ref_hidden': 'eye-off',
+    'ref_fit': 'maximize',
     'ref_clear': 'trash',
     'eyedropper': 'pipette',
     'wave_add': 'plus',

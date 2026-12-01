@@ -5,6 +5,7 @@ from models import add_guide, hit_guide, mirror_brushpath, set_marker  # noqa: F
 from views import TRACE_ALGORITHMS, TRIANGLE_VARIANTS, export_scene_image, pick_export_image_path  # noqa: F401
 from controllers.mouse_button_down_panel import _handle_panel_click
 from controllers.mouse_button_down_canvas import _handle_canvas_click
+from controllers.workspace_controller import toggle_workspace
 
 
 
@@ -18,21 +19,10 @@ def _handle_menu_bar_click(ctx, event):
     handled = False
     if event.pos[1] < ctx.TOP_BAR_H:
         ctx.shape_menu_key = None
-        # Workspace switcher (Draw <-> Library) lives in the top bar.
+        # Workspace switcher (Canvas <-> Library) lives in the top bar.
         if (isinstance(ctx.state.get("workspace_rect"), pygame.Rect)
                 and ctx.state["workspace_rect"].collidepoint(event.pos)):
-            if ctx.workspace == "canvas":
-                # Entering library: if empty, go to Canvas to create shapes (B-07/F-06)
-                shape_states = getattr(ctx, "shape_states", None) or {}
-                if not shape_states:
-                    ctx.workspace = "canvas"
-                    ctx.state["workspace"] = "canvas"
-                else:
-                    ctx.workspace = "library"
-                    ctx.state["workspace"] = "library"
-            else:
-                ctx.workspace = "canvas"
-                ctx.state["workspace"] = "canvas"
+            toggle_workspace(ctx)
             ctx.menu_open = None
             handled = True
         hit = next((ctx.k for ctx.k, ctx.r in ctx.menu_bar_rects.items()

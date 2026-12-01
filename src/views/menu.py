@@ -127,7 +127,7 @@ def draw_menu_bar(screen, font, mouse_pos, menu_open, state=None):
 
     label_rects = {}
     x = SPACE_SM
-    # Workspace switcher: Draw <-> Library (top bar).
+    # Workspace switcher: Canvas <-> Library (top bar).
     workspace = "library" if (state is not None and state.get("workspace") == "library") else "canvas"
     toggle_rect = pygame.Rect(x, 2, 92, TOP_BAR_H - 4)
     draw_button(screen, toggle_rect, workspace.capitalize(), font, mouse_pos=mouse_pos,
@@ -177,6 +177,11 @@ def draw_menu_bar(screen, font, mouse_pos, menu_open, state=None):
 
     if menu_tip:
         draw_tooltip(screen, mouse_pos, menu_tip, font=font)
+    notice = state.get("library_notice") if state is not None else None
+    if notice:
+        notice_text = font.render(str(notice), True, TEXT_SECONDARY)
+        notice_x = max(0, cfg.WIDTH - SPACE_SM - notice_text.get_width())
+        screen.blit(notice_text, (notice_x, (TOP_BAR_H - notice_text.get_height()) // 2))
     return label_rects, item_rects
 
 

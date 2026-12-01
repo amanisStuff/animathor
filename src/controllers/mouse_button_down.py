@@ -5,12 +5,17 @@ from controllers.mouse_button_down_menus import _handle_pre_menu, _handle_menus 
 from controllers.mouse_button_down_toolbar import _handle_toolbar  # noqa: F401
 from controllers.mouse_button_down_panel import _handle_panel_click  # noqa: F401
 from controllers.mouse_button_down_canvas import _handle_canvas_click  # noqa: F401
+from controllers.workspace_controller import is_library
 
 def handle_mousebuttondown1(ctx, event):
     r = _handle_pre_menu(ctx, event)
     if r == 'continue': return 'continue'
     r = _handle_menus(ctx, event)
     if r == 'continue': return 'continue'
+    # Library is browse-only: toolbar, panel and canvas clicks are consumed
+    # after menus (so the workspace switcher still works).
+    if is_library(ctx):
+        return 'continue'
     r = _handle_toolbar(ctx, event)
     if r == 'continue': return 'continue'
     if event.pos[0] >= cfg.PANEL_X:

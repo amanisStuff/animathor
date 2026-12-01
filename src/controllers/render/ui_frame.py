@@ -174,6 +174,7 @@ def render_ui_frame(ctx):
     ctx.wave_slider_rects_cache = ctx.state.get("wave_slider_rects", ctx.wave_slider_rects_cache)
     ctx.ref_load_rect_cache = ctx.state.get("ref_load_rect", ctx.ref_load_rect_cache)
     ctx.ref_vis_rect_cache = ctx.state.get("ref_vis_rect", ctx.ref_vis_rect_cache)
+    ctx.ref_fit_rect_cache = ctx.state.get("ref_fit_rect", ctx.ref_fit_rect_cache)
     ctx.ref_clear_rect_cache = ctx.state.get("ref_clear_rect", ctx.ref_clear_rect_cache)
     ctx.ref_opacity_rect_cache = ctx.state.get("ref_opacity_rect", ctx.ref_opacity_rect_cache)
     ctx.swatch_rects_cache["stroke"] = list(ctx.state.get("stroke_swatch_rects", ctx.swatch_rects_cache["stroke"]))

@@ -1,10 +1,13 @@
 """Simple command registry.
 
 Commands are semantic actions invoked by menus, shortcuts, or UI.
-Handlers take (ctx, key) and return True if handled.
+Handlers take (ctx, key) and return True if handled. The registry also enforces
+the Library view-only boundary from ``controllers.workspace_controller``.
 """
 
 from __future__ import annotations
+
+from controllers.workspace_controller import command_allowed_in_library, is_library, refuse_command
 
 
 class CommandRegistry:
@@ -46,4 +49,6 @@ def get_default_registry():
 
 
 def dispatch_command(ctx, key):
+    if is_library(ctx) and not command_allowed_in_library(key):
+        return refuse_command(ctx, key)
     return get_default_registry().dispatch(ctx, key)

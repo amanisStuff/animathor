@@ -1,5 +1,6 @@
 """Tool menu commands (tool switching, snapping, submode, shortcuts)."""
 from controllers.commands import ids as CMD  # noqa: E402
+from controllers.workspace_controller import toggle_workspace  # noqa: E402
 import copy
 import math
 import pygame
@@ -7,8 +8,7 @@ import config as cfg
 
 def _menu_tools(ctx, key):
     if key == CMD.WORKSPACE:
-        ctx.workspace = "library" if ctx.workspace == "canvas" else "canvas"
-        ctx.state["workspace"] = ctx.workspace
+        toggle_workspace(ctx)
     elif key == CMD.TOOL_SELECT:
         ctx._bezier_pen_commit_or_cancel()
         ctx.tool_mode = "edit"; ctx.drawing = False; ctx.current_points = []

@@ -95,7 +95,7 @@ SECTION_RECT_KEYS = {
         "noise_profile_rects",
     ),
     "draw_reference": (
-        "ref_load_rect", "ref_vis_rect", "ref_clear_rect", "ref_opacity_rect",
+        "ref_load_rect", "ref_vis_rect", "ref_fit_rect", "ref_clear_rect", "ref_opacity_rect",
     ),
 }
 

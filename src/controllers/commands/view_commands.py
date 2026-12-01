@@ -1,5 +1,6 @@
 """View menu commands (fit, zoom, guides, artboards, symbols, panel)."""
 from controllers.commands import ids as CMD  # noqa: E402
+from controllers.workspace_controller import NO_TARGET_NOTICE, set_notice  # noqa: E402
 import copy
 import math
 import pygame
@@ -243,12 +244,14 @@ def dispatch_shape_state_commands(ctx, key):
             ctx._shape_state_counter = _sc
         return True
     elif key == CMD.SHAPE_STATE_INSERT:
-        ctx.push_undo()
         new_indices, _sc = ctx._insert_shape_state(ctx.brushpaths, ctx.shape_states, ctx._shape_state_counter, sorted(ctx.selected_shapes))
+        if not new_indices:
+            set_notice(ctx, NO_TARGET_NOTICE)
+            return True
+        ctx.push_undo()
         ctx._shape_state_counter = _sc
-        if new_indices:
-            ctx.selected_shapes = set(new_indices)
-            ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear(); ctx.redrawing_curve = None
+        ctx.selected_shapes = set(new_indices)
+        ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear(); ctx.redrawing_curve = None
         return True
     elif key == CMD.SHAPE_STATE_DELETE:
         sid = None
@@ -256,11 +259,11 @@ def dispatch_shape_state_commands(ctx, key):
             if 0 <= i < len(ctx.brushpaths) and isinstance(ctx.brushpaths[i], dict) and ctx.brushpaths[i].get("shape_state_id"):
                 sid = ctx.brushpaths[i].get("shape_state_id")
                 break
-        if sid is None and ctx.shape_states:
-            sid = list(ctx.shape_states.keys())[-1]
-        if sid and sid in ctx.shape_states:
-            ctx.push_undo()
-            ctx._delete_shape_state(ctx.shape_states, sid, ctx.brushpaths)
+        if sid is None or sid not in ctx.shape_states:
+            set_notice(ctx, NO_TARGET_NOTICE)
+            return True
+        ctx.push_undo()
+        ctx._delete_shape_state(ctx.shape_states, sid, ctx.brushpaths)
         return True
     return False
 

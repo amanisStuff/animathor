@@ -302,18 +302,26 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
         screen, font_small, mouse_pos, state, x, y,
         "draw_reference", "Reference image", width=PANEL_W - 40)
     ref = state.get("reference_image")
+    has_ref = bool(ref and ref.get("surface") is not None)
     if ref_open:
-        bw3 = (PANEL_W - 40 - 16) // 3
-        load_r = pygame.Rect(x, y, bw3, 28)
-        vis_r = pygame.Rect(x + bw3 + 8, y, bw3, 28)
-        clear_r = pygame.Rect(x + (bw3 + 8) * 2, y, PANEL_W - 40 - (bw3 + 8) * 2, 28)
+        bw4 = (PANEL_W - 40 - 24) // 4
+        load_r = pygame.Rect(x, y, bw4, 28)
+        vis_r = pygame.Rect(x + bw4 + 8, y, bw4, 28)
+        fit_r = pygame.Rect(x + (bw4 + 8) * 2, y, bw4, 28)
+        clear_r = pygame.Rect(x + (bw4 + 8) * 3, y, PANEL_W - 40 - (bw4 + 8) * 3, 28)
         state["ref_load_rect"] = load_r
         state["ref_vis_rect"] = vis_r
+        state["ref_fit_rect"] = fit_r
         state["ref_clear_rect"] = clear_r
         vis_label = "Hide" if (ref and ref.get("visible", True)) else "Show"
         vis_icon = "ref_visible" if (ref and ref.get("visible", True)) else "ref_hidden"
-        for r, icon_name, label in ((load_r, "ref_load", "Load"), (vis_r, vis_icon, vis_label), (clear_r, "ref_clear", "Clear")):
-            _button(r, label, icon=icon_name)
+        for r, icon_name, label, enabled in (
+            (load_r, "ref_load", "Load", True),
+            (vis_r, vis_icon, vis_label, has_ref),
+            (fit_r, "ref_fit", "Fit", has_ref),
+            (clear_r, "ref_clear", "Clear", has_ref),
+        ):
+            _button(r, label, enabled=enabled, icon=icon_name)
             _queue_tip(r, "ref_visible" if icon_name in ("ref_visible", "ref_hidden") else icon_name)
         y += 34
         if ref and ref.get("surface") is not None:
@@ -345,7 +353,7 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
             if line:
                 screen.blit(font_small.render(line, True, TEXT_DANGER), (x, y)); y += 16
     else:
-        for key in ("ref_load_rect", "ref_vis_rect", "ref_clear_rect", "ref_opacity_rect"):
+        for key in ("ref_load_rect", "ref_vis_rect", "ref_fit_rect", "ref_clear_rect", "ref_opacity_rect"):
             state[key] = pygame.Rect(0, 0, 0, 0)
 
     y += 4

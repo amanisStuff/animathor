@@ -220,6 +220,7 @@ class UiCacheState:
     pattern_type_rect_cache: Any = None
     picker_rects: dict = field(default_factory=dict)
     ref_clear_rect_cache: Any = None
+    ref_fit_rect_cache: Any = None
     ref_load_rect_cache: Any = None
     ref_opacity_rect_cache: Any = None
     ref_vis_rect_cache: Any = None

@@ -2,6 +2,7 @@
 import copy, math, pygame
 import config as cfg
 from models import set_point_width  # noqa: F401
+from controllers.workspace_controller import is_library
 
 
 def _typed_snapshot(ctx):
@@ -75,6 +76,7 @@ def _ev_mbup1(ctx):
 
 def process_events(ctx):
     for ctx.event in pygame.event.get():
+        library_view = is_library(ctx)
         if ctx.event.type == pygame.QUIT:
             ctx.running = False
             break
@@ -110,17 +112,17 @@ def process_events(ctx):
                     cfg.VIEW_PAN_X = _mx - cfg.CANVAS_X - wx * new_z
                     cfg.VIEW_PAN_Y = _my - wy * new_z
 
-        if ctx.event.type == pygame.MOUSEBUTTONDOWN and ctx.event.button == 1:
+        if not library_view and ctx.event.type == pygame.MOUSEBUTTONDOWN and ctx.event.button == 1:
             # Double-click text entry takes priority over scrub handling. The
             # first click is left alone so it still starts a normal drag.
             from controllers.numeric_field_edit import handle_mousedown
             if handle_mousedown(ctx, ctx.event) == 'continue':
                 continue
-        if ctx.slider.handle_event(ctx.event):
+        if not library_view and ctx.slider.handle_event(ctx.event):
             ctx.max_points_per_curve = ctx.slider.value
         _cut_gap_active = ((ctx.tool_mode == "draw" and ctx.draw_tool == "cutter")
                            or (ctx.tool_mode == "edit" and ctx.brushpath_cut_mode))
-        if (_cut_gap_active and ctx.cut_gap_slider.track.width > 0
+        if (not library_view and _cut_gap_active and ctx.cut_gap_slider.track.width > 0
                 and ctx.cut_gap_slider.handle_event(ctx.event)):
             ctx.cut_gap = ctx.cut_gap_slider.value
             ctx.state["cut_gap"] = ctx.cut_gap
@@ -135,7 +137,8 @@ def process_events(ctx):
             seg_i, pname = ctx.selected_point
             if pname in ("p0", "p3") and 0 <= ctx.si < len(ctx.brushpaths):
                 point_style_target = (ctx.si, seg_i, pname)
-        if ctx.tool_mode == "edit" and ctx.selected_shapes and ctx.width_slider.handle_event(ctx.event):
+        if (not library_view and ctx.tool_mode == "edit" and ctx.selected_shapes
+                and ctx.width_slider.handle_event(ctx.event)):
             if ctx.selection_submode == "transform":
                 for ctx.si in ctx.selected_shapes:
                     if 0 <= ctx.si < len(ctx.brushpaths):

@@ -489,6 +489,7 @@ def main():
             "reference_error": app_state.document.reference_error,
             "ref_load_rect": app_state.ui.ref_load_rect_cache,
             "ref_vis_rect": app_state.ui.ref_vis_rect_cache,
+            "ref_fit_rect": app_state.ui.ref_fit_rect_cache,
             "ref_clear_rect": app_state.ui.ref_clear_rect_cache,
             "ref_opacity_rect": app_state.ui.ref_opacity_rect_cache,
         }

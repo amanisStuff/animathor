@@ -5,6 +5,7 @@ from models import add_guide, hit_guide, mirror_brushpath, set_marker  # noqa: F
 from views import TRACE_ALGORITHMS, TRIANGLE_VARIANTS, export_scene_image, pick_export_image_path  # noqa: F401
 from controllers.mouse_button_down_panel import _handle_panel_click
 from controllers.mouse_button_down_canvas import _handle_canvas_click
+from controllers.workspace_controller import is_library
 
 
 
@@ -15,8 +16,9 @@ from controllers.mouse_button_down_canvas import _handle_canvas_click
 
 
 def _handle_pre_menu(ctx, event):
-    # Library workspace is view/browse-only: no drawing input.
-    if ctx.workspace == "library":
+    # Library workspace is view/browse-only: no drawing or guide input.
+    library_view = is_library(ctx)
+    if library_view:
         ctx.drawing = False; ctx.current_points = []
     if ctx.export_dialog_open:
         _edr = ctx.state.get("export_dialog_rects", {}) or {}
@@ -75,7 +77,7 @@ def _handle_pre_menu(ctx, event):
     ctx.color_target = ctx.state.get("color_target", ctx.color_target)
     # Rulers & guides: drag from a ruler to create a guide, or grab
     # an existing guide to move it. Dropping on a ruler removes it.
-    if getattr(cfg, "SHOW_RULERS", False):
+    if getattr(cfg, "SHOW_RULERS", False) and not library_view:
         ctx._rs = int(ctx.RULER_SIZE)
         _top_r = pygame.Rect(cfg.CANVAS_X, ctx.TOP_BAR_H, cfg.CANVAS_W, ctx._rs)
         _left_r = pygame.Rect(cfg.CANVAS_X, ctx.TOP_BAR_H, ctx._rs, cfg.canvas_viewport_height())

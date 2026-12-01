@@ -56,8 +56,7 @@ def _insert_shape_state(brushpaths, shape_states, counter, sel):
         if 0 <= i < len(brushpaths) and isinstance(brushpaths[i], dict) and brushpaths[i].get("shape_state_id"):
             sid = brushpaths[i].get("shape_state_id")
             break
-    if sid is None and shape_states:
-        sid = list(shape_states.keys())[-1]
+    # No implicit "last entry" target: callers must pass the selected entry.
     sdef = shape_states.get(sid) if sid else None
     def_brushpaths = (sdef or {}).get("brushpaths") if isinstance(sdef, dict) else None
     indices = []
@@ -90,6 +89,46 @@ def _insert_shape_state(brushpaths, shape_states, counter, sel):
         indices.append(base)
         base += 1
     return indices, counter
+
+
+def merge_library_states(shape_states, source_states, counter):
+    """Merge imported definitions into the Library with fresh, non-colliding IDs.
+
+    Returns ``(added_ids, duplicate_names, next_counter)``. Existing entries and
+    their names are left untouched; only new definitions are added. Names that
+    are already in use are reported, not silently changed, because the
+    user-facing name of a Library entry is still an open domain gate.
+    """
+    if not isinstance(shape_states, dict):
+        shape_states = {}
+    if not isinstance(source_states, dict) or not source_states:
+        return [], 0, int(counter or 0)
+
+    existing_names = set()
+    for definition in shape_states.values():
+        if isinstance(definition, dict) and definition.get("name") is not None:
+            existing_names.add(definition["name"])
+
+    counter = int(counter or 0)
+    added_ids = []
+    duplicate_names = 0
+    for source_definition in source_states.values():
+        if not isinstance(source_definition, dict):
+            continue
+        while True:
+            counter += 1
+            sid = f"shape{counter}"
+            if sid not in shape_states:
+                break
+        definition = copy.deepcopy(source_definition)
+        name = definition.get("name") or f"Shape State {counter}"
+        definition["name"] = name
+        if name in existing_names:
+            duplicate_names += 1
+        existing_names.add(name)
+        shape_states[sid] = definition
+        added_ids.append(sid)
+    return added_ids, duplicate_names, counter
 
 
 def _delete_shape_state(shape_states, sid, brushpaths):

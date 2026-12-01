@@ -35,7 +35,7 @@ python app.py
 ## Controls
 
 - **Top bar:** **File** menu on the left.
-- **Workspace:** the **Canvas workspace** has a **Draw** subsection for making sketches and an **Edit mode** subsection for editing them. **Library** is a separate store of shapes for reuse in other workspaces.
+- **Workspace:** the **Canvas workspace** has a **Draw** subsection for making sketches and an **Edit mode** subsection for editing them. **Library** is a separate store of shapes for reuse in other workspaces. Switching to an empty Library keeps you in Canvas with a hint to create shapes there; while in Library, document editing is disabled and a status line tells you where to edit. **Import Library…** merges shapes and reports how many were added; saving reports that the Library was written to the current file.
 - **Left toolbar:** switches between the Canvas subsections Draw and Edit.
 - **Canvas:** middle area where you draw and edit (Cairo 2D rendering).
 - **Bottom toolbar:** shape tools — Brush, line, rectangle, square, ellipse, circle, triangle — followed, after a divider, by **Eraser**, **Split curve** (current label; rename pending), and **Fill (bucket)**. Picking any of them switches to Draw. Shapes are fitted to your sketch: trace a rough (even tilted) outline and you get a clean rect/square/ellipse/triangle in that orientation and size (sketches within ~3° of an axis stay axis-aligned). **Right-click any button** to open that tool's options in a popup above the button.
@@ -78,7 +78,7 @@ The **nodes per curve** setting limits how many simplified nodes from each sketc
   - `views/` — canvas, panels, toolbar, widgets, dialogs (rendering/UI)
   - `controllers/` — event loop, app state, commands, selection, drag sessions and commit handlers
 - `tests/` — unit and end-to-end tests
-- `docs/` — `ARCHITECTURE.md` (structure), `GLOSSARY.md` (canonical terms), `RENAME_BACKLOG.md`, `UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md`, `TEST_STATUS.md`
+- `docs/` — `ARCHITECTURE.md` (structure), `GLOSSARY.md` (canonical terms), `RENAME_BACKLOG.md`, `UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md`, `TEST_STATUS.md`, `LIBRARY_WORKSPACE_ANALYSIS.md` and `LIBRARY_WORKSPACE_PLAN.md` (Library workspace analysis, plan and implementation status)
 - `requirements.txt` — Python dependencies
 
 Doc authority: `README.md` describes behaviour, `docs/ARCHITECTURE.md` describes structure, and `docs/TEST_STATUS.md` holds test counts. `docs/SEMANTIC_SPLIT_*` files are historical development guides.
