@@ -93,15 +93,16 @@ def draw_bottom_shape_toolbar(screen, fonts, mouse_pos, state):
 
     if tool_mode == "edit":
         if submode == "transform":
+            # Horizontal and vertical alignment actions/icons were swapped.
             entries = [
                 ("mirror_h", "flip_h", "Flip H"),
                 ("mirror_v", "flip_v", "Flip V"),
-                ("align_left", "align_left", "Left"),
-                ("align_hcenter", "align_hcenter", "Center"),
-                ("align_right", "align_right", "Right"),
                 ("align_top", "align_top", "Top"),
                 ("align_vmiddle", "align_vmiddle", "Middle"),
                 ("align_bottom", "align_bottom", "Bottom"),
+                ("align_left", "align_left", "Left"),
+                ("align_hcenter", "align_hcenter", "Center"),
+                ("align_right", "align_right", "Right"),
             ]
             n = max(1, len(entries))
             bw = (bar.w - pad * 2 - gap * (n - 1)) // n

@@ -384,13 +384,14 @@ def render_selection_a(screen, fonts, mouse_pos, state, x, y, _button, _queue_ti
             screen.blit(font_small.render("Align", True, TEXT_COLOR), (x, y)); y += 20
             agap = MIN_ELEMENT_SPACING
             aw = (PANEL_W - 40 - 2 * agap) // 3
+            # Horizontal and vertical alignment actions/icons were swapped.
             align_defs = [
-                ("Left", "align_left_rect", "align_left"),
-                ("Center", "align_hcenter_rect", "align_hcenter"),
-                ("Right", "align_right_rect", "align_right"),
                 ("Top", "align_top_rect", "align_top"),
                 ("Middle", "align_vmiddle_rect", "align_vmiddle"),
                 ("Bottom", "align_bottom_rect", "align_bottom"),
+                ("Left", "align_left_rect", "align_left"),
+                ("Center", "align_hcenter_rect", "align_hcenter"),
+                ("Right", "align_right_rect", "align_right"),
             ]
             row_pitch = 22 + MIN_ELEMENT_SPACING
             for ai, (_alabel, akey, icon_name) in enumerate(align_defs):
