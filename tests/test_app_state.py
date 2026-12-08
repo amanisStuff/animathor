@@ -144,15 +144,16 @@ class TestAppStateSync(unittest.TestCase):
         import dataclasses
         from controllers.commands.context import CommandContext
         root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-        path = os.path.join(root, "src", "controllers", "app_controller.py")
+        path = os.path.join(root, "src", "controllers", "menu_dispatch_controller.py")
         with open(path, encoding="utf-8") as handle:
             src = handle.read()
-        start = src.index("s = CommandContext(")
-        end = src.index("result = _menu_dispatch.run_menu_action", start)
-        used = set(re.findall(r"^\s+([a-z_][A-Za-z0-9_]*)\s*=", src[start:end], re.M))
+        start = src.index("return CommandContext(")
+        end = src.index("    )\n", start)
+        block = src[start:end]
+        used = set(re.findall(r"^\s+([a-z_][A-Za-z0-9_]*)\s*=", block, re.M))
         fields = {f.name for f in dataclasses.fields(CommandContext)}
         self.assertEqual(used - fields, set(),
-                         "run_menu_action kwargs missing from CommandContext")
+                         "menu command context kwargs missing from CommandContext")
 
     def test_dispatch_context_writes_typed_state(self):
         from controllers.dispatch_context import DispatchContext

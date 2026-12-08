@@ -16,12 +16,18 @@ import config as cfg
 from config import *
 from bezier import brushpath_to_beziers, fit_single_cubic_bezier, cubic_bezier_point, cubic_bezier_derivative
 
-import models as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
-for _n in dir(_dep):
-    if _n.startswith('__') or _n in _PLUMBING:
-        continue
-    globals().setdefault(_n, getattr(_dep, _n))
+from models.brushpaths import (
+    _brushpath_components,
+    _brushpath_has_component_styles,
+    _brushpath_needs_variable_width,
+    _component_ranges,
+    _effective_component_style,
+    segs_of,
+)
+from models.geometry import color_alpha, color_rgba
+from models.guides import grid_positions
+from models.waves import _component_wave_enabled, _distortion_style_active, _get_distortion_styles
+from models.waves_extra import sample_distorted_component
 
 
 

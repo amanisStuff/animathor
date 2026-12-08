@@ -1,6 +1,6 @@
 # Library Workspace — Analysis
 
-> Status: **analysis complete; D-1/D-2/D-4 answered, D-3 deferred**. This document describes the Library workspace and records which gaps were fixed; it does not override the authoritative docs. Execution plan: `docs/LIBRARY_WORKSPACE_PLAN.md`.
+> Status: **analysis complete; D-1/D-2/D-4 answered, D-3 deferred; Phase 3 browse slice implemented (2026-12-02)**. This document describes the Library workspace and records which gaps were fixed; it does not override the authoritative docs. Execution plan: `docs/LIBRARY_WORKSPACE_PLAN.md`.
 > Decision sources: `docs/GLOSSARY.md` (workspace and reuse terms), `docs/UBIQUITOUS_LANGUAGE_INTERVIEW.md` (Q2/Q8, 2026-11-29/30 clarifications), `docs/RENAME_BACKLOG.md` (B-07), `docs/UBIQUITOUS_LANGUAGE_IMPLEMENTATION_PLAN.md` (Phase 9).
 > Doc authority is unchanged: `README.md` = behaviour, `docs/ARCHITECTURE.md` = structure, `docs/TEST_STATUS.md` = test counts.
 
@@ -98,7 +98,7 @@ The non-gated part of `docs/LIBRARY_WORKSPACE_PLAN.md` (Phases 1–2 plus the no
 - **L-11 advanced:** `tests/test_library_workspace.py` pins both entry paths, view-only refusal, allowed view commands, explicit targets, scene selection, render separation, import merge/feedback, save/open round trips, counters and one-step undo. Test results are recorded in `docs/TEST_STATUS.md`.
 - **L-12 closed:** stale "Draw <-> Library", "Draw workspace" and "Draw subsection" wording was removed from `src/`; no new user-facing term was introduced.
 - **D-3 still deferred:** L-08 remains open; D-4 resolves L-09 by keeping artboards distinct, and no master/detach behaviour was invented.
-- **Phase 3 in progress:** D-1/D-2 are answered and recorded; `untitled-N` naming, Canvas-shape browsing per D-2 and explicit per-item insert/delete remain to be implemented before L-01/L-05 close.
+- **Phase 3 implemented for non-gated scope (2026-12-02):** Library panel browse list includes Canvas shapes (stable `library_id`) and stored entries, with visible selection, rename flow, `untitled-N` default on capture, labeled grid rendering with selected highlight, and Insert/Delete wired to browse selection (switch to Canvas before document mutation). Persistence/import/target edge-case tests added. D-3 reuse semantics remain explicitly deferred.
 
 ## 10. Conclusion
 

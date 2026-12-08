@@ -22,7 +22,7 @@ class ViewportState:
     zoom: float = 1.0
     pan_x: float = 0.0
     pan_y: float = 0.0
-
+    
 
 @dataclass
 class DocumentState:
@@ -40,6 +40,7 @@ class DocumentState:
     max_undo: int = 100
     _shape_state_counter: int = 0
     _symbol_counter: int = 0
+    _library_id_counter: int = 0
 
 
 @dataclass
@@ -279,6 +280,9 @@ class UiCacheState:
     export_dialog_format: str = "png"
     help_open: bool = False
     workspace: str = "canvas"
+    library_selected_id: str | None = None
+    library_rename_id: str | None = None
+    library_rename_buffer: str = ""
     running: bool = True
 
 

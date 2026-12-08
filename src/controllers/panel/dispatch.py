@@ -8,6 +8,12 @@ the existing semantic entry points until their internals are rewritten).
 """
 
 
+def library(ctx, event):
+    """Library workspace browse list (view-only, no document mutation)."""
+    from controllers.panel.library_panel import _handle_panel_click_library
+    return _handle_panel_click_library(ctx, event)
+
+
 def sections(ctx, event):
     """Section headers take priority over the controls they contain."""
     from controllers.panel.sections import handle_section_click
@@ -32,8 +38,8 @@ def gradient_stops(ctx, event):
     return _handle_panel_click_c(ctx, event)
 
 
-# Ordered by UI priority: section headers, tool options, color/fill, gradients.
-DOMAIN_HANDLERS = (sections, tool_options, fill_picker, gradient_stops)
+# Ordered by UI priority: library browse, section headers, tool options, color/fill, gradients.
+DOMAIN_HANDLERS = (library, sections, tool_options, fill_picker, gradient_stops)
 
 
 def handle_panel_click(ctx, event):

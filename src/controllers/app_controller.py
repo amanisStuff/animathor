@@ -24,21 +24,19 @@ from config import (
     FONT_SIZE_SMALL, FONT_SIZE_TITLE, FONT_SIZE_TOOLTIP,
 )  # noqa: F401
 
-import models as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
-for _n in dir(_dep):
-    if _n.startswith('__') or _n in _PLUMBING:
-        continue
-    globals().setdefault(_n, getattr(_dep, _n))
-import views as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
-for _n in dir(_dep):
-    if _n.startswith('__') or _n in _PLUMBING:
-        continue
-    globals().setdefault(_n, getattr(_dep, _n))
+from models.brushpaths import (
+    _brushpath_components,
+    _copy_brushpath,
+    close_shape_if_needed,
+    join_brushpaths,
+    new_brushpath,
+    rotate_brushpath_around,
+    transform_brushpath,
+    translate_brushpath,
+)
+from models.interaction import combined_bbox
 
-# Coordinate helpers (own controller submodule)
-from controllers.coordinates import in_canvas, to_canvas, clamp_to_canvas, to_screen  # noqa: E402,F401
+# Coordinate helpers live in controllers.coordinates (used by event/drag handlers).
 from controllers import history_controller as _history  # noqa: E402
 from controllers import bezier_pen_controller as _bp  # noqa: E402
 from controllers import transform_field_controller as _xform  # noqa: E402
@@ -46,14 +44,10 @@ from controllers import snap_controller as _snap  # noqa: E402
 from controllers import text_entry_controller as _text_entry  # noqa: E402
 from controllers import bucket_controller as _bucket  # noqa: E402
 from controllers import menu_dispatch_controller as _menu_dispatch  # noqa: E402
-from controllers.commands.context import CommandContext  # noqa: E402
 from controllers import app_frame_controller as _frame  # noqa: E402
 from controllers.shape_state_controller import (  # noqa: E402
-    _brushpath_kind_label, _capture_shape_state, _insert_shape_state, _delete_shape_state,
+    _brushpath_kind_label, _capture_shape_state, ensure_library_ids, _insert_shape_state, _delete_shape_state,
 )
-from views.dialogs import pick_import_library_path  # noqa: E402
-from models.geometry import bbox_handle_anchor_local, bbox_handle_local_positions, gradient_edit_handles, hit_test_gradient_handle, gradient_edit_bbox, get_fill_gradient, is_fill_gradient, normalize_gradient, clamp, default_linear_gradient, default_radial_gradient, default_shaped_gradient, get_brushpath_obb
-from models.brushpaths import scale_brushpath_local, rotate_brushpath_around, skew_brushpath_local
 
 
 def main():
@@ -118,23 +112,20 @@ def main():
     text_entry = None  # active text placement: {"x","y","text","family","size"}
     cut_gap = 0  # optional visible gap left by the razor (canvas px, total)
 
-    fonts = make_fonts()
-    font, font_small, font_title = fonts
-    try:
-        ruler_font = pygame.font.Font(None, 14)
-    except Exception:
-        ruler_font = font_small
-
-    btn_undo = Button((8, TOP_BAR_H + 8, 40, 40), "")
-    btn_redo = Button((8, TOP_BAR_H + 56, 40, 40), "")
-    btn_draw = Button((8, TOP_BAR_H + 104, 40, 40), "")
-    btn_select = Button((8, TOP_BAR_H + 152, 40, 40), "")
-    btn_boost = Button((0, 0, PANEL_W - 40, 34), "Boost limit")
+    _ui = _frame.build_main_ui(normal_max_points=NORMAL_MAX_POINTS, max_points_per_curve=max_points_per_curve, cut_gap=cut_gap)
+    fonts = _ui["fonts"]
+    font, font_small, font_title = _ui["font"], _ui["font_small"], _ui["font_title"]
+    ruler_font = _ui["ruler_font"]
+    btn_undo = _ui["btn_undo"]
+    btn_redo = _ui["btn_redo"]
+    btn_draw = _ui["btn_draw"]
+    btn_select = _ui["btn_select"]
+    btn_boost = _ui["btn_boost"]
     buttons = {"boost": btn_boost, "actions": []}
-    slider = Slider(cfg.PANEL_X + 20, 0, PANEL_W - 40, 2, NORMAL_MAX_POINTS, max_points_per_curve)
-    width_slider = Slider(cfg.PANEL_X + 20, 0, PANEL_W - 40, 1, 20, 3)
-    cut_gap_slider = Slider(cfg.PANEL_X + 20, 0, PANEL_W - 40, 0, 20, cut_gap)
-    cut_gap_slider.track.width = 0  # shown only while the cutter/gap control is active
+    slider = _ui["slider"]
+    width_slider = _ui["width_slider"]
+    cut_gap_slider = _ui["cut_gap_slider"]
+    make_cairo_surface = _ui["make_cairo_surface"]
 
     # lexical bindings for nested nonlocal
     xform_field_buffer = ""
@@ -155,24 +146,24 @@ def main():
         return _snap.snap_radius(app_state.tools.snap_enabled, SNAP_RADIUS)
 
     def _alignment_guides_for_point(pt, other_brushpaths, sr):
-        return _snap.alignment_guides_for_point(pt, other_brushpaths, sr, brushpath_bbox)
+        return _snap.alignment_guides_for_point(pt, other_brushpaths, sr)
 
     def _snap_move_delta(sel_indices, dx, dy):
-        return _snap.snap_move_delta(app_state.document.brushpaths, sel_indices, dx, dy, snap_radius(), brushpath_bbox, nearest_snap_point)
+        return _snap.snap_move_delta(app_state.document.brushpaths, sel_indices, dx, dy, snap_radius())
 
     def bucket_pick(rect, pos, kind):
         # Typed ToolState is passed directly; no SimpleNamespace ctx bag.
-        _bucket.pick(app_state.tools, rect, pos, kind, state, clamp, hsv_to_rgb)
+        _bucket.pick(app_state.tools, rect, pos, kind, state)
 
     def set_bucket_color(col):
-        _bucket.set_color(app_state.tools, col, state, rgb_to_hsv)
+        _bucket.set_color(app_state.tools, col, state)
 
     def commit_text_entry():
         # Typed substates are passed directly; no SimpleNamespace ctx bag.
         nonlocal text_entry, selected_shapes, selected_point
         r = _text_entry.commit(
             app_state.selection, app_state.document, app_state.ui,
-            push_undo, hsv_to_rgb, new_text_brushpath,
+            push_undo,
         )
         # Mirror typed results into legacy locals for same-frame readers.
         text_entry = app_state.ui.text_entry
@@ -253,6 +244,10 @@ def main():
 
         stroke_swatch_rects = list(app_state.ui.swatch_rects_cache["stroke"])
         fill_swatch_rects = list(app_state.ui.swatch_rects_cache["fill"])
+        # D-2: keep stable canvas Library IDs.
+        _lib_ctr = ensure_library_ids(app_state.document.brushpaths, app_state.document._library_id_counter)
+        if _lib_ctr != app_state.document._library_id_counter:
+            app_state.document._library_id_counter = _lib_ctr
         # sanitize selection indices in typed state (sole owner), then mirror
         selected_shapes = {i for i in app_state.selection.selected_shapes if 0 <= i < len(brushpaths)}
         app_state.selection.selected_shapes = selected_shapes
@@ -296,6 +291,9 @@ def main():
         state = {
             "tool_mode": app_state.tools.tool_mode, "max_points": app_state.tools.max_points_per_curve, "boost_points": app_state.tools.boost_points,
             "workspace": app_state.ui.workspace,
+            "library_selected_id": app_state.ui.library_selected_id,
+            "library_rename_id": app_state.ui.library_rename_id,
+            "library_rename_buffer": app_state.ui.library_rename_buffer,
             "snap_enabled": app_state.tools.snap_enabled,
             "join_on_snap": app_state.tools.join_on_snap,
             "show_grid": bool(getattr(cfg, "SHOW_GRID", False)),
@@ -305,14 +303,14 @@ def main():
             "guide_count": len(app_state.drag.guides),
             "NORMAL_MAX_POINTS": NORMAL_MAX_POINTS, "BOOST_MAX_POINTS": BOOST_MAX_POINTS,
             "slider": slider, "width_slider": width_slider, "buttons": buttons,
-            "brushpath_count": len(brushpaths), "brushpaths": app_state.document.brushpaths, "selected_shapes": set(app_state.selection.selected_shapes), "selected_obj": sel_obj,
+            "brushpath_count": len(brushpaths), "brushpaths": app_state.document.brushpaths, "shape_states": app_state.document.shape_states, "selected_shapes": set(app_state.selection.selected_shapes), "selected_obj": sel_obj,
             "text_edit_rect": app_state.ui.text_edit_rect_cache,
             "text_font_rect": app_state.ui.text_font_rect_cache,
             "text_size_minus_rect": app_state.ui.text_size_minus_rect_cache,
             "text_size_plus_rect": app_state.ui.text_size_plus_rect_cache,
             "text_on_path_rect": app_state.ui.text_on_path_rect_cache,
             "text_off_path_rect": app_state.ui.text_off_path_rect_cache,
-            "text_font_families": FONT_FAMILIES,
+            "text_font_families": _ui["font_families"],
             "text_entry_active": app_state.ui.text_entry is not None,
             "text_entry_text": str(app_state.ui.text_entry.get("text", "")) if app_state.ui.text_entry else "",
             "stroke_swatch_rects": stroke_swatch_rects, "fill_swatch_rects": fill_swatch_rects,
@@ -495,40 +493,24 @@ def main():
         }
 
         def run_menu_action(key):
-            import types
-            # Phase 1, Task 2: typed AppState is the source for command inputs.
-            doc, sel, tools, drag, ui = (
-                app_state.document, app_state.selection, app_state.tools,
-                app_state.drag, app_state.ui,
-            )
-            s = CommandContext(
-                _shape_state_counter=doc._shape_state_counter, _symbol_counter=doc._symbol_counter,
-                active_artboard=doc.active_artboard, artboards=doc.artboards,
-                clipboard_brushpaths=doc.clipboard_brushpaths,
-                current_points=drag.current_points, brushpath_cut_mode=tools.brushpath_cut_mode,
-                cut_points=drag.cut_points, cutting=drag.cutting,
-                document_path=doc.document_path, drag_last=drag.drag_last,
-                draw_tool=tools.draw_tool, drawing=drag.drawing,
-                export_dialog_format=ui.export_dialog_format, export_dialog_open=ui.export_dialog_open,
-                eyedropper_pick=tools.eyedropper_pick, help_open=ui.help_open,
-                panel_collapsed=app_state.viewport.panel_collapsed,
-                redrawing_curve=drag.redrawing_curve, running=ui.running,
-                selected_brushpath=sel.selected_brushpath, selected_brushpaths=sel.selected_brushpaths,
-                selected_point=sel.selected_point, selected_shapes=sel.selected_shapes,
-                selection_submode=sel.selection_submode, shape_states=doc.shape_states,
-                snap_enabled=tools.snap_enabled, symbols=doc.symbols,
-                text_entry=ui.text_entry, text_family=tools.text_family, text_size=tools.text_size,
-                tool_mode=tools.tool_mode, transform_drag=drag.transform_drag,
-                workspace=ui.workspace,
-                _bezier_pen_cancel=_bezier_pen_cancel, _bezier_pen_commit_or_cancel=_bezier_pen_commit_or_cancel,
-                _capture_shape_state=_capture_shape_state, _copy_brushpath=_copy_brushpath,
-                _delete_shape_state=_delete_shape_state, _insert_shape_state=_insert_shape_state,
-                assign_group=assign_group, cfg=cfg, clear_group=clear_group, combined_bbox=combined_bbox,
-                copy=copy, do_redo=do_redo, do_undo=do_undo, import_svg=import_svg,
-                load_document_with_meta=load_document_with_meta, new_group_id=new_group_id,
-                pick_import_svg_path=pick_import_svg_path, pick_import_library_path=pick_import_library_path, pick_open_document_path=pick_open_document_path,
-                pick_save_document_path=pick_save_document_path, push_undo=push_undo, relayout=relayout,
-                save_document=save_document, state=state, brushpaths=doc.brushpaths, translate_brushpath=translate_brushpath,
+            import types, sys as _sys2
+            s = _menu_dispatch.build_command_context(
+                app_state=app_state,
+                state=state,
+                cfg=cfg,
+                copy=copy,
+                do_redo=do_redo,
+                do_undo=do_undo,
+                push_undo=push_undo,
+                relayout=relayout,
+                _bezier_pen_cancel=_bezier_pen_cancel,
+                _bezier_pen_commit_or_cancel=_bezier_pen_commit_or_cancel,
+                _capture_shape_state=_capture_shape_state,
+                _copy_brushpath=_copy_brushpath,
+                _delete_shape_state=_delete_shape_state,
+                _insert_shape_state=_insert_shape_state,
+                combined_bbox=combined_bbox,
+                translate_brushpath=translate_brushpath,
             )
             result = _menu_dispatch.run_menu_action(key, s, state_fields=app_state._SYNC_FIELDS)
             # Typed state is authoritative: the menu ctx was seeded from it and
@@ -536,7 +518,6 @@ def main():
             app_state.sync_from_locals(s.__dict__)
             # Auto-sync typed state fields back to frame locals (no callback
             # blacklist needed: only authoritative typed field names are copied).
-            import sys as _sys2
             _state_fields = set(app_state._SYNC_FIELDS)
             _fl = _sys2._getframe().f_locals
             _chg = False

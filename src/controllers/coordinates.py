@@ -1,13 +1,7 @@
 """Controller: window <-> canvas coordinate mapping."""
 
 import config as cfg
-
-import models as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
-for _n in dir(_dep):
-    if _n.startswith('__') or _n in _PLUMBING:
-        continue
-    globals().setdefault(_n, getattr(_dep, _n))
+from models.geometry import clamp
 
 
 def to_canvas(pos):
@@ -31,7 +25,6 @@ def clamp_to_canvas(pos):
     sx = clamp(pos[0], cfg.CANVAS_X, cfg.CANVAS_X + cfg.CANVAS_W - 1)
     sy = clamp(pos[1], top, bottom - 1)
     return to_canvas((sx, sy))
-
 def to_screen(world_pos):
     """Convert world/canvas coordinates to a screen position (view-aware)."""
     z = getattr(cfg, "VIEW_ZOOM", 1.0) or 1.0

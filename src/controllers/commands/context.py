@@ -17,6 +17,7 @@ class CommandContext:
     brushpaths: list | None = None
     _shape_state_counter: int = 0
     _symbol_counter: int = 0
+    _library_id_counter: int = 0
     active_artboard: int = -1
     artboards: list | None = None
     clipboard_brushpaths: list | None = None
@@ -53,6 +54,7 @@ class CommandContext:
     text_size: float = 36.0
     tool_mode: str = "draw"
     workspace: str = "canvas"
+    library_selected_id: str | None = None
 
     # View state and explicit services (not app state)
     state: dict | None = None

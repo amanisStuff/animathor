@@ -1,8 +1,9 @@
 """Pre-menu click handling (dialogs, export, workspace)."""
 import copy, math, pygame
 import config as cfg
-from models import add_guide, hit_guide, mirror_brushpath, set_marker  # noqa: F401
-from views import TRACE_ALGORITHMS, TRIANGLE_VARIANTS, export_scene_image, pick_export_image_path  # noqa: F401
+from models.guides import add_guide, hit_guide  # noqa: F401
+from views.canvas_extra2 import export_scene_image  # noqa: F401
+from views.dialogs import pick_export_image_path  # noqa: F401
 from controllers.mouse_button_down_panel import _handle_panel_click
 from controllers.mouse_button_down_canvas import _handle_canvas_click
 from controllers.workspace_controller import is_library

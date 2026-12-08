@@ -1,7 +1,7 @@
 """Event loop (extracted for SRP)."""
 import copy, math, pygame
 import config as cfg
-from models import set_point_width  # noqa: F401
+from models.brushpaths import set_point_width  # noqa: F401
 from controllers.workspace_controller import is_library
 
 

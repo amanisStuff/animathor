@@ -1,12 +1,17 @@
 """Controller: snapping helpers (extracted from app_controller for SRP)."""
 import math
 
+from models.geometry import brushpath_bbox as _brushpath_bbox
+from models.interaction import nearest_snap_point as _nearest_snap_point
+
 
 def snap_radius(snap_enabled, snap_radius_value):
     return snap_radius_value if snap_enabled else 0
 
 
-def alignment_guides_for_point(pt, other_brushpaths, sr, brushpath_bbox):
+def alignment_guides_for_point(pt, other_brushpaths, sr, brushpath_bbox=None):
+    if brushpath_bbox is None:
+        brushpath_bbox = _brushpath_bbox
     if sr <= 0 or not other_brushpaths:
         return []
     px, py = pt
@@ -35,7 +40,11 @@ def alignment_guides_for_point(pt, other_brushpaths, sr, brushpath_bbox):
     return guides
 
 
-def snap_move_delta(brushpaths, sel_indices, dx, dy, sr, brushpath_bbox, nearest_snap_point):
+def snap_move_delta(brushpaths, sel_indices, dx, dy, sr, brushpath_bbox=None, nearest_snap_point=None):
+    if brushpath_bbox is None:
+        brushpath_bbox = _brushpath_bbox
+    if nearest_snap_point is None:
+        nearest_snap_point = _nearest_snap_point
     if sr <= 0 or not sel_indices or (dx == 0 and dy == 0):
         return dx, dy, []
     sel_set = set(sel_indices)
@@ -122,7 +131,7 @@ def snap_world(pos, guides, cfg, threshold_px=8.0):
     if not use_grid and not guides:
         return pos
     # local import to avoid cycles
-    from models import snap_point
+    from models.guides import snap_point
     snapped, _kind = snap_point(
         pos, grid_size=float(getattr(cfg, "GRID_SIZE", 20.0) or 20.0),
         guides=guides, threshold=float(threshold_px) / z, use_grid=use_grid)

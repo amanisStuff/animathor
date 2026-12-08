@@ -64,9 +64,16 @@ def is_library(ctx):
 
 
 def has_library_shapes(ctx):
-    """Return True when the shape store actually contains definitions."""
+    """Return True when the Library has browseable entries.
+
+    D-2: Canvas shapes are part of the local Library; stored shape_states
+    remain supported for compatibility/imported entries.
+    """
     states = getattr(ctx, "shape_states", None)
-    return isinstance(states, dict) and bool(states)
+    if isinstance(states, dict) and bool(states):
+        return True
+    brushpaths = getattr(ctx, "brushpaths", None)
+    return isinstance(brushpaths, list) and any(isinstance(st, dict) for st in brushpaths)
 
 
 def set_notice(ctx, text):
@@ -83,7 +90,12 @@ def switch_workspace(ctx, target):
     A ``None`` shape store means the caller has not supplied one (for example a
     minimal command test context); in that case the explicit target is honoured.
     """
-    if target == "library" and isinstance(getattr(ctx, "shape_states", None), dict) and not ctx.shape_states:
+    shape_states = getattr(ctx, "shape_states", None)
+    brushpaths = getattr(ctx, "brushpaths", None)
+    # None means the caller has not supplied that store (minimal test ctx);
+    # honor explicit target in that case.
+    knows_empty = isinstance(shape_states, dict) and isinstance(brushpaths, list)
+    if target == "library" and knows_empty and not has_library_shapes(ctx):
         target = "canvas"
         set_notice(ctx, EMPTY_LIBRARY_NOTICE)
     else:
@@ -122,3 +134,49 @@ def scene_selection(ctx):
             getattr(ctx, "selected_brushpath", None),
             set(getattr(ctx, "selected_brushpaths", ()) or ()),
             True)
+
+
+def library_entries(ctx):
+    """Return browse entries for the Library workspace.
+
+    D-2: local Library is made up of shapes found in the Canvas document. We
+    also include stored shape_states for compatibility (import/persistence).
+    """
+    from controllers.shape_state_controller import ensure_library_ids
+    entries = []
+    brushpaths = getattr(ctx, "brushpaths", None) or []
+    # Ensure stable IDs for canvas browse targets.
+    counter = getattr(ctx, "_library_id_counter", 0)
+    new_counter = ensure_library_ids(brushpaths, counter)
+    if new_counter != counter:
+        try:
+            ctx._library_id_counter = new_counter
+        except Exception:
+            pass
+        state = getattr(ctx, "state", None)
+        if isinstance(state, dict):
+            state["_library_id_counter"] = new_counter
+    for i, st in enumerate(brushpaths):
+        if not isinstance(st, dict):
+            continue
+        name = st.get("library_name") or st.get("name") or f"untitled-{i + 1}"
+        lid = st.get("library_id") or f"lib{i + 1}"
+        entries.append({
+            "id": f"canvas:{lid}",
+            "name": str(name),
+            "source": "canvas",
+            "index": i,
+            "library_id": lid,
+            "brushpath": st,
+        })
+    shape_states = getattr(ctx, "shape_states", None) or {}
+    for sid, sdef in shape_states.items():
+        if not isinstance(sdef, dict):
+            continue
+        entries.append({
+            "id": sid,
+            "name": str(sdef.get("name") or sid),
+            "source": "stored",
+            "shape_state": sdef,
+        })
+    return entries

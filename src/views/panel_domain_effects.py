@@ -2,21 +2,13 @@
 """View: panel section (split for complexity)."""
 from panel_rects import publish_rect  # noqa: E402
 from views.panel_sections import clear_section, draw_section_header  # noqa: E402
-import math
 import pygame
-import config as cfg
 from config import *
-from views.panel_select_parts import _draw_wave_graph, _value_ramp, _sv_surface, _hue_bar_surface
-from controllers.coordinates import clamp
+from views.panel_select_parts import _draw_wave_graph
 from models.brushpaths import _component_ranges, _brushpath_components, segs_of
 from models.waves import WAVE_SHAPE_LABEL_DICT, _component_styles, _get_distortion_styles
 from models.waves_extra import _distortion_style_preview_polyline
-from views.icons import BUTTON_TIPS, draw_icon, draw_tooltip  # noqa: E402
-from views.widgets import (  # noqa: E402
-    draw_button, draw_card, draw_color_swatch as draw_swatch, draw_drag_field,
-    draw_hue_cursor, draw_picker_cursor, draw_toggle,
-    to_screen_rgb,
-)
+from views.widgets import draw_button, draw_drag_field, draw_toggle  # noqa: E402
 
 # Cached HSV picker gradients.
 _SV_CACHE = {}

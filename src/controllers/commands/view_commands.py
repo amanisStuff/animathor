@@ -244,7 +244,42 @@ def dispatch_shape_state_commands(ctx, key):
             ctx._shape_state_counter = _sc
         return True
     elif key == CMD.SHAPE_STATE_INSERT:
-        new_indices, _sc = ctx._insert_shape_state(ctx.brushpaths, ctx.shape_states, ctx._shape_state_counter, sorted(ctx.selected_shapes))
+        target_id = getattr(ctx, "library_selected_id", None)
+        if not target_id and isinstance(getattr(ctx, "state", None), dict):
+            target_id = ctx.state.get("library_selected_id")
+        # D-2: canvas shapes are library entries - insert copies them.
+        if isinstance(target_id, str) and target_id.startswith("canvas:"):
+            key = target_id.split(":", 1)[1]
+            idx = -1
+            for i, st in enumerate(ctx.brushpaths):
+                if isinstance(st, dict) and str(st.get("library_id")) == key:
+                    idx = i
+                    break
+            if idx < 0:
+                try:
+                    idx = int(key)
+                except Exception:
+                    idx = -1
+            if 0 <= idx < len(ctx.brushpaths) and isinstance(ctx.brushpaths[idx], dict):
+                ctx.push_undo()
+                import copy as _copy
+                st = _copy.deepcopy(ctx.brushpaths[idx])
+                # Give the copy its own stable library identity.
+                st.pop("library_id", None)
+                try:
+                    from models.brushpaths import translate_brushpath
+                    st = translate_brushpath(st, 24.0, 24.0)
+                except Exception:
+                    pass
+                ctx.brushpaths.append(st)
+                ctx.selected_shapes = {len(ctx.brushpaths) - 1}
+                ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear(); ctx.redrawing_curve = None
+                return True
+            set_notice(ctx, NO_TARGET_NOTICE)
+            return True
+        new_indices, _sc = ctx._insert_shape_state(
+            ctx.brushpaths, ctx.shape_states, ctx._shape_state_counter,
+            sorted(ctx.selected_shapes), target_id=target_id)
         if not new_indices:
             set_notice(ctx, NO_TARGET_NOTICE)
             return True
@@ -254,16 +289,49 @@ def dispatch_shape_state_commands(ctx, key):
         ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear(); ctx.redrawing_curve = None
         return True
     elif key == CMD.SHAPE_STATE_DELETE:
-        sid = None
-        for i in sorted(ctx.selected_shapes):
-            if 0 <= i < len(ctx.brushpaths) and isinstance(ctx.brushpaths[i], dict) and ctx.brushpaths[i].get("shape_state_id"):
-                sid = ctx.brushpaths[i].get("shape_state_id")
-                break
+        sid = getattr(ctx, "library_selected_id", None)
+        if not sid and isinstance(getattr(ctx, "state", None), dict):
+            sid = ctx.state.get("library_selected_id")
+        # D-2: deleting a canvas library entry removes it from canvas (we're
+        # already in Canvas due to guardrail 3 switch).
+        if isinstance(sid, str) and sid.startswith("canvas:"):
+            key = sid.split(":", 1)[1]
+            idx = -1
+            for i, st in enumerate(ctx.brushpaths):
+                if isinstance(st, dict) and str(st.get("library_id")) == key:
+                    idx = i
+                    break
+            if idx < 0:
+                try:
+                    idx = int(key)
+                except Exception:
+                    idx = -1
+            if 0 <= idx < len(ctx.brushpaths):
+                ctx.push_undo()
+                del ctx.brushpaths[idx]
+                ctx.selected_shapes = set()
+                ctx.selected_point = None; ctx.selected_brushpath = None; ctx.selected_brushpaths.clear(); ctx.redrawing_curve = None
+                if isinstance(getattr(ctx, "state", None), dict):
+                    ctx.state["library_selected_id"] = None
+                ctx.library_selected_id = None
+                return True
+            set_notice(ctx, NO_TARGET_NOTICE)
+            return True
+        if not sid or sid not in (ctx.shape_states or {}):
+            sid = None
+            for i in sorted(ctx.selected_shapes):
+                if 0 <= i < len(ctx.brushpaths) and isinstance(ctx.brushpaths[i], dict) and ctx.brushpaths[i].get("shape_state_id"):
+                    sid = ctx.brushpaths[i].get("shape_state_id")
+                    break
         if sid is None or sid not in ctx.shape_states:
             set_notice(ctx, NO_TARGET_NOTICE)
             return True
         ctx.push_undo()
         ctx._delete_shape_state(ctx.shape_states, sid, ctx.brushpaths)
+        if isinstance(getattr(ctx, "state", None), dict) and ctx.state.get("library_selected_id") == sid:
+            ctx.state["library_selected_id"] = None
+        if getattr(ctx, "library_selected_id", None) == sid:
+            ctx.library_selected_id = None
         return True
     return False
 

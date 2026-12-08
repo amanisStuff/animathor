@@ -1,27 +1,18 @@
 """View: panel_select split parts C/D (SRP)."""
 """View: panel section (split for complexity)."""
 from panel_rects import publish_rect  # noqa: E402
-from views.panel_sections import clear_rects, clear_section, draw_section_header, is_open  # noqa: E402
-import math
+from views.panel_sections import clear_rects, clear_section, draw_section_header  # noqa: E402
 import pygame
-import config as cfg
 from config import *
-from views.panel_select_parts import _draw_wave_graph, _value_ramp, _sv_surface, _hue_bar_surface
-from controllers.coordinates import clamp
 from models.appearance import get_appearance
 from models.geometry import (
-    color_rgb, color_rgba, get_fill_gradient, get_gradient_stop_color, get_gradient_stops,
+    clamp, color_rgb, color_rgba, get_fill_gradient, get_gradient_stop_color, get_gradient_stops,
     rgb_to_hex, rgb_to_hsv,
 )
 from models.markers import get_markers, brushpath_is_closed
 from models.pattern import get_fill_pattern
 from models.brushpaths import WIDTH_PROFILES, _effective_component_style, _segment_endpoint_widths, get_point_width
-from views.icons import BUTTON_TIPS, draw_icon, draw_tooltip  # noqa: E402
-from views.widgets import (  # noqa: E402
-    draw_button, draw_card, draw_color_swatch as draw_swatch, draw_drag_field,
-    draw_hue_cursor, draw_picker_cursor, draw_toggle,
-    to_screen_rgb,
-)
+from views.widgets import draw_drag_field, to_screen_rgb  # noqa: E402
 
 # Cached HSV picker gradients.
 _SV_CACHE = {}

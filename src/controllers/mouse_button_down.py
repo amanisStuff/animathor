@@ -12,9 +12,14 @@ def handle_mousebuttondown1(ctx, event):
     if r == 'continue': return 'continue'
     r = _handle_menus(ctx, event)
     if r == 'continue': return 'continue'
-    # Library is browse-only: toolbar, panel and canvas clicks are consumed
-    # after menus (so the workspace switcher still works).
+    # Library is browse-only: toolbar and canvas document clicks are consumed
+    # after menus (so the workspace switcher still works). Panel clicks are
+    # allowed so the Library browse list can be selected.
     if is_library(ctx):
+        if event.pos[0] >= ctx.PANEL_X:
+            _r = _handle_panel_click(ctx, event)
+            if _r == 'continue':
+                return 'continue'
         return 'continue'
     r = _handle_toolbar(ctx, event)
     if r == 'continue': return 'continue'

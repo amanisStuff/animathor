@@ -1,7 +1,7 @@
 """File menu commands."""
 
 from controllers.commands import ids as CMD  # noqa: E402
-from controllers.shape_state_controller import merge_library_states  # noqa: E402
+from controllers.shape_state_controller import ensure_library_ids, merge_library_states  # noqa: E402
 from controllers.workspace_controller import (  # noqa: E402
     IMPORT_EMPTY_NOTICE,
     IMPORT_ERROR_NOTICE,
@@ -98,6 +98,10 @@ def handle_file_command(ctx, key):
                             ctx._shape_state_counter = max(ctx._shape_state_counter, _n)
                 except Exception:
                     pass
+                try:
+                    ctx._library_id_counter = ensure_library_ids(ctx.brushpaths, getattr(ctx, "_library_id_counter", 0))
+                except Exception:
+                    ctx._library_id_counter = getattr(ctx, "_library_id_counter", 0)
         except Exception:
             pass
         return True

@@ -1,8 +1,55 @@
 """Controller: shape-state/library helpers (extracted from app_controller for SRP)."""
 import copy
 
-from models.geometry import combined_bbox
+from models.interaction import combined_bbox
 from models.brushpaths import translate_brushpath
+
+
+def ensure_library_ids(brushpaths, counter=0):
+    """Ensure every canvas brushpath has a stable library_id.
+
+    D-2: Canvas shapes are Library entries; IDs must be stable across browse,
+    rename, insert/delete and save/load. Returns next counter.
+    """
+    counter = int(counter or 0)
+    seen = set()
+    if isinstance(brushpaths, list):
+        for st in brushpaths:
+            if not isinstance(st, dict):
+                continue
+            lid = st.get("library_id")
+            if isinstance(lid, str) and lid and lid not in seen:
+                seen.add(lid)
+                # Keep counter ahead of numeric libN ids.
+                if lid.startswith("lib"):
+                    try:
+                        counter = max(counter, int(lid[3:]))
+                    except Exception:
+                        pass
+        for st in brushpaths:
+            if not isinstance(st, dict):
+                continue
+            lid = st.get("library_id")
+            if not isinstance(lid, str) or not lid or lid in seen and list(seen).count(lid) > 1:
+                # Assign new id; (dup case handled by simple reassignment below)
+                pass
+        # Second pass: assign missing/duplicate.
+        used = set()
+        for st in brushpaths:
+            if not isinstance(st, dict):
+                continue
+            lid = st.get("library_id")
+            if isinstance(lid, str) and lid and lid not in used:
+                used.add(lid)
+                continue
+            while True:
+                counter += 1
+                lid = f"lib{counter}"
+                if lid not in used:
+                    break
+            st["library_id"] = lid
+            used.add(lid)
+    return counter
 
 
 def _brushpath_kind_label(brushpath):
@@ -41,7 +88,7 @@ def _capture_shape_state(brushpaths, sel, shape_states, counter):
     norm_def = []
     for st in def_brushpaths:
         norm_def.append(translate_brushpath(st, -ox, -oy))
-    shape_states[sid] = {"name": f"Shape State {counter}", "brushpaths": norm_def, "origin": [ox, oy]}
+    shape_states[sid] = {"name": f"untitled-{counter}", "brushpaths": norm_def, "origin": [ox, oy]}
     for i in idxs:
         brushpaths[i]["shape_state_id"] = sid
         brushpaths[i]["shape_state_is_master"] = True
@@ -49,14 +96,16 @@ def _capture_shape_state(brushpaths, sel, shape_states, counter):
     return sid, counter
 
 
-def _insert_shape_state(brushpaths, shape_states, counter, sel):
+def _insert_shape_state(brushpaths, shape_states, counter, sel, target_id=None):
     """Insert a library shape state as new asset brushpaths. Returns ``(indices, counter)``."""
-    sid = None
-    for i in sorted(sel):
-        if 0 <= i < len(brushpaths) and isinstance(brushpaths[i], dict) and brushpaths[i].get("shape_state_id"):
-            sid = brushpaths[i].get("shape_state_id")
-            break
-    # No implicit "last entry" target: callers must pass the selected entry.
+    sid = target_id if isinstance(target_id, str) and target_id else None
+    if sid is None:
+        for i in sorted(sel):
+            if 0 <= i < len(brushpaths) and isinstance(brushpaths[i], dict) and brushpaths[i].get("shape_state_id"):
+                sid = brushpaths[i].get("shape_state_id")
+                break
+    # No implicit "last entry" target: callers must pass an explicit browse
+    # selection or a selected shape carrying a shape_state_id.
     sdef = shape_states.get(sid) if sid else None
     def_brushpaths = (sdef or {}).get("brushpaths") if isinstance(sdef, dict) else None
     indices = []
@@ -121,7 +170,7 @@ def merge_library_states(shape_states, source_states, counter):
             if sid not in shape_states:
                 break
         definition = copy.deepcopy(source_definition)
-        name = definition.get("name") or f"Shape State {counter}"
+        name = definition.get("name") or f"untitled-{counter}"
         definition["name"] = name
         if name in existing_names:
             duplicate_names += 1

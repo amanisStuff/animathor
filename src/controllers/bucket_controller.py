@@ -4,8 +4,10 @@ Accepts a typed ``ToolState`` substate directly (Phase 1: no ctx bag). The
 ``state`` view dict and pure config helpers are passed explicitly.
 """
 
+from models.geometry import clamp, hsv_to_rgb, rgb_to_hsv
 
-def pick(tools, rect, pos, kind, state, clamp, hsv_to_rgb):
+
+def pick(tools, rect, pos, kind, state, *_legacy):
     if rect.w <= 0 or rect.h <= 0:
         return
     if kind == "sv":
@@ -21,7 +23,7 @@ def pick(tools, rect, pos, kind, state, clamp, hsv_to_rgb):
     state["bucket_picker_drag"] = kind
 
 
-def set_color(tools, col, state, rgb_to_hsv):
+def set_color(tools, col, state, *_legacy):
     tools.bucket_fill_color = tuple(col)
     tools.bucket_picker_h, tools.bucket_picker_s, tools.bucket_picker_v = rgb_to_hsv(*tools.bucket_fill_color)
     state["bucket_fill_color"] = tools.bucket_fill_color

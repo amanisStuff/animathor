@@ -3,18 +3,8 @@ import math
 import pygame
 import config as cfg
 from config import *
-import models as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
-for _n in dir(_dep):
-    if _n.startswith('__') or _n in _PLUMBING:
-        continue
-    globals().setdefault(_n, getattr(_dep, _n))
-import views.canvas as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'icons', 'dialogs', 'app_controller', 'coordinates'}
-for _n in dir(_dep):
-    if _n.startswith('__') or _n in _PLUMBING:
-        continue
-    globals().setdefault(_n, getattr(_dep, _n))
+from models.geometry import clamp, color_rgb, hsv_to_rgb, rgb_to_hex, rgb_to_hsv
+from views.canvas import CAIRO_BACKEND
 from views.icons import BUTTON_TIPS, draw_icon, draw_tooltip  # noqa: E402
 from views.widgets import (  # noqa: E402
     draw_button, draw_card, draw_color_swatch as draw_swatch, draw_drag_field,
@@ -390,3 +380,113 @@ def _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue
     return y, help_lines
 
 
+def _draw_panel_library_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue_tip):
+    """Library workspace panel: browse Canvas shapes (D-2) and stored entries."""
+    font, font_small, font_title = fonts
+    shape_states = state.get("shape_states") or {}
+    brushpaths = state.get("brushpaths") or []
+    selected_id = state.get("library_selected_id")
+
+    # Build browse entries: D-2 canvas shapes first, then stored shape_states.
+    entries = []
+    for i, st in enumerate(brushpaths):
+        if not isinstance(st, dict):
+            continue
+        name = st.get("library_name") or st.get("name") or f"untitled-{i + 1}"
+        lid = st.get("library_id") or f"lib{i + 1}"
+        entries.append({"id": f"canvas:{lid}", "name": str(name), "source": "canvas"})
+    for sid, sdef in shape_states.items():
+        if not isinstance(sdef, dict):
+            continue
+        entries.append({"id": str(sid), "name": str(sdef.get("name") or sid), "source": "stored"})
+
+    # Keep hit rects fresh each frame.
+    item_rects = {}
+    state["library_item_rects"] = item_rects
+    state["library_insert_rect"] = pygame.Rect(0, 0, 0, 0)
+    state["library_delete_rect"] = pygame.Rect(0, 0, 0, 0)
+    state["library_back_rect"] = pygame.Rect(0, 0, 0, 0)
+
+    # Back to Canvas is always available.
+    back_rect = pygame.Rect(x, y, PANEL_W - 40, CONTROL_H)
+    _button(back_rect, "Back to Canvas", icon="select")
+    state["library_back_rect"] = back_rect
+    _queue_tip(back_rect, "library_back", "Return to Canvas to draw and edit shapes.")
+    y += CONTROL_H + MIN_ELEMENT_SPACING
+
+    if not entries:
+        msg = font_small.render("No Library shapes yet.", True, TEXT_SECONDARY)
+        screen.blit(msg, (x, y)); y += 20
+        hint = "Create shapes in Canvas, then save them to the Library."
+        words = hint.split()
+        line = ""
+        max_w = PANEL_W - 44
+        for w in words:
+            trial = (line + " " + w).strip()
+            if font_small.size(trial)[0] > max_w and line:
+                screen.blit(font_small.render(line, True, MUTED_COLOR), (x, y)); y += 16
+                line = w
+            else:
+                line = trial
+        if line:
+            screen.blit(font_small.render(line, True, MUTED_COLOR), (x, y)); y += 16
+        help_lines = [
+            "Library is a store of shapes for reuse.",
+            "Save shapes from Canvas, then browse them here.",
+        ]
+        return y + 8, help_lines
+
+    label = font_small.render("Shapes", True, TEXT_SECONDARY)
+    screen.blit(label, (x, y)); y += 20
+
+    row_h = CONTROL_H
+    max_w = PANEL_W - 44
+    rename_id = state.get("library_rename_id")
+    rename_buf = str(state.get("library_rename_buffer") or "")
+    state["library_rename_rect"] = pygame.Rect(0, 0, 0, 0)
+    for entry in entries:
+        sid = entry["id"]
+        name = entry["name"]
+        display = rename_buf if sid == rename_id else name
+        shown = display
+        prefix = "" if entry["source"] == "canvas" else "[stored] "
+        shown_full = prefix + shown
+        while shown_full and font_small.size(shown_full)[0] > max_w - 20:
+            shown = shown[:-1]
+            shown_full = prefix + (shown.rstrip() + "…" if shown != display else shown)
+        rect = pygame.Rect(x, y, max_w, row_h)
+        active = (sid == selected_id)
+        _button(rect, shown_full or sid, active=active)
+        if sid == rename_id:
+            caret_x = rect.x + 10 + font_small.size(shown_full)[0]
+            caret_x = min(caret_x, rect.right - 8)
+            pygame.draw.line(screen, PRIMARY, (caret_x, rect.bottom - 6), (caret_x, rect.top + 6), 1)
+        item_rects[sid] = rect
+        _queue_tip(rect, "library_item", name)
+        y += row_h + MIN_ELEMENT_SPACING
+
+    y += 4
+    entry_ids = {e["id"] for e in entries}
+    can_act = selected_id in entry_ids
+    btn_w = (max_w - MIN_ELEMENT_SPACING * 2) // 3
+    insert_rect = pygame.Rect(x, y, btn_w, CONTROL_H)
+    rename_rect = pygame.Rect(insert_rect.right + MIN_ELEMENT_SPACING, y, btn_w, CONTROL_H)
+    delete_rect = pygame.Rect(rename_rect.right + MIN_ELEMENT_SPACING, y,
+                              max_w - btn_w * 2 - MIN_ELEMENT_SPACING * 2, CONTROL_H)
+    rename_label = "Done" if rename_id and rename_id == selected_id else "Rename"
+    _button(insert_rect, "Insert", enabled=can_act, icon="add")
+    _button(rename_rect, rename_label, enabled=can_act)
+    _button(delete_rect, "Delete", enabled=can_act, icon="delete")
+    state["library_insert_rect"] = insert_rect
+    state["library_rename_rect"] = rename_rect
+    state["library_delete_rect"] = delete_rect
+    _queue_tip(insert_rect, "library_insert", "Insert selected shape into Canvas.")
+    _queue_tip(rename_rect, "library_rename", "Rename selected shape (Enter to save, Esc to cancel).")
+    _queue_tip(delete_rect, "library_delete", "Delete selected shape from Library.")
+    y += CONTROL_H + 8
+
+    help_lines = [
+        "Canvas shapes are listed first (D-2), stored entries after.",
+        "Select a shape, then Insert, Rename, or Delete.",
+    ]
+    return y, help_lines

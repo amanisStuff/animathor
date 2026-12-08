@@ -1769,7 +1769,7 @@ class TestShapeStateLibrary(unittest.TestCase):
         self.assertEqual(sid, "shape1")
         self.assertEqual(counter, 1)
         self.assertIn(sid, shape_states)
-        self.assertEqual(shape_states[sid]["name"], "Shape State 1")
+        self.assertEqual(shape_states[sid]["name"], "untitled-1")
         self.assertTrue(shape_states[sid]["brushpaths"])
         self.assertEqual(brushpaths[0]["shape_state_id"], "shape1")
         self.assertTrue(brushpaths[0]["shape_state_is_master"])

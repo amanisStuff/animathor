@@ -51,9 +51,9 @@ MENUS = (
         (CMD.SYMBOL_UPDATE, "Update Symbol Instances", None, None),
         (CMD.SYMBOL_DETACH, "Detach Symbol", None, None),
         None,
-        (CMD.SHAPE_STATE_SAVE, "Save Shape State", None, None),
-        (CMD.SHAPE_STATE_INSERT, "Insert Shape State", None, None),
-        (CMD.SHAPE_STATE_DELETE, "Delete Shape State", None, None),
+        (CMD.SHAPE_STATE_SAVE, "Save to Library", None, None),
+        (CMD.SHAPE_STATE_INSERT, "Insert from Library", None, None),
+        (CMD.SHAPE_STATE_DELETE, "Delete from Library", None, None),
         None,
         (CMD.WORKSPACE, "Workspace", None, None),
         None,
@@ -179,9 +179,16 @@ def draw_menu_bar(screen, font, mouse_pos, menu_open, state=None):
         draw_tooltip(screen, mouse_pos, menu_tip, font=font)
     notice = state.get("library_notice") if state is not None else None
     if notice:
-        notice_text = font.render(str(notice), True, TEXT_SECONDARY)
-        notice_x = max(0, cfg.WIDTH - SPACE_SM - notice_text.get_width())
-        screen.blit(notice_text, (notice_x, (TOP_BAR_H - notice_text.get_height()) // 2))
+        notice_text = font.render(str(notice), True, TEXT_PRIMARY)
+        pad_x, pad_y = SPACE_SM, 4
+        notice_w = notice_text.get_width() + pad_x * 2
+        notice_h = notice_text.get_height() + pad_y * 2
+        notice_x = max(0, cfg.WIDTH - SPACE_SM - notice_w)
+        notice_y = (TOP_BAR_H - notice_h) // 2
+        notice_rect = pygame.Rect(notice_x, notice_y, notice_w, notice_h)
+        pygame.draw.rect(screen, SURFACE_SUBTLE, notice_rect, border_radius=RADIUS_SM)
+        pygame.draw.rect(screen, PANEL_BORDER, notice_rect, width=BORDER_WIDTH, border_radius=RADIUS_SM)
+        screen.blit(notice_text, (notice_rect.x + pad_x, notice_rect.y + pad_y))
     return label_rects, item_rects
 
 

@@ -7,18 +7,7 @@ import pygame
 import config as cfg
 from config import *
 
-import models as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'dialogs', 'app_controller', 'coordinates'}
-for _n in dir(_dep):
-    if _n.startswith('__') or _n in _PLUMBING:
-        continue
-    globals().setdefault(_n, getattr(_dep, _n))
-import views.canvas as _dep
-_PLUMBING = {'_m', '_n', '_mod', '_name', 'cfg', 'math', 'copy', 'pygame', 'cairo', '_models', '_views', '_m_geometry', '_m_brushpaths', '_m_waves', '_v_canvas', 'geometry', 'brushpaths', 'waves', 'interaction', 'canvas', 'panel', 'toolbar', 'widgets', 'icons', 'dialogs', 'app_controller', 'coordinates'}
-for _n in dir(_dep):
-    if _n.startswith('__') or _n in _PLUMBING:
-        continue
-    globals().setdefault(_n, getattr(_dep, _n))
+from models.geometry import clamp
 
 from panel_rects import visible_rects_from_state  # noqa: E402
 from views.icons import BUTTON_TIPS, draw_icon, draw_tooltip  # noqa: E402
@@ -28,7 +17,7 @@ from views.widgets import (  # noqa: E402
     draw_toggle, draw_track, to_screen_rgb,
 )
 
-from views.panel_modes import _draw_panel_draw_mode, _draw_panel_select_mode  # noqa: E402
+from views.panel_modes import _draw_panel_draw_mode, _draw_panel_library_mode, _draw_panel_select_mode  # noqa: E402
 from views.panel_sections import draw_section_header  # noqa: E402
 
 
@@ -42,6 +31,7 @@ def draw_panel(screen, fonts, mouse_pos, state):
     x = cfg.PANEL_X + 20
     y = top + 18 - int(state.get("panel_scroll", 0) or 0)
     tm = state.get("tool_mode", "draw")
+    library_view = state.get("workspace") == "library"
 
     # Section headers are rebuilt every frame. Clear the persistent cache so a
     # header from a previous tool/submode cannot keep a stale hit rect.
@@ -71,7 +61,9 @@ def draw_panel(screen, fonts, mouse_pos, state):
                            icon_name=icon, icon_size=ICON_SIZE, radius=radius,
                            show_caret=show_caret)
 
-    if tm == "draw":
+    if library_view:
+        title_text = "Library"
+    elif tm == "draw":
         state["eyedropper_rect"] = pygame.Rect(0, 0, 0, 0)
         title_text = "Tool options"
     elif tm == "eyedropper":
@@ -82,7 +74,9 @@ def draw_panel(screen, fonts, mouse_pos, state):
     screen.blit(title, (x, y))
     y += 36
 
-    if tm == "draw":
+    if library_view:
+        y, help_lines = _draw_panel_library_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue_tip)
+    elif tm == "draw":
         y, help_lines = _draw_panel_draw_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue_tip)
     else:
         y, help_lines = _draw_panel_select_mode(screen, fonts, mouse_pos, state, x, y, _button, _queue_tip)

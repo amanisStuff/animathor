@@ -1,8 +1,8 @@
 """Menu popup click handling."""
 import copy, math, pygame
 import config as cfg
-from models import add_guide, hit_guide, mirror_brushpath, set_marker  # noqa: F401
-from views import TRACE_ALGORITHMS, TRIANGLE_VARIANTS, export_scene_image, pick_export_image_path  # noqa: F401
+from config import TRACE_ALGORITHMS, TRIANGLE_VARIANTS  # noqa: F401
+from models.markers import set_marker  # noqa: F401
 from controllers.mouse_button_down_panel import _handle_panel_click
 from controllers.mouse_button_down_canvas import _handle_canvas_click
 from controllers.workspace_controller import toggle_workspace

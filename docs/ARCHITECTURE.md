@@ -49,11 +49,15 @@ The semantic split is partially landed, not complete:
   `controllers/workspace_controller.py`: it owns Canvas/Library switching,
   empty-Library routing, status notices, the view-only command allowlist and
   workspace-safe scene selection. `controllers/shape_state_controller.py` owns
-  store mutations (including merge with fresh IDs), `controllers/commands/file_commands.py`
-  owns Library import/save persistence, and `controllers/render/scene_state.py`
-  renders stored definitions in Library. D-1/D-2 define `untitled-N` entry names
-  and the Canvas-shape browse list; D-3 keeps master/detach deferred, while
-  D-4 keeps artboards separate from Library entries.
+  store mutations (including merge with fresh IDs and `untitled-N` capture naming),
+  `controllers/commands/file_commands.py` owns Library import/save persistence, and
+  `controllers/render/scene_state.py` renders stored definitions in a Library grid
+  with selected-entry highlight. The Library panel (`views/panel_modes.py`) and its
+  click/rename handlers (`controllers/panel/library_panel.py`,
+  `controllers/input/library_rename_keys.py`) own browse selection (`library_selected_id`)
+  and rename state; Insert/Delete actions switch to Canvas before mutating the document
+  (guardrail 3). D-3 keeps master/detach deferred, while D-4 keeps artboards separate
+  from Library entries.
 - Panel hit rects are produced by `views/panel_domain_*` through `panel_rects.publish_rect`
   and consumed by `controllers/panel/*` domains through `hit_rect`, sharing the
   `RECT_DOMAINS` ownership schema.

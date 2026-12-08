@@ -74,6 +74,12 @@ class TestLibraryWorkspace(unittest.TestCase):
         self.assertTrue(dispatch_command(ctx, CMD.WORKSPACE))
         self.assertEqual(ctx.workspace, "canvas")
 
+    def test_canvas_shapes_make_library_enterable_d2(self):
+        ctx = self._ctx(shape_states={}, brushpaths=[_master()])
+        self.assertTrue(dispatch_command(ctx, CMD.WORKSPACE))
+        self.assertEqual(ctx.workspace, "library")
+        self.assertIsNone(ctx.state.get("library_notice"))
+
     def test_library_refuses_document_commands(self):
         brushpaths = [_master()]
         undos = []
@@ -135,7 +141,7 @@ class TestLibraryWorkspace(unittest.TestCase):
                         selected_brushpath=(0, 0), selected_brushpaths={0})
         self.assertEqual(scene_selection(ctx), ({0}, (0, 0), {0}, True))
 
-    def test_library_render_never_shows_document_brushpaths(self):
+    def test_library_render_shows_canvas_and_stored_entries_without_edit_overlays(self):
         document_brushpath = _master()
         library_brushpath = _master()
         ctx = types.SimpleNamespace(
@@ -179,8 +185,10 @@ class TestLibraryWorkspace(unittest.TestCase):
             scene_state.render_scene(ctx)
             brushpaths_arg = draw.call_args.args[1]
             kwargs = draw.call_args.kwargs
-        self.assertEqual(len(brushpaths_arg), 1)
+        # D-2: canvas shapes are library entries; stored defs remain compatible.
+        self.assertEqual(len(brushpaths_arg), 2)
         self.assertIsNot(brushpaths_arg[0], document_brushpath)
+        self.assertIsNot(brushpaths_arg[1], library_brushpath)
         self.assertEqual(kwargs["selected_indices"], set())
         self.assertFalse(kwargs["edit_mode"])
         self.assertIsNone(kwargs["snap_point"])
@@ -346,6 +354,126 @@ class TestLibraryWorkspace(unittest.TestCase):
         self.assertEqual(ctx.shape_states, self._persisted_states(states))
         self.assertEqual(ctx._shape_state_counter, 7)
         self.assertEqual(ctx.document_path, path)
+
+    def test_library_browse_selection_supplies_insert_and_delete_target(self):
+        states = {
+            "shape1": {"name": "untitled-1", "brushpaths": [_master()], "origin": [0.0, 0.0]},
+            "shape2": {"name": "untitled-2", "brushpaths": [_master()], "origin": [0.0, 0.0]},
+        }
+        brushpaths = []
+        ctx = self._ctx(
+            brushpaths=brushpaths,
+            shape_states=states,
+            library_selected_id="shape2",
+            state={"workspace": "canvas", "library_selected_id": "shape2"},
+        )
+        self.assertTrue(dispatch_shape_state_commands(ctx, CMD.SHAPE_STATE_INSERT))
+        self.assertEqual(len(brushpaths), 1)
+        self.assertEqual(brushpaths[0].get("shape_state_id"), "shape2")
+
+        ctx = self._ctx(
+            brushpaths=brushpaths,
+            shape_states=states,
+            library_selected_id="shape2",
+            state={"workspace": "canvas", "library_selected_id": "shape2"},
+        )
+        self.assertTrue(dispatch_shape_state_commands(ctx, CMD.SHAPE_STATE_DELETE))
+        self.assertNotIn("shape2", states)
+        self.assertIsNone(ctx.state.get("library_selected_id"))
+
+    def test_capture_uses_untitled_name(self):
+        brushpaths = [_master()]
+        states = {}
+        ctx = self._ctx(
+            brushpaths=brushpaths,
+            shape_states=states,
+            selected_shapes={0},
+        )
+        self.assertTrue(dispatch_shape_state_commands(ctx, CMD.SHAPE_STATE_SAVE))
+        self.assertEqual(states["shape1"]["name"], "untitled-1")
+
+    def test_library_rename_updates_name(self):
+        from controllers.panel.library_panel import _handle_panel_click_library
+        from controllers.input.library_rename_keys import handle_library_rename_keys
+        states = {"shape1": {"name": "untitled-1", "brushpaths": [_master()], "origin": [0.0, 0.0]}}
+        rect = pygame.Rect(10, 50, 200, 28)
+        rename_rect = pygame.Rect(10, 100, 60, 28)
+        state = {
+            "workspace": "library",
+            "library_selected_id": "shape1",
+            "library_item_rects": {"shape1": rect},
+            "library_rename_rect": rename_rect,
+            "library_back_rect": pygame.Rect(0,0,0,0),
+            "library_insert_rect": pygame.Rect(0,0,0,0),
+            "library_delete_rect": pygame.Rect(0,0,0,0),
+        }
+        ctx = self._ctx(shape_states=states, workspace="library", state=state, library_selected_id="shape1")
+        # click Rename
+        self.assertEqual(_handle_panel_click_library(ctx, types.SimpleNamespace(pos=(20,110))), "continue")
+        self.assertEqual(state["library_rename_id"], "shape1")
+        # type and enter
+        handle_library_rename_keys(ctx, types.SimpleNamespace(key=pygame.K_BACKSPACE, unicode=""))
+        handle_library_rename_keys(ctx, types.SimpleNamespace(key=ord("A"), unicode="A"))
+        handle_library_rename_keys(ctx, types.SimpleNamespace(key=pygame.K_RETURN, unicode=""))
+        self.assertEqual(states["shape1"]["name"], "untitled-A")
+
+    def test_canvas_library_ids_are_stable_and_rename_persists(self):
+        from controllers.shape_state_controller import ensure_library_ids
+        from controllers.panel.library_panel import _handle_panel_click_library
+        from controllers.input.library_rename_keys import handle_library_rename_keys
+        brushpaths = [_master(), _master()]
+        counter = ensure_library_ids(brushpaths, 0)
+        self.assertEqual(counter, 2)
+        self.assertEqual([st.get("library_id") for st in brushpaths], ["lib1", "lib2"])
+        state = {"workspace": "library", "library_selected_id": "canvas:lib2", "library_item_rects": {},
+                 "library_rename_rect": pygame.Rect(10,100,60,28), "library_back_rect": pygame.Rect(0,0,0,0),
+                 "library_insert_rect": pygame.Rect(0,0,0,0), "library_delete_rect": pygame.Rect(0,0,0,0)}
+        ctx = self._ctx(brushpaths=brushpaths, shape_states={}, workspace="library", state=state, library_selected_id="canvas:lib2")
+        self.assertEqual(_handle_panel_click_library(ctx, types.SimpleNamespace(pos=(20,110))), "continue")
+        # Clear default name then type new name.
+        for _ in range(30):
+            handle_library_rename_keys(ctx, types.SimpleNamespace(key=pygame.K_BACKSPACE, unicode=""))
+        handle_library_rename_keys(ctx, types.SimpleNamespace(key=ord("Z"), unicode="Z"))
+        handle_library_rename_keys(ctx, types.SimpleNamespace(key=pygame.K_RETURN, unicode=""))
+        self.assertEqual(brushpaths[1].get("library_name"), "Z")
+
+    def test_canvas_library_ids_persist_through_save_load(self):
+        from controllers.shape_state_controller import ensure_library_ids
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "doc.json")
+            brushpaths = [_master(), _master()]
+            brushpaths[0]["library_name"] = "My Shape"
+            ensure_library_ids(brushpaths, 0)
+            document_model.save_document(path, brushpaths, {"shape_states": {}})
+            loaded, _meta = document_model.load_document_with_meta(path)
+        self.assertEqual(loaded[0].get("library_id"), "lib1")
+        self.assertEqual(loaded[0].get("library_name"), "My Shape")
+        self.assertEqual(loaded[1].get("library_id"), "lib2")
+
+    def test_canvas_library_insert_and_delete_use_stable_ids(self):
+        from controllers.shape_state_controller import ensure_library_ids
+        brushpaths = [_master(), _master()]
+        ensure_library_ids(brushpaths, 0)
+        # Insert copy from lib1
+        ctx = self._ctx(
+            brushpaths=brushpaths, shape_states={},
+            library_selected_id="canvas:lib1",
+            state={"workspace": "canvas", "library_selected_id": "canvas:lib1"},
+        )
+        self.assertTrue(dispatch_shape_state_commands(ctx, CMD.SHAPE_STATE_INSERT))
+        self.assertEqual(len(brushpaths), 3)
+        self.assertNotEqual(brushpaths[2].get("library_id"), "lib1")  # copy gets own id later
+
+        # Delete lib2
+        ctx = self._ctx(
+            brushpaths=brushpaths, shape_states={},
+            library_selected_id="canvas:lib2",
+            state={"workspace": "canvas", "library_selected_id": "canvas:lib2"},
+        )
+        self.assertTrue(dispatch_shape_state_commands(ctx, CMD.SHAPE_STATE_DELETE))
+        ids = [st.get("library_id") for st in brushpaths]
+        self.assertNotIn("lib2", ids)
+        self.assertIsNone(ctx.state.get("library_selected_id"))
 
 
 if __name__ == "__main__":

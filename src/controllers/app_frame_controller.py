@@ -252,3 +252,34 @@ def init_ui_caches(frame_locals=None):
                 setattr(_app_state.ui, _k, _v)
     if frame_locals is None:
         _write_back(frame)
+
+def build_main_ui(*, normal_max_points=5, max_points_per_curve=4, cut_gap=0):
+    """Build fonts/buttons/sliders for main() (keeps app_controller thin)."""
+    from views.canvas import make_cairo_surface
+    from views.widgets import Button, Slider, make_fonts
+    from models.text import FONT_FAMILIES
+    import pygame, config as cfg
+    fonts = make_fonts()
+    font, font_small, font_title = fonts
+    try:
+        ruler_font = pygame.font.Font(None, 14)
+    except Exception:
+        ruler_font = font_small
+    btn_undo = Button((8, cfg.TOP_BAR_H + 8, 40, 40), "")
+    btn_redo = Button((8, cfg.TOP_BAR_H + 56, 40, 40), "")
+    btn_draw = Button((8, cfg.TOP_BAR_H + 104, 40, 40), "")
+    btn_select = Button((8, cfg.TOP_BAR_H + 152, 40, 40), "")
+    btn_boost = Button((0, 0, cfg.PANEL_W - 40, 34), "Boost limit")
+    slider = Slider(cfg.PANEL_X + 20, 0, cfg.PANEL_W - 40, 2, normal_max_points, max_points_per_curve)
+    width_slider = Slider(cfg.PANEL_X + 20, 0, cfg.PANEL_W - 40, 1, 20, 3)
+    cut_gap_slider = Slider(cfg.PANEL_X + 20, 0, cfg.PANEL_W - 40, 0, 20, cut_gap)
+    cut_gap_slider.track.width = 0
+    return {
+        "fonts": fonts, "font": font, "font_small": font_small, "font_title": font_title,
+        "ruler_font": ruler_font,
+        "btn_undo": btn_undo, "btn_redo": btn_redo, "btn_draw": btn_draw, "btn_select": btn_select,
+        "btn_boost": btn_boost,
+        "slider": slider, "width_slider": width_slider, "cut_gap_slider": cut_gap_slider,
+        "make_cairo_surface": make_cairo_surface,
+        "font_families": FONT_FAMILIES,
+    }

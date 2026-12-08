@@ -1,8 +1,6 @@
 """Transform field editing panel actions (part 2)."""
 import copy, math, pygame
-import config as cfg
 
-from models.appearance import get_appearance, set_appearance
 from models.geometry import distribute_offsets, expand_brushpath_outline
 from models.interaction import xform_step
 from models.brushpaths import (
@@ -19,7 +17,6 @@ from models.brushpaths import (
     set_node_smooth,
     set_path_closed,
 )
-from models.text import update_text_brushpath
 from controllers.panel.transform_text import transform_text_click
 from controllers.panel.transform_align import transform_align_click
 

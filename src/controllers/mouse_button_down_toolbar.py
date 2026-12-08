@@ -1,8 +1,7 @@
 """Toolbar click handling for MOUSEBUTTONDOWN."""
 import copy, math, pygame
 import config as cfg
-from models import add_guide, hit_guide, mirror_brushpath, set_marker  # noqa: F401
-from views import TRACE_ALGORITHMS, TRIANGLE_VARIANTS, export_scene_image, pick_export_image_path  # noqa: F401
+from models.brushpaths import mirror_brushpath  # noqa: F401
 from controllers.mouse_button_down_panel import _handle_panel_click
 from controllers.mouse_button_down_canvas import _handle_canvas_click
 
